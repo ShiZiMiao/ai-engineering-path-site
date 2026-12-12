@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>21&nbsp; SQL 与数据库 – AI 工程之路</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../foundation-upper/22-visualization-eda.html" rel="next">
+<link href="../foundation-upper/20-pandas.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d193556ccd3e51dbd72d5e27f80cb02a.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-37c5315e57f2f9babaf335172e191012.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundation-upper/21-sql-and-databases.html"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI 工程之路</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI 工程之路：从零到上岗</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/01-welcome.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">欢迎来到 AI 工程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/02-command-line.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">命令行与文件（Windows 优先）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/03-python-syntax.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Python 语法核心</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/04-data-structures-and-strings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/05-files-exceptions-modules.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/06-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/07-classes-and-objects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">类与对象（核心）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/08-algorithms-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">算法基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/09-advanced-data-structures.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据结构进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/10-git.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Git 与版本控制</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/11-linux-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Linux 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/12-linux-advanced-remote.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linux 进阶与远程开发</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/13-engineering-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">企业级工程规范</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/14-ai-pair-programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">用 AI 结对编程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/15-reviewing-ai-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/16-generators-decorators.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/17-concurrency-async.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/18-advanced-typing-refactor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/19-numpy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/20-pandas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/21-sql-and-databases.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/22-visualization-eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/23-linear-algebra-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">线性代数直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/24-probability-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">概率统计直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/25-statistical-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">统计推断与实验基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/26-derivatives-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">导数与梯度下降</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/27-what-is-machine-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">机器学习是什么</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/28-feature-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">特征工程与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/29-model-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">模型评估</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/30-linear-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">线性回归与逻辑回归</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/31-tree-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">树模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/32-unsupervised-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">无监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/33-ai-ethics-privacy-security.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">AI 伦理、隐私与安全基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/34-p1-charter-pricing-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">P1 立项：定价与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/35-p1-implementation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">P1 实现：特征、模型与实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/36-p1-delivery-retrospective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">P1 交付与复盘</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/employment-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录：就业竞争力地图</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#从-csv-到数据库为什么还要一张表" id="toc-从-csv-到数据库为什么还要一张表" class="nav-link active" data-scroll-target="#从-csv-到数据库为什么还要一张表"><span class="header-section-number">21.1</span> 从 CSV 到数据库：为什么还要一张表</a>
+  <ul class="collapse">
+  <li><a href="#表行列与键" id="toc-表行列与键" class="nav-link" data-scroll-target="#表行列与键"><span class="header-section-number">21.1.1</span> 表、行、列与键</a></li>
+  </ul></li>
+  <li><a href="#第一条查询selectwhereorder-by" id="toc-第一条查询selectwhereorder-by" class="nav-link" data-scroll-target="#第一条查询selectwhereorder-by"><span class="header-section-number">21.2</span> 第一条查询：SELECT、WHERE、ORDER BY</a></li>
+  <li><a href="#分组汇总group-by-与-having" id="toc-分组汇总group-by-与-having" class="nav-link" data-scroll-target="#分组汇总group-by-与-having"><span class="header-section-number">21.3</span> 分组汇总：GROUP BY 与 HAVING</a>
+  <ul class="collapse">
+  <li><a href="#条件聚合一张表里同时算全部和已完成" id="toc-条件聚合一张表里同时算全部和已完成" class="nav-link" data-scroll-target="#条件聚合一张表里同时算全部和已完成"><span class="header-section-number">21.3.1</span> 条件聚合：一张表里同时算“全部”和“已完成”</a></li>
+  <li><a href="#整除陷阱" id="toc-整除陷阱" class="nav-link" data-scroll-target="#整除陷阱"><span class="header-section-number">21.3.2</span> 整除陷阱</a></li>
+  </ul></li>
+  <li><a href="#连接三张表join-与视图" id="toc-连接三张表join-与视图" class="nav-link" data-scroll-target="#连接三张表join-与视图"><span class="header-section-number">21.4</span> 连接三张表：JOIN 与视图</a>
+  <ul class="collapse">
+  <li><a href="#join-放大" id="toc-join-放大" class="nav-link" data-scroll-target="#join-放大"><span class="header-section-number">21.4.1</span> JOIN 放大</a></li>
+  </ul></li>
+  <li><a href="#窗口函数保留明细再算排名和占比" id="toc-窗口函数保留明细再算排名和占比" class="nav-link" data-scroll-target="#窗口函数保留明细再算排名和占比"><span class="header-section-number">21.5</span> 窗口函数：保留明细，再算排名和占比</a>
+  <ul class="collapse">
+  <li><a href="#占比与累计" id="toc-占比与累计" class="nav-link" data-scroll-target="#占比与累计"><span class="header-section-number">21.5.1</span> 占比与累计</a></li>
+  </ul></li>
+  <li><a href="#建表约束与事务让数据库守住规则" id="toc-建表约束与事务让数据库守住规则" class="nav-link" data-scroll-target="#建表约束与事务让数据库守住规则"><span class="header-section-number">21.6</span> 建表、约束与事务：让数据库守住规则</a>
+  <ul class="collapse">
+  <li><a href="#外键要手动打开" id="toc-外键要手动打开" class="nav-link" data-scroll-target="#外键要手动打开"><span class="header-section-number">21.6.1</span> 外键要手动打开</a></li>
+  <li><a href="#事务要么全成要么全败" id="toc-事务要么全成要么全败" class="nav-link" data-scroll-target="#事务要么全成要么全败"><span class="header-section-number">21.6.2</span> 事务：要么全成，要么全败</a></li>
+  <li><a href="#索引先知道它是什么" id="toc-索引先知道它是什么" class="nav-link" data-scroll-target="#索引先知道它是什么"><span class="header-section-number">21.6.3</span> 索引：先知道它是什么</a></li>
+  </ul></li>
+  <li><a href="#常见坑nulljoin-放大整除字符串事务" id="toc-常见坑nulljoin-放大整除字符串事务" class="nav-link" data-scroll-target="#常见坑nulljoin-放大整除字符串事务"><span class="header-section-number">21.7</span> 常见坑：NULL、JOIN 放大、整除、字符串、事务</a>
+  <ul class="collapse">
+  <li><a href="#坑-1null-不是-0" id="toc-坑-1null-不是-0" class="nav-link" data-scroll-target="#坑-1null-不是-0"><span class="header-section-number">21.7.1</span> 坑 1：NULL 不是 0</a></li>
+  <li><a href="#坑-2join-放大" id="toc-坑-2join-放大" class="nav-link" data-scroll-target="#坑-2join-放大"><span class="header-section-number">21.7.2</span> 坑 2：JOIN 放大</a></li>
+  <li><a href="#坑-3整除与字符串" id="toc-坑-3整除与字符串" class="nav-link" data-scroll-target="#坑-3整除与字符串"><span class="header-section-number">21.7.3</span> 坑 3：整除与字符串</a></li>
+  <li><a href="#坑-4事务没提交" id="toc-坑-4事务没提交" class="nav-link" data-scroll-target="#坑-4事务没提交"><span class="header-section-number">21.7.4</span> 坑 4：事务没提交</a></li>
+  </ul></li>
+  <li><a href="#交付边界与下一章" id="toc-交付边界与下一章" class="nav-link" data-scroll-target="#交付边界与下一章"><span class="header-section-number">21.8</span> 交付、边界与下一章</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：第 1–6 章（Python 3.12/VS Code、终端/venv/pip、函数/循环、list/dict 与 CSV、文件/异常/模块、pytest）、第 8 章（Big-O 与哈希直觉）、第 13 章（ruff/format、类型注解、logging、README/CI、依赖清单）、第 15 章（review record）、第 20 章（DataFrame、groupby、merge、同一份订单样本）。第 7 章（类）与第 18 章（类型注解风格）建议回读；第 9、10、12、14、16、17 章不要求。<br>
+<strong>设备</strong>：普通 CPU 笔记本，Windows 优先；无 GPU、无 API key；Python 3.12 自带 <code>sqlite3</code>，不需要安装数据库服务器；60 行教学样本，4 GB 内存足够；运行时不联网。<br>
+<strong>读法</strong>：必读章；L1 = §1、§2、§3 的“读懂/基础”、§4 的“读懂”、§8；L2 = §3–§7 的“自己写”；L3 标 🔴，可跳过，不影响第 22 章与第二部。<br>
+<strong>本章目标</strong>：能把第 20 章的订单/商品样本装进 SQLite；能读 schema/ER；能写 SELECT/WHERE/GROUP BY/JOIN/窗口函数；能说清主键、外键、事务和 SQLite 的边界。<br>
+<strong>产出物</strong>：<code>code/shiguang/ch21/</code> 的参考实现；<code>shiguang.db</code>（运行时生成，不进 Git）；<code>exports/category_summary.csv</code>、<code>exports/top_items.csv</code>；pytest/ruff/format/compileall 结果（以本机为准）；一份 review record。<br>
+<strong>本章问题</strong>：第 20 章把 CSV 洗干净、能分组，但数据在数据库里、多人同时用、表更大，还要 JOIN 和窗口函数；第 21 章 SQL 与数据库怎么查？<br>
+<strong>下一章问题</strong>：SQL 能查出分组、排名和占比，但数据分布长什么样、异常在哪、两张表有没有关系？第 22 章可视化与 EDA 怎么画？</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：表/键/约束、SELECT/JOIN/GROUP BY、窗口函数的语义是原理层（5–10 年稳定）；SQLite 版本、<code>PRAGMA</code>、Python <code>sqlite3</code> 的事务细节、CLI/GUI 是工具层（2–3 年一变），对应处给官方链接，不写死版本。</li>
+<li><strong>分册</strong>：本章是《基础·上》第二部第 21 章，必读；第 20 章 Pandas 是硬前置，第 22 章 EDA 接本章的查询结果。</li>
+<li><strong>概念预算</strong>：核心概念簇 3 个——C21-1 关系表与键（§1、§6，含约束与事务边界）、C21-2 声明式查询（§2–§4）、C21-3 窗口函数（§5）；NULL、视图、CTE 是术语，索引只作 L2 概念/L3 计划，事务归 C21-1 的 L2 验收。</li>
+<li><strong>层级</strong>：L1 = §1、§2、§3 基础、§4 读懂、§8；L2 = §3–§7 自己写；L3 = §5/§6/§7 深水区与挑战，标 🔴 可跳过。</li>
+<li><strong>写法</strong>：默认 Windows + PowerShell；SQL 关键字大写，表/列名小写下划线；数据是合成教学样本，不是平台真实订单/规模；性能不做承诺。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="从-csv-到数据库为什么还要一张表" class="level2" data-number="21.1">
+<h2 data-number="21.1" class="anchored" data-anchor-id="从-csv-到数据库为什么还要一张表"><span class="header-section-number">21.1</span> 从 CSV 到数据库：为什么还要一张表</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：读完能说清数据库与 CSV/Pandas 的差别；能看懂三张表的 schema、主键和外键；知道本章从建库到查询的路线。</p>
+</blockquote>
+<p>第 20 章结束时，运营手里有两份 CSV：一份是清洗后的 56 条订单明细，一份是按品类汇总的成交额。一个人用没问题；三个人同时用，问题就来了。客服要查某个订单，运营要按品类看成交额，数据同事要把订单和商品接起来。CSV 传来传去，谁的版本是最新的、谁改过 <code>status</code>、谁删了一行，没人说得清。文件本身也不会阻止你把 <code>¥180</code> 写进价格列，更不会阻止你写一条不存在的商品编号。</p>
+<p><strong>数据库（Database）</strong> 是有组织地存放在一起、能被多个程序按统一方式访问的数据集合。管理数据库的软件叫 <strong>DBMS（Database Management System，数据库管理系统）</strong>。类比一个档案柜：数据是按格子放好的档案，DBMS 是那个知道每份档案在哪、谁能取、取完怎么登记的管理员。</p>
+<p>本章用的是 <strong>SQLite</strong>：一个嵌入式、单文件的 DBMS。它不需要单独启动服务器，Python 3.12 标准库自带 <code>sqlite3</code>，建出来的库就是一个 <code>shiguang.db</code> 文件。SQLite 适合本地工具、小团队和教学；它同一时刻只允许一个写者，不适合高并发生产服务，也不要把 <code>.db</code> 放在网络共享盘上让多人同时写。真实的多用户服务用 PostgreSQL/MySQL 这类服务器数据库；SQL 语法大部分相通，差异在类型、并发、权限和扩展。本章只保证 SQLite 的写法，换数据库要查方言。</p>
+<p>SQLite 的连接不是全局的：每个连接有自己的事务和 <code>PRAGMA</code>；用完要 <code>close()</code>。数据库文件是运行产物，不放 Git；仓库放 <code>schema.sql</code> 和建库脚本，别人可以随时重建。</p>
+<section id="表行列与键" class="level3" data-number="21.1.1">
+<h3 data-number="21.1.1" class="anchored" data-anchor-id="表行列与键"><span class="header-section-number">21.1.1</span> 表、行、列与键</h3>
+<p>数据库把数据存成 <strong>表（Table）</strong>。一张表有固定的列（Column，也叫字段），每一行（Row）是一条记录；表的结构定义叫 <strong>schema</strong>。和 DataFrame 一样，表有列名；不一样的是，表的结构、类型和约束由数据库保管，不是由某段脚本临时决定。</p>
+<p><strong>主键（Primary Key）</strong> 是能唯一标识一行的一列或几列；主键不能重复，标准 SQL 还要求非空。SQLite 有个例外：非 <code>INTEGER</code> 主键列默认允许 NULL，所以本章 schema 显式写 <code>NOT NULL</code>；不写的话，数据库不会替你拒绝空主键。类比身份证号：不能重号，也不能没有号码。<strong>外键（Foreign Key）</strong> 是一列，它的值必须指向另一张表的主键；类比档案里的“引用编号”，防止你写一个不存在的档案号。<strong>约束（Constraint）</strong> 是数据库替你守住的条件，比如“状态只能是这四个值”“数量不能是负数”。第 20 章在 Python 里检查这些条件；本章把其中一部分交给数据库，写入时就会拒绝。</p>
+<p>本章的 schema 有三张表和一张视图：</p>
+<ul>
+<li><code>products</code>：8 行商品，主键 <code>item_id</code>；字段仍是第 4 章以来的 <code>item_id</code>、<code>title</code>、<code>price</code>、<code>condition</code>、<code>category</code>。<code>price</code> 是原始文本（<code>300元</code>、<code>面议</code>），不是数值。</li>
+<li><code>orders</code>：44 行订单，主键 <code>order_id</code>，每行一个状态。一个订单可能有多条明细，但状态属于订单，不属于某条明细。</li>
+<li><code>order_items</code>：56 行订单明细，复合主键 <code>(order_id, item_id)</code>；<code>order_id</code> 外键指向 <code>orders</code>。数量、单价、金额在这一层。</li>
+<li><code>v_order_lines</code>：视图，把三张表按 <code>order_id</code>、<code>item_id</code> 接起来，得到 56 行“订单 + 明细 + 品类”的宽表；视图不复制数据，只是保存了一条查询。</li>
+</ul>
+<p><code>orders.csv</code> 本身仍是第 20 章的 5 列：<code>order_id</code>、<code>item_id</code>、<code>quantity</code>、<code>unit_price</code>、<code>status</code>；拆表只发生在 SQLite，CSV 不改。<code>make_db.py</code> 读这 5 列，去重后把状态放进 <code>orders</code>、数量/单价放进 <code>order_items</code>。</p>
+<p>想知道数据库实际认了哪些键和约束，不用猜：<code>python main.py schema</code> 会打印三张表的 <code>PRAGMA table_info(...)</code> 和 <code>order_items</code> 的 <code>PRAGMA foreign_key_list(...)</code>。<code>table_info</code> 的 <code>pk</code> 列标出主键、<code>notnull</code> 列标出非空；<code>foreign_key_list</code> 的 <code>table</code>、<code>from</code>、<code>to</code> 说明外键指向哪张表、哪一列。练习 2 就是用这两条命令核对 schema。</p>
+<p>为什么不把五列都塞进一张宽表？宽表会把订单状态重复写 56 次；改一个订单的状态要改多行，忘了一行就不一致。拆成 <code>orders</code> 和 <code>order_items</code> 后，状态只存一次，明细只存数量/单价；44 个订单可以从 56 条明细里唯一派生出来。<code>products</code> 是商品维表，<code>order_items.item_id</code> 逻辑上指向它；但本章故意保留 2 行 <code>SP099</code>（商品表没有这个商品），所以 <code>item_id</code> 不加外键。<code>order_items.order_id</code> 指向 <code>orders</code> 的外键是真的，写入不存在的订单会失败。生产环境会先把原始数据放进 staging 表，清洗、隔离未匹配行，再启用 <code>item_id</code> 外键；本章只讲查询，不展开这条 ETL 路线。</p>
+<p>样本里没有 <code>created_at</code>。后面做累计时只能按 <code>order_id</code>、<code>item_id</code> 排序；编号顺序不是业务时间，别把累计当成“按天增长”。本章没有时间字段，不做时间趋势；第 22 章用同一份样本看分布、异常和关系，也不承诺时间趋势。</p>
+<p>图 21.1 把三张表和视图画成一张关系图。</p>
+<div id="fig-ch21-er" class="quarto-float quarto-figure quarto-figure-center anchored" alt="ER 图：products 通过 item_id 与 order_items 逻辑关联；orders 通过 order_id 与 order_items 一对多；order_items 是复合主键；v_order_lines 由三表连接而成。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch21-er-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">erDiagram
+    PRODUCTS ||--o{ ORDER_ITEMS : "item_id（逻辑关联）"
+    ORDERS ||--o{ ORDER_ITEMS : "order_id"
+    PRODUCTS {
+        TEXT item_id PK
+        TEXT title
+        TEXT price
+        TEXT condition
+        TEXT category
+    }
+    ORDERS {
+        TEXT order_id PK
+        TEXT status
+    }
+    ORDER_ITEMS {
+        TEXT order_id PK
+        TEXT item_id PK
+        INTEGER quantity
+        REAL unit_price
+    }
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch21-er-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;21.1: 订单、明细、商品三张表与 v_order_lines 视图
+</figcaption>
+</figure>
+</div>
+<p>如 <a href="#fig-ch21-er" class="quarto-xref">图&nbsp;<span>21.1</span></a> 所示，<code>orders</code> 到 <code>order_items</code> 是一对多，<code>products</code> 到 <code>order_items</code> 是一对多；<code>order_items</code> 的复合主键保证同一订单里同一个商品只有一行。<code>v_order_lines</code> 不在图里画成表，因为它不存数据，只是把三张表接起来的查询。</p>
+<p>表 21.1 把 CSV、Pandas 和 SQLite 放在一起。它不是“数据库全面胜出”的表：60 行数据用 Pandas 往往更直接；数据库的价值在共享、约束、查询语言和多人同时读写的时候。</p>
+<p><strong>表 21.1 CSV、Pandas 与 SQLite</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>方式</th>
+<th>共享/并发</th>
+<th>约束</th>
+<th>查询语言</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CSV 文件</td>
+<td>靠传文件、版本容易乱</td>
+<td>无</td>
+<td>自己写代码</td>
+<td>一次性交换、小数据</td>
+</tr>
+<tr class="even">
+<td>Pandas</td>
+<td>单进程内存</td>
+<td>代码里检查</td>
+<td>Python</td>
+<td>本地清洗、探索、建模前处理</td>
+</tr>
+<tr class="odd">
+<td>SQLite</td>
+<td>单文件，多读单写</td>
+<td>表结构、主键/外键/CHECK</td>
+<td>SQL</td>
+<td>本地工具、小团队、教学</td>
+</tr>
+<tr class="even">
+<td>服务器数据库</td>
+<td>多用户、并发连接</td>
+<td>表结构、权限、事务</td>
+<td>SQL</td>
+<td>生产服务、多人同时写</td>
+</tr>
+</tbody>
+</table>
+<p>建库的入口是 <code>code/shiguang/ch21/make_db.py</code>。它读第 20 章的两份 CSV，按 <code>(order_id, item_id)</code> 去重，把状态拆到 <code>orders</code>、数量/单价拆到 <code>order_items</code>，再写进 <code>shiguang.db</code>。运行：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>python make_db<span class="op">.</span><span class="fu">py</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>关键输出：</p>
+<pre class="text"><code>raw_rows = 60
+clean_rows = 56
+duplicate_rows = 4
+missing_price_or_quantity = 5
+unknown_status = 2
+orders = 44
+order_items = 56
+products = 8
+unmatched_item_rows = 2</code></pre>
+<p>这 9 个数字是后面所有查询的基线。<code>orders = 44</code> 不是 56：56 是明细行，44 是订单；<code>unmatched_item_rows = 2</code> 就是 <code>SP099</code> 的两条明细，金额合计 150，商品表没有它。<code>未知</code> 是清洗标签，不是平台状态。</p>
+</section>
+</section>
+<section id="第一条查询selectwhereorder-by" class="level2" data-number="21.2">
+<h2 data-number="21.2" class="anchored" data-anchor-id="第一条查询selectwhereorder-by"><span class="header-section-number">21.2</span> 第一条查询：SELECT、WHERE、ORDER BY</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：读完能写基础 SELECT/WHERE/ORDER BY/LIMIT；能用 <code>IS NULL</code> 找缺失；能解释 <code>COUNT(*)</code> 和 <code>COUNT(amount)</code> 的差别；知道为什么要用 <code>?</code> 参数。</p>
+</blockquote>
+<p>SQL（Structured Query Language，结构化查询语言）是声明式语言：你描述“要什么”，数据库决定“怎么执行”。类比向图书管理员提需求：你要“2024 年出版的、价格低于 50 元的书，按价格排序”，管理员去书库里找；你不需要告诉它先走哪个书架。</p>
+<p>一条查询的基本顺序是 <code>SELECT ... FROM ... WHERE ... ORDER BY ... LIMIT ...</code>。SQL 关键字大小写不敏感；字符串用单引号；表名、列名用本章的小写下划线风格。<code>SELECT *</code> 在调试时方便，最终查询最好列名，别把整表结构赌在 <code>*</code> 上。</p>
+<p>先看一条能直接回答业务问题的查询：已完成、金额不为空的明细，按金额从高到低取前 5 条。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> order_id, item_id, quantity, unit_price, amount</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> v_order_lines</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> status <span class="op">=</span> <span class="st">'已完成'</span> <span class="kw">AND</span> amount <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> amount <span class="kw">DESC</span>, order_id, item_id</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">LIMIT</span> <span class="dv">5</span>;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>FROM v_order_lines</code> 说明数据来自视图；<code>WHERE</code> 先筛行；<code>ORDER BY</code> 排序；<code>LIMIT</code> 截断。<code>amount</code> 是 <code>quantity * unit_price</code>，任一为空，结果就是 NULL。<strong>NULL</strong> 表示“未知/缺失”，不是 0，也不是空字符串；判断它要用 <code>IS NULL</code>，不能用 <code>= NULL</code>。<code>NULL = NULL</code> 的结果还是 NULL，不是真。</p>
+<p>缺失金额有 5 行。<code>COUNT(*)</code> 数行，<code>COUNT(amount)</code> 只数非空金额；所以在“已完成”里，前者是 44，后者是 39。这个差不是 bug，是 5 行价格或数量缺失。第 20 章把这 5 行保留在表里，没有填 0；填 0 会把“不知道多少钱”伪装成“卖了 0 元”，成交额会变。</p>
+<p><code>DISTINCT</code> 用来去重，比如看有哪些状态：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="kw">DISTINCT</span> status <span class="kw">FROM</span> orders <span class="kw">ORDER</span> <span class="kw">BY</span> status;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>LIKE</code> 做简单文本匹配：<code>%</code> 代表任意长度，<code>_</code> 代表一个字符；比如在商品表里搜键盘：<code>SELECT item_id, title, price FROM products WHERE title LIKE '%键盘%'</code>。<code>v_order_lines</code> 没有 <code>title</code>，别把这条套到视图上。SQLite 的 <code>LIKE</code> 对 ASCII 默认不区分大小写，但不要把这个行为推广到所有字符和所有数据库。<code>ORDER BY</code> 可以写多列：<code>ORDER BY status, order_id</code> 先按状态，再按订单号；想让结果稳定，就把能唯一区分行的列写进排序键。表 21.2 把逻辑执行顺序列出来，写查询时按这个顺序想，比按书写顺序想更不容易错。</p>
+<p><strong>表 21.2 查询的逻辑执行顺序</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>作用</th>
+<th>常见问题</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>FROM</code> / <code>JOIN</code></td>
+<td>取表并连接</td>
+<td>别名从这里开始生效</td>
+</tr>
+<tr class="even">
+<td><code>WHERE</code></td>
+<td>筛行</td>
+<td>不能用 <code>SELECT</code> 别名；不能筛聚合结果</td>
+</tr>
+<tr class="odd">
+<td><code>GROUP BY</code></td>
+<td>分组</td>
+<td>每组最后只留一行</td>
+</tr>
+<tr class="even">
+<td><code>HAVING</code></td>
+<td>筛组</td>
+<td>可以用聚合函数</td>
+</tr>
+<tr class="odd">
+<td><code>SELECT</code></td>
+<td>选列、算表达式</td>
+<td>别名在这里定义</td>
+</tr>
+<tr class="even">
+<td><code>DISTINCT</code></td>
+<td>去重</td>
+<td>在 <code>SELECT</code> 之后</td>
+</tr>
+<tr class="odd">
+<td><code>ORDER BY</code></td>
+<td>排序</td>
+<td>可以用 <code>SELECT</code> 别名</td>
+</tr>
+<tr class="even">
+<td><code>LIMIT</code></td>
+<td>截断</td>
+<td>最后执行</td>
+</tr>
+</tbody>
+</table>
+<p>最后说参数化。不要用 f-string 把用户输入拼进 SQL：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 不要这样写</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>sql <span class="op">=</span> <span class="ss">f"SELECT * FROM orders WHERE order_id = '</span><span class="sc">{</span>order_id<span class="sc">}</span><span class="ss">'"</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>如果 <code>order_id</code> 是 <code>O0001' OR '1'='1</code>，查询就变味了；这就是 <strong>SQL 注入（SQL Injection）</strong>。用 <code>?</code> 占位符，把值单独传：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>cursor <span class="op">=</span> connection.execute(</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SELECT * FROM orders WHERE order_id = ?"</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    (order_id,),</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>?</code> 让数据库把值当数据，不当 SQL 片段。<code>main.py query</code> 也支持 <code>--param</code>，参数会按整数/浮点/字符串转换。</p>
+</section>
+<section id="分组汇总group-by-与-having" class="level2" data-number="21.3">
+<h2 data-number="21.3" class="anchored" data-anchor-id="分组汇总group-by-与-having"><span class="header-section-number">21.3</span> 分组汇总：GROUP BY 与 HAVING</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能按状态写 GROUP BY 汇总；能区分 WHERE 与 HAVING；能用 CASE WHEN 做条件聚合；能解释整除为什么会把占比算成 0。</p>
+</blockquote>
+<p><strong>聚合函数（Aggregate Function）</strong> 把一组行压成一个值：<code>COUNT</code> 数数，<code>SUM</code> 求和，<code>AVG</code> 平均，<code>MIN</code>/<code>MAX</code> 取极值。<code>GROUP BY</code> 按一个或多个键把行分堆，每堆算一个值；类比把订单按状态分堆，再数每堆有多少行、多少钱。<code>AVG(amount)</code> 的分母是非空金额的行数，不是总行数；已完成的平均金额是 <code>8060 / 39</code>，不是 <code>8060 / 44</code>。<code>MIN</code>/<code>MAX</code> 也跳过 NULL；如果整组都是 NULL，<code>SUM</code>/<code>AVG</code> 返回 NULL，不是 0。</p>
+<p>按状态汇总：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> status,</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> lines,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(amount) <span class="kw">AS</span> amount_lines,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="kw">DISTINCT</span> order_id) <span class="kw">AS</span> orders,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>       <span class="fu">SUM</span>(amount) <span class="kw">AS</span> amount_sum</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> v_order_lines</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> status;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>结果与第 20 章 Pandas 的 <code>groupby</code> 一致：</p>
+<pre class="text"><code>status | lines | amount_lines | orders | amount_sum
+已完成 | 44 | 39 | 32 | 8060.0
+已取消 | 6 | 6 | 6 | 970.0
+退款中 | 4 | 4 | 4 | 1075.0
+未知 | 2 | 2 | 2 | 150.0</code></pre>
+<p><code>lines</code> 数明细行，<code>orders</code> 用 <code>COUNT(DISTINCT order_id)</code> 数订单；已完成有 44 条明细，但只来自 32 个订单。一个订单可以有多条明细，所以 <code>COUNT(*)</code> 和 <code>COUNT(DISTINCT order_id)</code> 不是一回事。按状态看，明细行是 44/6/4/2，订单是 32/6/4/2；两个口径不能混。<code>amount_sum</code> 是该状态的金额合计，不是都叫 GMV：只有已完成的 8060 是成交额教学口径；已取消 970、退款中 1075、未知 150 只是金额合计。<code>SUM(amount)</code> 跳过 NULL；已完成的 8060 只算金额完整的 39 行，5 行缺失不计入。</p>
+<p><code>WHERE</code> 在分组前筛行，<code>HAVING</code> 在分组后筛组。比如只看行数不少于 3 的状态：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> status, <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> lines</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> v_order_lines</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> status</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">HAVING</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="op">&gt;=</span> <span class="dv">3</span>;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>HAVING COUNT(*) &gt;= 3</code> 不能改写成 <code>WHERE COUNT(*) &gt;= 3</code>：<code>WHERE</code> 执行时还没有分组，聚合函数还不存在。</p>
+<section id="条件聚合一张表里同时算全部和已完成" class="level3" data-number="21.3.1">
+<h3 data-number="21.3.1" class="anchored" data-anchor-id="条件聚合一张表里同时算全部和已完成"><span class="header-section-number">21.3.1</span> 条件聚合：一张表里同时算“全部”和“已完成”</h3>
+<p>第 20 章的品类汇总有一列 <code>lines</code> 含所有状态，<code>gmv</code> 只算已完成。SQL 用 <code>CASE WHEN</code> 在一个查询里同时算：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COALESCE</span>(<span class="kw">category</span>, <span class="st">'未匹配'</span>) <span class="kw">AS</span> <span class="kw">category</span>,</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> lines,</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="kw">DISTINCT</span> order_id) <span class="kw">AS</span> orders,</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">SUM</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> status <span class="op">=</span> <span class="st">'已完成'</span> <span class="cf">THEN</span> amount <span class="cf">END</span>) <span class="kw">AS</span> gmv,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>       <span class="fu">ROUND</span>(<span class="fl">1.0</span> <span class="op">*</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="op">/</span> (<span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">FROM</span> v_order_lines), <span class="dv">3</span>) <span class="kw">AS</span> line_share</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> v_order_lines</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> <span class="fu">COALESCE</span>(<span class="kw">category</span>, <span class="st">'未匹配'</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> gmv <span class="kw">DESC</span>;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>CASE WHEN status = '已完成' THEN amount END</code> 对不满足条件的行返回 NULL，<code>SUM</code> 跳过 NULL；所以 <code>gmv</code> 只累计已完成且金额完整的行。<code>COUNT(*)</code> 仍然数所有状态，<code>lines</code> 与 <code>gmv</code> 的口径不同，表注要写清。</p>
+<p>结果：</p>
+<pre class="text"><code>category | lines | orders | gmv | line_share
+数码 | 20 | 19 | 5760.0 | 0.357
+家具 | 13 | 13 | 1440.0 | 0.232
+生活用品 | 14 | 14 | 610.0 | 0.25
+未匹配 | 2 | 2 | 150.0 | 0.036
+图书 | 7 | 7 | 100.0 | 0.125</code></pre>
+<p><code>line_share</code> 的分母是 56，不是 44，也不是 39；它回答“这类占全部明细行的比例”，不是“占成交额的比例”。<code>orders</code> 是品类内唯一订单数，含所有状态；一个订单可以跨品类，所以 19+13+14+2+7=55，不能和 44 个订单相加。</p>
+</section>
+<section id="整除陷阱" class="level3" data-number="21.3.2">
+<h3 data-number="21.3.2" class="anchored" data-anchor-id="整除陷阱"><span class="header-section-number">21.3.2</span> 整除陷阱</h3>
+<p>SQLite 的整数除法会截断：<code>39 / 44</code> 是 0，不是 0.886。要算比例，至少让一个操作数是浮点：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="dv">39</span> <span class="op">/</span> <span class="dv">44</span> <span class="kw">AS</span> bad, <span class="fl">39.0</span> <span class="op">/</span> <span class="dv">44</span> <span class="kw">AS</span> good;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>bad</code> 是 0，<code>good</code> 约 0.886。<code>ROUND(..., 3)</code> 保留三位小数；本章的 <code>line_share</code> 用 <code>1.0 * COUNT(*)</code> 把整数变成浮点。Pandas 里 <code>39/44</code> 直接是浮点，所以从 Pandas 转 SQL 时这个坑很常见。</p>
+<p>表 21.3 把聚合函数和 NULL 的行为放在一起。</p>
+<p><strong>表 21.3 聚合函数与 NULL</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>表达式</th>
+<th>NULL 行为</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>COUNT(*)</code></td>
+<td>数行，含 NULL</td>
+<td>明细行数</td>
+</tr>
+<tr class="even">
+<td><code>COUNT(column)</code></td>
+<td>跳过 NULL</td>
+<td>非空金额行数</td>
+</tr>
+<tr class="odd">
+<td><code>SUM(column)</code></td>
+<td>跳过 NULL；全 NULL 返回 NULL</td>
+<td>金额合计</td>
+</tr>
+<tr class="even">
+<td><code>AVG(column)</code></td>
+<td>跳过 NULL；分母是非空数</td>
+<td>平均金额</td>
+</tr>
+<tr class="odd">
+<td><code>MIN</code>/<code>MAX</code></td>
+<td>跳过 NULL</td>
+<td>极值</td>
+</tr>
+<tr class="even">
+<td><code>COALESCE(a, b)</code></td>
+<td>取第一个非 NULL</td>
+<td>给缺失值一个显示标签</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="连接三张表join-与视图" class="level2" data-number="21.4">
+<h2 data-number="21.4" class="anchored" data-anchor-id="连接三张表join-与视图"><span class="header-section-number">21.4</span> 连接三张表：JOIN 与视图</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能写 INNER/LEFT JOIN；能解释三表连接的行数变化；能找到未匹配的 <code>SP099</code>；能说出 JOIN 放大是怎么发生的。</p>
+</blockquote>
+<p>订单表没有品类，品类在 <code>products</code>；订单状态在 <code>orders</code>，数量和单价在 <code>order_items</code>。要回答“各品类成交额”，得把三张表按 key 接起来。<strong>JOIN</strong> 就是按 key 拼表；<code>ON</code> 写连接条件，<code>INNER JOIN</code> 只保留两边都匹配的行，<code>LEFT JOIN</code> 保留左表全部行，右表没匹配的填 NULL。</p>
+<p><code>v_order_lines</code> 已经把三张表接好：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">VIEW</span> v_order_lines <span class="kw">AS</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> o.order_id, o.status, i.item_id, p.<span class="kw">category</span>,</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>       i.quantity, i.unit_price,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>       i.quantity <span class="op">*</span> i.unit_price <span class="kw">AS</span> amount</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> orders <span class="kw">AS</span> o</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> order_items <span class="kw">AS</span> i <span class="kw">ON</span> i.order_id <span class="op">=</span> o.order_id</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="kw">LEFT</span> <span class="kw">JOIN</span> products <span class="kw">AS</span> p <span class="kw">ON</span> p.item_id <span class="op">=</span> i.item_id;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>orders JOIN order_items</code> 是内连接：每个订单配它的明细；<code>LEFT JOIN products</code> 保留全部明细，商品表没有的 <code>SP099</code> 让 <code>category</code> 为 NULL。视图不存数据，每次查询时执行；它把“三表怎么接”收在一个地方，后面的查询不用重复写。视图保存下来、可反复用；CTE 只活一条查询，适合把“先聚合再排名”拆成两步。本章用视图固定三表连接，用 CTE 固定窗口函数前的聚合。</p>
+<p>先看行数：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> inner_rows</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> order_items <span class="kw">AS</span> i</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> products <span class="kw">AS</span> p <span class="kw">ON</span> p.item_id <span class="op">=</span> i.item_id;</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> left_rows</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> order_items <span class="kw">AS</span> i</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="kw">LEFT</span> <span class="kw">JOIN</span> products <span class="kw">AS</span> p <span class="kw">ON</span> p.item_id <span class="op">=</span> i.item_id;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>inner_rows = 54</code>，<code>left_rows = 56</code>。差的 2 行就是 <code>SP099</code>。用 <code>LEFT JOIN ... WHERE p.item_id IS NULL</code> 找出来：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> i.order_id, i.item_id, i.quantity, i.unit_price</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> order_items <span class="kw">AS</span> i</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">LEFT</span> <span class="kw">JOIN</span> products <span class="kw">AS</span> p <span class="kw">ON</span> p.item_id <span class="op">=</span> i.item_id</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> p.item_id <span class="kw">IS</span> <span class="kw">NULL</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> i.order_id, i.item_id;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>结果是 <code>O0031</code>、<code>O0032</code> 两行，金额 100 + 50 = 150。它们是有效明细，只是商品表没有这个商品；所以 <code>v_order_lines</code> 里 <code>category</code> 是 NULL，查询时用 <code>COALESCE(category, '未匹配')</code> 显示成“未匹配”。“未匹配”是查询标签，不写进 <code>products</code>；成交额 8060 仍然包含这 150，因为这笔交易确实发生了。</p>
+<p>三表连接按品类汇总：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COALESCE</span>(p.<span class="kw">category</span>, <span class="st">'未匹配'</span>) <span class="kw">AS</span> <span class="kw">category</span>,</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> lines,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="kw">DISTINCT</span> o.order_id) <span class="kw">AS</span> orders,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">SUM</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> o.status <span class="op">=</span> <span class="st">'已完成'</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>                <span class="cf">THEN</span> i.quantity <span class="op">*</span> i.unit_price <span class="cf">END</span>) <span class="kw">AS</span> gmv</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> orders <span class="kw">AS</span> o</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> order_items <span class="kw">AS</span> i <span class="kw">ON</span> i.order_id <span class="op">=</span> o.order_id</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="kw">LEFT</span> <span class="kw">JOIN</span> products <span class="kw">AS</span> p <span class="kw">ON</span> p.item_id <span class="op">=</span> i.item_id</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> <span class="fu">COALESCE</span>(p.<span class="kw">category</span>, <span class="st">'未匹配'</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> gmv <span class="kw">DESC</span>;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>结果与 §3 的视图版一致：数码 5760、家具 1440、生活用品 610、未匹配 150、图书 100。<code>inner</code> 会少掉 150，变成 7910；所以本章用 <code>LEFT JOIN</code> 保留全部明细，才能和第 20 章的 56 行/8060 对上。</p>
+<section id="join-放大" class="level3" data-number="21.4.1">
+<h3 data-number="21.4.1" class="anchored" data-anchor-id="join-放大"><span class="header-section-number">21.4.1</span> JOIN 放大</h3>
+<p>如果一张订单表同时连接两张“一对多”的表，行数会相乘，<code>SUM</code> 会翻倍。比如一个订单有 2 条明细、2 条支付记录，先连接再求和，明细金额会被算 2 次。最小例子（临时表只在本连接有效，可直接复制运行）：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> TEMP <span class="kw">TABLE</span> a (<span class="kw">id</span> <span class="dt">INTEGER</span>);</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> TEMP <span class="kw">TABLE</span> b (<span class="kw">id</span> <span class="dt">INTEGER</span>, v <span class="dt">INTEGER</span>);</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> TEMP <span class="kw">TABLE</span> c (<span class="kw">id</span> <span class="dt">INTEGER</span>, w <span class="dt">INTEGER</span>);</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> a <span class="kw">VALUES</span> (<span class="dv">1</span>), (<span class="dv">2</span>);</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> b <span class="kw">VALUES</span> (<span class="dv">1</span>, <span class="dv">10</span>), (<span class="dv">1</span>, <span class="dv">20</span>), (<span class="dv">2</span>, <span class="dv">30</span>);</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> c <span class="kw">VALUES</span> (<span class="dv">1</span>, <span class="dv">1</span>), (<span class="dv">1</span>, <span class="dv">1</span>), (<span class="dv">2</span>, <span class="dv">1</span>);</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">SUM</span>(b.v)</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> a</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> b <span class="kw">ON</span> b.<span class="kw">id</span> <span class="op">=</span> a.<span class="kw">id</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> c <span class="kw">ON</span> c.<span class="kw">id</span> <span class="op">=</span> a.<span class="kw">id</span>;  <span class="co">-- 90，b 的值被 c 的行数放大了</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">SUM</span>(total)</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> (</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> a.<span class="kw">id</span>, <span class="fu">SUM</span>(b.v) <span class="kw">AS</span> total</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FROM</span> a <span class="kw">JOIN</span> b <span class="kw">ON</span> b.<span class="kw">id</span> <span class="op">=</span> a.<span class="kw">id</span></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">GROUP</span> <span class="kw">BY</span> a.<span class="kw">id</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>) <span class="kw">AS</span> per_order;  <span class="co">-- 60，先按 a 聚合再求和</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>修法有两种：先把一对多的表各自聚合到同一粒度，再连接；或者用 <code>COUNT(DISTINCT ...)</code> 数唯一实体，但 <code>SUM</code> 不能用 <code>DISTINCT</code> 简单修好。判断方法：连接前后数一下行数，问“每个 key 应该出现几次”。本章的三表连接里，<code>products</code> 到 <code>order_items</code> 是一对多（一个商品可出现在多条明细），<code>order_items</code> 到 <code>products</code> 是多对一（每条明细只对应一个商品），<code>orders</code> 到 <code>order_items</code> 是一对多，但只连接了一次，所以不会放大；如果再接一张支付表，就要小心。</p>
+<p>表 21.4 把 JOIN 类型放在一起。本章主线只用 <code>INNER</code>/<code>LEFT</code>；<code>RIGHT</code>/<code>FULL</code> 在 SQLite 3.39+ 才支持，而且可以用交换表顺序的 <code>LEFT JOIN</code> 代替，不要求掌握。</p>
+<p><code>LEFT JOIN</code> 还有一个容易错的地方：右表的过滤条件放在 <code>ON</code> 和放在 <code>WHERE</code> 不一样。放在 <code>WHERE</code> 里，未匹配行的右表列是 NULL，条件不成立，整行被筛掉，<code>LEFT JOIN</code> 就退化成了 <code>INNER JOIN</code>；要保留左表全部行，就把右表的条件写进 <code>ON</code>。比如“保留全部订单，只把已取消的支付标出来”，条件要在 <code>ON</code> 里，不能在 <code>WHERE</code> 里。</p>
+<p><strong>表 21.4 JOIN 类型</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>保留哪些行</th>
+<th>未匹配</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>INNER JOIN</code></td>
+<td>两边都匹配</td>
+<td>丢弃</td>
+<td>只要匹配上的明细</td>
+</tr>
+<tr class="even">
+<td><code>LEFT JOIN</code></td>
+<td>左表全部</td>
+<td>右表列 NULL</td>
+<td>保留全部订单/找未匹配</td>
+</tr>
+<tr class="odd">
+<td><code>RIGHT JOIN</code></td>
+<td>右表全部</td>
+<td>左表列 NULL</td>
+<td>少用；可交换表顺序改写</td>
+</tr>
+<tr class="even">
+<td><code>FULL OUTER JOIN</code></td>
+<td>两边全部</td>
+<td>两侧都可能 NULL</td>
+<td>对账；SQLite 3.39+</td>
+</tr>
+<tr class="odd">
+<td><code>CROSS JOIN</code></td>
+<td>笛卡尔积</td>
+<td>—</td>
+<td>生成组合；本章不用</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="窗口函数保留明细再算排名和占比" class="level2" data-number="21.5">
+<h2 data-number="21.5" class="anchored" data-anchor-id="窗口函数保留明细再算排名和占比"><span class="header-section-number">21.5</span> 窗口函数：保留明细，再算排名和占比</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能说清窗口函数与 GROUP BY 的区别；能写 <code>ROW_NUMBER</code> 取每组前 N；能用 <code>SUM() OVER (PARTITION BY ...)</code> 算占比；能写累计并说明排序键不是时间。</p>
+</blockquote>
+<p><code>GROUP BY</code> 把一组行压成一行；<strong>窗口函数（Window Function）</strong> 不压行：每一行还在，同时能看到它所在“窗口”里的其他行。类比班级成绩单：<code>GROUP BY</code> 给出“全班平均分”一行；窗口函数给每个学生一行，后面附上“班内排名”和“班平均分”。</p>
+<p>窗口用 <code>OVER</code> 声明：<code>PARTITION BY</code> 分区（类似分组），<code>ORDER BY</code> 决定窗口内的顺序。先看每个品类里按完成 GMV 排名：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">WITH</span> item_gmv <span class="kw">AS</span> (</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> <span class="fu">COALESCE</span>(<span class="kw">category</span>, <span class="st">'未匹配'</span>) <span class="kw">AS</span> <span class="kw">category</span>,</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>           item_id,</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>           <span class="fu">SUM</span>(amount) <span class="kw">AS</span> gmv</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FROM</span> v_order_lines</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">WHERE</span> status <span class="op">=</span> <span class="st">'已完成'</span> <span class="kw">AND</span> amount <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">GROUP</span> <span class="kw">BY</span> <span class="fu">COALESCE</span>(<span class="kw">category</span>, <span class="st">'未匹配'</span>), item_id</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>),</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>ranked <span class="kw">AS</span> (</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> <span class="kw">category</span>, item_id, gmv,</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>           <span class="fu">ROW_NUMBER</span>() <span class="kw">OVER</span> (</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>               <span class="kw">PARTITION</span> <span class="kw">BY</span> <span class="kw">category</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>               <span class="kw">ORDER</span> <span class="kw">BY</span> gmv <span class="kw">DESC</span>, item_id</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>           ) <span class="kw">AS</span> rn</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FROM</span> item_gmv</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="kw">category</span>, item_id, gmv, rn</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ranked</span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> rn <span class="op">&lt;=</span> <span class="dv">2</span></span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> <span class="cf">CASE</span> <span class="kw">category</span></span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">WHEN</span> <span class="st">'数码'</span> <span class="cf">THEN</span> <span class="dv">1</span></span>
+<span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">WHEN</span> <span class="st">'家具'</span> <span class="cf">THEN</span> <span class="dv">2</span></span>
+<span id="cb18-23"><a href="#cb18-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">WHEN</span> <span class="st">'生活用品'</span> <span class="cf">THEN</span> <span class="dv">3</span></span>
+<span id="cb18-24"><a href="#cb18-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">WHEN</span> <span class="st">'图书'</span> <span class="cf">THEN</span> <span class="dv">4</span></span>
+<span id="cb18-25"><a href="#cb18-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">ELSE</span> <span class="dv">5</span></span>
+<span id="cb18-26"><a href="#cb18-26" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span>, rn;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>WITH ... AS (...)</code> 是 <strong>CTE（Common Table Expression，公共表表达式）</strong>，给子查询起个名字，后面的查询可以把它当表用。<code>ROW_NUMBER()</code> 在每个品类内从 1 开始编号；<code>ORDER BY gmv DESC, item_id</code> 里 <code>item_id</code> 是兜底，保证金额相同时结果稳定。取前 2 就在外面再套一层 <code>ranked</code>，用 <code>WHERE rn &lt;= 2</code> 筛掉第 3 名及以后：</p>
+<pre class="text"><code>数码 | SP003 | 3360.0 | 1
+数码 | SP001 | 1680.0 | 2
+家具 | SP007 | 1000.0 | 1
+家具 | SP006 | 440.0 | 2
+生活用品 | SP002 | 450.0 | 1
+生活用品 | SP005 | 160.0 | 2
+图书 | SP004 | 100.0 | 1
+未匹配 | SP099 | 150.0 | 1</code></pre>
+<p>数码有 3 个商品，只取前 2；图书和未匹配各只有 1 个，所以一共 8 行。每组前 N 不一定正好 N 行。</p>
+<p><code>ROW_NUMBER</code>、<code>RANK</code>、<code>DENSE_RANK</code> 在并列时不同：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">WITH</span> t(x) <span class="kw">AS</span> (<span class="kw">VALUES</span> (<span class="dv">10</span>), (<span class="dv">20</span>), (<span class="dv">20</span>), (<span class="dv">30</span>))</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> x,</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">ROW_NUMBER</span>() <span class="kw">OVER</span> (<span class="kw">ORDER</span> <span class="kw">BY</span> x) <span class="kw">AS</span> rn,</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">RANK</span>() <span class="kw">OVER</span> (<span class="kw">ORDER</span> <span class="kw">BY</span> x) <span class="kw">AS</span> rnk,</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>       <span class="fu">DENSE_RANK</span>() <span class="kw">OVER</span> (<span class="kw">ORDER</span> <span class="kw">BY</span> x) <span class="kw">AS</span> dense</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> t;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>两个 20 分并列：<code>ROW_NUMBER</code> 给 2、3（谁先谁后由实现决定，所以要加兜底键）；<code>RANK</code> 给 2、2，下一个是 4；<code>DENSE_RANK</code> 给 2、2，下一个是 3。要“并列同名次、不跳号”用 <code>DENSE_RANK</code>；要“并列后跳号”用 <code>RANK</code>；要“每行一个唯一编号”用 <code>ROW_NUMBER</code>。做“每组取一条”时，<code>ROW_NUMBER</code> 加一个确定的兜底键最稳；做“并列都算第一名”时，用 <code>RANK</code>/<code>DENSE_RANK</code>，别用 <code>ROW_NUMBER</code> 假装没有并列。</p>
+<section id="占比与累计" class="level3" data-number="21.5.1">
+<h3 data-number="21.5.1" class="anchored" data-anchor-id="占比与累计"><span class="header-section-number">21.5.1</span> 占比与累计</h3>
+<p>占比用窗口聚合，不用 <code>GROUP BY</code> 把行压掉：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">WITH</span> item_gmv <span class="kw">AS</span> (</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> <span class="fu">COALESCE</span>(<span class="kw">category</span>, <span class="st">'未匹配'</span>) <span class="kw">AS</span> <span class="kw">category</span>,</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>           item_id,</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>           <span class="fu">SUM</span>(amount) <span class="kw">AS</span> gmv</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FROM</span> v_order_lines</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">WHERE</span> status <span class="op">=</span> <span class="st">'已完成'</span> <span class="kw">AND</span> amount <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">GROUP</span> <span class="kw">BY</span> <span class="fu">COALESCE</span>(<span class="kw">category</span>, <span class="st">'未匹配'</span>), item_id</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="kw">category</span>, item_id, gmv,</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>       <span class="fu">ROUND</span>(<span class="fl">100.0</span> <span class="op">*</span> gmv <span class="op">/</span> <span class="fu">SUM</span>(gmv) <span class="kw">OVER</span> (<span class="kw">PARTITION</span> <span class="kw">BY</span> <span class="kw">category</span>), <span class="dv">1</span>) <span class="kw">AS</span> share_pct</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> item_gmv;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>SUM(gmv) OVER (PARTITION BY category)</code> 是“本品类完成 GMV 合计”，每一行都能看到；<code>100.0 * gmv / ...</code> 得到百分比。SP003 占数码 3360/5760 = 58.3%；SP001 占 29.2%；SP008 占 12.5%。同一品类内占比加起来是 100%（四舍五入可能有 0.1 的误差）。</p>
+<p>累计：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> order_id, item_id, amount,</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">SUM</span>(amount) <span class="kw">OVER</span> (<span class="kw">ORDER</span> <span class="kw">BY</span> order_id, item_id) <span class="kw">AS</span> running_total</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> v_order_lines</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> status <span class="op">=</span> <span class="st">'已完成'</span> <span class="kw">AND</span> amount <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> order_id, item_id;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>SUM(...) OVER (ORDER BY ...)</code> 按顺序累加；最后一行的 <code>running_total</code> 是 8060。这里的排序键是 <code>order_id</code>、<code>item_id</code>，不是时间；样本没有 <code>created_at</code>，所以这是“按编号的累计”，不是“按天的累计”。本章不做时间趋势；第 22 章用同一份样本看分布、异常和关系。</p>
+<p>窗口里的 <code>ORDER BY</code> 和语句最后的 <code>ORDER BY</code> 是两件事：前者决定窗口内谁先谁后（排名、累计都靠它），后者只决定结果怎么显示。把最后的 <code>ORDER BY</code> 改掉，不会改变 <code>ROW_NUMBER</code> 的名次；把窗口里的 <code>ORDER BY</code> 改掉，名次和累计都会变。写窗口函数时先问“窗口内按什么排”，再问“结果按什么显示”。</p>
+<p>表 21.5 把窗口函数和 <code>GROUP BY</code> 放在一起。</p>
+<p><strong>表 21.5 窗口函数与 GROUP BY</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>写法</th>
+<th>结果行数</th>
+<th>是否保留明细</th>
+<th>典型问题</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>GROUP BY category</code></td>
+<td>每个品类一行</td>
+<td>否</td>
+<td>品类汇总</td>
+</tr>
+<tr class="even">
+<td><code>ROW_NUMBER() OVER (...)</code></td>
+<td>原行数</td>
+<td>是</td>
+<td>每组前 N</td>
+</tr>
+<tr class="odd">
+<td><code>RANK()</code> / <code>DENSE_RANK()</code></td>
+<td>原行数</td>
+<td>是</td>
+<td>并列排名</td>
+</tr>
+<tr class="even">
+<td><code>SUM(...) OVER (PARTITION BY ...)</code></td>
+<td>原行数</td>
+<td>是</td>
+<td>占比、品类合计</td>
+</tr>
+<tr class="odd">
+<td><code>SUM(...) OVER (ORDER BY ...)</code></td>
+<td>原行数</td>
+<td>是</td>
+<td>累计</td>
+</tr>
+</tbody>
+</table>
+<p>🔴 <strong>L3 深水区（可跳过）</strong>：窗口帧（<code>ROWS BETWEEN ...</code> / <code>RANGE BETWEEN ...</code>）决定“累计到哪一行”；有 <code>ORDER BY</code> 时默认帧是 <code>RANGE UNBOUNDED PRECEDING</code>，并列值会一起进帧。挑战 1 有最小例。不读不影响第 22 章。</p>
+</section>
+</section>
+<section id="建表约束与事务让数据库守住规则" class="level2" data-number="21.6">
+<h2 data-number="21.6" class="anchored" data-anchor-id="建表约束与事务让数据库守住规则"><span class="header-section-number">21.6</span> 建表、约束与事务：让数据库守住规则</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能读/写带主键、外键、<code>NOT NULL</code>、<code>CHECK</code> 的建表语句；能开启 SQLite 外键；能用一个事务回滚“订单 + 明细”的半成品；能说清索引解决什么问题。</p>
+</blockquote>
+<p>建表就是写 schema。本章的 <code>schema.sql</code> 关键片段：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> orders (</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    order_id TEXT <span class="kw">PRIMARY</span> <span class="kw">KEY</span> <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    status   TEXT <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">CHECK</span> (status <span class="kw">IN</span> (<span class="st">'已完成'</span>, <span class="st">'已取消'</span>, <span class="st">'退款中'</span>, <span class="st">'未知'</span>))</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> order_items (</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>    order_id   TEXT <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>    item_id    TEXT <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    quantity   <span class="dt">INTEGER</span> <span class="kw">CHECK</span> (quantity <span class="kw">IS</span> <span class="kw">NULL</span> <span class="kw">OR</span> quantity <span class="op">&gt;</span> <span class="dv">0</span>),</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    unit_price <span class="dt">REAL</span> <span class="kw">CHECK</span> (unit_price <span class="kw">IS</span> <span class="kw">NULL</span> <span class="kw">OR</span> unit_price <span class="op">&gt;=</span> <span class="dv">0</span>),</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">PRIMARY</span> <span class="kw">KEY</span> (order_id, item_id),</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">FOREIGN</span> <span class="kw">KEY</span> (order_id) <span class="kw">REFERENCES</span> orders (order_id)</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>);</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>TEXT</code>/<code>INTEGER</code>/<code>REAL</code> 是 SQLite 的存储类型；SQLite 的类型是“亲和性”，不像服务器数据库那样严格，别把它当成强类型。<code>PRIMARY KEY</code> 唯一且非空；SQLite 对非 <code>INTEGER</code> 主键不会自动补 <code>NOT NULL</code>，schema 里要显式写，本章的 <code>orders.order_id</code>、<code>products.item_id</code> 都写了。<code>(order_id, item_id)</code> 是复合主键；<code>FOREIGN KEY</code> 指向 <code>orders.order_id</code>。<code>CHECK</code> 里写了 <code>IS NULL OR ...</code>，因为 SQLite 的 <code>CHECK</code> 遇到 NULL 不会判失败；如果只写 <code>quantity &gt; 0</code>，NULL 会通过。这个细节以本机 SQLite 实测为准。</p>
+<p><code>products.price</code> 是文本，<code>order_items.unit_price</code> 是数值；两者不是同一个字段，不要求一致。金额用 <code>REAL</code> 只适合教学；生产用整数分或数据库的 <code>DECIMAL/NUMERIC</code>，避免浮点误差。</p>
+<section id="外键要手动打开" class="level3" data-number="21.6.1">
+<h3 data-number="21.6.1" class="anchored" data-anchor-id="外键要手动打开"><span class="header-section-number">21.6.1</span> 外键要手动打开</h3>
+<p>SQLite 默认不启用外键。每个连接都要执行：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>connection.execute(<span class="st">"PRAGMA foreign_keys = ON"</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>PRAGMA</code> 是 SQLite 的设置命令；<code>foreign_keys</code> 按连接生效，不是写进文件就永久打开。它必须在事务外执行：如果已经 <code>BEGIN</code> 再设置，这条 <code>PRAGMA</code> 是 no-op，外键不会生效。<code>make_db.py</code> 在 <code>connect()</code> 之后、任何 <code>BEGIN</code> 之前打开它；<code>main.py</code> 的 <code>connect()</code> 也先打开再查询。验证：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> schema-lab</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>它尝试插一条不存在的 <code>order_id</code> 和一条非法状态，期望输出两行 <code>IntegrityError</code>，消息里分别含 <code>FOREIGN KEY</code> 和 <code>CHECK</code>：</p>
+<pre class="text"><code>fk: IntegrityError: FOREIGN KEY constraint failed
+check: IntegrityError: CHECK constraint failed: ...</code></pre>
+<p>如果你忘了开 <code>PRAGMA</code>，第一条可能“成功”，数据库里就多了一条孤儿明细。这个坑在 SQLite 里很常见。</p>
+</section>
+<section id="事务要么全成要么全败" class="level3" data-number="21.6.2">
+<h3 data-number="21.6.2" class="anchored" data-anchor-id="事务要么全成要么全败"><span class="header-section-number">21.6.2</span> 事务：要么全成，要么全败</h3>
+<p><strong>事务（Transaction）</strong> 是一组要么全部提交、要么全部回滚的操作。类比转账：扣款和入账必须一起成功；只扣不入，钱就丢了。SQL 用 <code>BEGIN</code> 开始，<code>COMMIT</code> 提交，<code>ROLLBACK</code> 回滚。</p>
+<p>写订单和明细必须在一个事务里：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>connection.execute(<span class="st">"BEGIN"</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    connection.execute(</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">"INSERT INTO orders (order_id, status) VALUES (?, ?)"</span>,</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>        (<span class="st">"O9997"</span>, <span class="st">"已完成"</span>),</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>    connection.execute(</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"INSERT INTO order_items (order_id, item_id, quantity, unit_price) "</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"VALUES (?, ?, ?, ?)"</span>,</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>        (<span class="st">"O9997"</span>, <span class="st">"SP001"</span>, <span class="dv">1</span>, <span class="dv">280</span>),</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>    connection.execute(</span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">"INSERT INTO order_items (order_id, item_id, quantity, unit_price) "</span></span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>        <span class="st">"VALUES (?, ?, ?, ?)"</span>,</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>        (<span class="st">"O9997"</span>, <span class="st">"SP001"</span>, <span class="dv">2</span>, <span class="dv">280</span>),</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a>    connection.commit()</span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> sqlite3.IntegrityError:</span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a>    connection.rollback()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>第三条明细和第一条主键重复，触发 <code>IntegrityError</code>；<code>rollback()</code> 把订单和第一条明细一起撤掉，不会留下“有订单、没明细”的半成品。Python 也支持 <code>with connection:</code>：正常结束提交，异常回滚。<code>main.py rollback</code> 可以看这个演示：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> rollback</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>预期最后一行是 <code>orders_with_O9997 = 0</code>。</p>
+<p><code>UPDATE</code> 和 <code>DELETE</code> 也是同样的成组操作。改状态、删明细都要带 <code>WHERE</code>，并且先在事务里试：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span>;</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> orders <span class="kw">SET</span> status <span class="op">=</span> <span class="st">'已完成'</span> <span class="kw">WHERE</span> order_id <span class="op">=</span> <span class="st">'O0043'</span>;</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> order_id, status <span class="kw">FROM</span> orders <span class="kw">WHERE</span> order_id <span class="op">=</span> <span class="st">'O0043'</span>;</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ROLLBACK</span>;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>UPDATE</code> 不带 <code>WHERE</code> 会改整张表；<code>DELETE</code> 不带 <code>WHERE</code> 会清空表。先在 <code>BEGIN</code> 里跑、用 <code>SELECT</code> 核对，再决定 <code>COMMIT</code> 还是 <code>ROLLBACK</code>；这是比“改完再看”更安全的习惯。删除明细用 <code>DELETE FROM order_items WHERE order_id = ?</code>；删除订单前先确认没有明细引用它，否则外键会拒绝。</p>
+</section>
+<section id="索引先知道它是什么" class="level3" data-number="21.6.3">
+<h3 data-number="21.6.3" class="anchored" data-anchor-id="索引先知道它是什么"><span class="header-section-number">21.6.3</span> 索引：先知道它是什么</h3>
+<p><strong>索引（Index）</strong> 是数据库为某些列维护的查找结构，类比书后面的索引页：不用翻完整本书，先查索引再翻到页码。本章的 <code>schema.sql</code> 给 <code>order_items.item_id</code> 建了一个索引：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">INDEX</span> idx_order_items_item_id <span class="kw">ON</span> order_items (item_id);</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>索引能加速 <code>WHERE item_id = ?</code>、<code>JOIN ... ON item_id</code> 这类查找；代价是占空间、写入时要维护索引。<code>EXPLAIN QUERY PLAN</code> 可以看数据库用了哪个索引，属于 L3；本章只要求知道“索引是什么、什么时候值得考虑”。</p>
+<p>🔴 <strong>L3 深水区（可跳过）</strong>：<code>EXPLAIN QUERY PLAN</code>、复合索引列顺序、B-tree 细节和 <code>status_codes</code> 规范化练习都不进主线；挑战 2/4 有最小例。不读不影响第 22 章。</p>
+<p>主 schema 不建 <code>status_codes</code> 查找表；把状态码拆成独立表是规范化练习，放在 L3/挑战 4。本章先把查询写对，再谈 schema 设计。</p>
+</section>
+</section>
+<section id="常见坑nulljoin-放大整除字符串事务" class="level2" data-number="21.7">
+<h2 data-number="21.7" class="anchored" data-anchor-id="常见坑nulljoin-放大整除字符串事务"><span class="header-section-number">21.7</span> 常见坑：NULL、JOIN 放大、整除、字符串、事务</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能复现并修复 5 个常见坑；能解释每个坑为什么会让数字错。</p>
+</blockquote>
+<p>表 21.6 是本章的坑清单；下面挑几个最容易在业务报表里出错的展开。</p>
+<p><strong>表 21.6 常见坑</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>坑</th>
+<th>现象</th>
+<th>复现</th>
+<th>修复</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>= NULL</code></td>
+<td>查不到缺失行</td>
+<td><code>WHERE amount = NULL</code></td>
+<td><code>WHERE amount IS NULL</code></td>
+</tr>
+<tr class="even">
+<td><code>COUNT(*)</code> vs <code>COUNT(列)</code></td>
+<td>行数和非空数混用</td>
+<td>已完成 44 vs 39</td>
+<td>明确数行还是数非空</td>
+</tr>
+<tr class="odd">
+<td>JOIN 放大</td>
+<td>金额翻倍</td>
+<td>两张一对多表直接连接</td>
+<td>先聚合到同一粒度再连接</td>
+</tr>
+<tr class="even">
+<td>整除</td>
+<td>占比为 0</td>
+<td><code>39 / 44</code></td>
+<td><code>39.0 / 44</code> 或 <code>1.0 *</code></td>
+</tr>
+<tr class="odd">
+<td>字符串空格</td>
+<td>状态漏算</td>
+<td><code>'已完成 '</code> 与 <code>'已完成'</code></td>
+<td>入库 <code>TRIM</code>，查询别赌</td>
+</tr>
+<tr class="even">
+<td>未提交事务</td>
+<td>别的连接看不到</td>
+<td><code>INSERT</code> 后不 <code>COMMIT</code></td>
+<td><code>with connection</code> / <code>COMMIT</code></td>
+</tr>
+</tbody>
+</table>
+<section id="坑-1null-不是-0" class="level3" data-number="21.7.1">
+<h3 data-number="21.7.1" class="anchored" data-anchor-id="坑-1null-不是-0"><span class="header-section-number">21.7.1</span> 坑 1：NULL 不是 0</h3>
+<p><code>WHERE amount = NULL</code> 永远查不到行，因为 <code>NULL = NULL</code> 是 NULL，不是 TRUE。要找缺失：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">FROM</span> v_order_lines <span class="kw">WHERE</span> amount <span class="kw">IS</span> <span class="kw">NULL</span>;</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>本章是 5 行。<code>SUM</code>/<code>AVG</code>/<code>COUNT(列)</code> 都会跳过 NULL；如果你把“缺失金额”当成 0 填进去，<code>AVG</code> 会把 0 算进分母，客单价被拉低。缺失就是缺失，填 0 是一个业务决定，不是 SQL 的默认。</p>
+<p>🔴 <strong>L3 深水区（可跳过）</strong>：还有一个 NULL 陷阱在 <code>NOT IN</code>：如果子查询返回的集合里有 NULL，<code>NOT IN</code> 可能一行都返回不了，因为 <code>x NOT IN (..., NULL)</code> 的结果是 UNKNOWN。本章不展开，遇到时用 <code>NOT EXISTS</code>，或者先在子查询里 <code>WHERE col IS NOT NULL</code> 过滤掉；这是 L3 的边界，先知道有这回事。</p>
+</section>
+<section id="坑-2join-放大" class="level3" data-number="21.7.2">
+<h3 data-number="21.7.2" class="anchored" data-anchor-id="坑-2join-放大"><span class="header-section-number">21.7.2</span> 坑 2：JOIN 放大</h3>
+<p>先连接再 <code>SUM</code>，如果连接键在一张表里不唯一，金额会被重复计算。判断方法：连接前后各 <code>COUNT(*)</code> 一次，再看每个 key 出现几次。修法：先把一对多的表按 key 聚合成一行，再连接；或者只连接一次，不要同时接两张明细表。<code>COUNT(DISTINCT order_id)</code> 只能修“数订单”，修不了“金额翻倍”。</p>
+</section>
+<section id="坑-3整除与字符串" class="level3" data-number="21.7.3">
+<h3 data-number="21.7.3" class="anchored" data-anchor-id="坑-3整除与字符串"><span class="header-section-number">21.7.3</span> 坑 3：整除与字符串</h3>
+<p><code>39 / 44</code> 是 0；<code>39.0 / 44</code> 才是 0.886。SQLite 的 <code>/</code> 按操作数类型决定是否取整；写比例时养成 <code>1.0 *</code> 或 <code>CAST(... AS REAL)</code> 的习惯。</p>
+<p>字符串尾部空格也会坏事。第 20 章的原始数据里有 <code>'已完成 '</code>、<code>' 已完成'</code>；入库时 <code>make_db.py</code> 用 <code>strip()</code> 清洗，查询里才敢直接 <code>status = '已完成'</code>。如果跳过清洗，直接比较可能漏掉带空格的变体；先用 <code>TRIM(status)</code> 再比，或者把清洗放在入库层。SQLite 的 <code>LIKE</code> 对 ASCII 默认不区分大小写，但别把这一点推广到所有字符和所有数据库。</p>
+</section>
+<section id="坑-4事务没提交" class="level3" data-number="21.7.4">
+<h3 data-number="21.7.4" class="anchored" data-anchor-id="坑-4事务没提交"><span class="header-section-number">21.7.4</span> 坑 4：事务没提交</h3>
+<p><code>INSERT</code> 之后没有 <code>COMMIT</code>，当前连接能看到，别的连接看不到；连接一关，未提交的改动可能回滚。用 <code>with connection:</code> 或显式 <code>COMMIT</code>；异常时 <code>ROLLBACK</code>。写“订单 + 明细”这种成组操作，不要一条一条自动提交。</p>
+</section>
+</section>
+<section id="交付边界与下一章" class="level2" data-number="21.8">
+<h2 data-number="21.8" class="anchored" data-anchor-id="交付边界与下一章"><span class="header-section-number">21.8</span> 交付、边界与下一章</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：能按 README 跑通 ch21；能说清交付物、数据边界和未验证项；知道第 22 章接什么问题。</p>
+</blockquote>
+<p>本章的参考实现是一个可以整个目录复制走的小项目：</p>
+<pre class="text"><code>code/shiguang/ch21/
+├── orders.csv              # 从 ch20 复制；60 行原始明细
+├── products.csv            # 从 ch20 复制；8 行商品表
+├── schema.sql              # products / orders / order_items / 视图 / 索引
+├── make_db.py              # 建库、清洗入库、报告计数
+├── main.py                 # CLI: status/category/top/share/running/join/schema/export/check
+├── queries/                # 01_basic 到 06_join_counts
+├── practice.py             # 5 个 TODO
+├── tests/                  # pytest
+├── requirements.txt
+├── pyproject.toml
+├── README.md
+├── CHECKLIST.md
+├── review-record.md
+├── .gitignore
+└── .github/workflows/ci.yml</code></pre>
+<p>跑通的顺序：按 README 建 venv、装开发依赖；<code>python make_db.py</code> 建库（已有库或改了 schema/视图/约束时用 <code>python make_db.py --force</code> 重建）；<code>python main.py status</code> 看状态汇总；<code>category</code> 看品类；<code>top</code> 看每组前 2；<code>join</code> 看 inner/left/view 和未匹配；<code>schema</code> 看 <code>PRAGMA table_info</code>/<code>foreign_key_list</code>；<code>export</code> 写两份 CSV；最后 <code>pytest</code>/<code>ruff</code>/<code>format</code>/<code>compileall</code>。<code>shiguang.db</code> 和 <code>exports/</code> 是运行产物，不进 Git。<code>sqlite3</code> CLI 和 DB Browser 只作可选的查看工具，不是安装前置；本章命令都走 <code>main.py</code>，不依赖它们。SQL 以 <code>queries/*.sql</code> 为唯一源，<code>main.py</code> 按语句加载；README 记录实际命令、预期输出、数据卡和未验证项；CHECKLIST 用来交付前逐项打勾；review record 记录改了什么、跑了什么、没跑什么；三者都不替代真实运行结果。</p>
+<p>数据边界要写在报告里：订单和商品都是合成教学样本，不是平台真实订单/规模；<code>products.price</code> 是原始文本，<code>order_items.unit_price</code> 是清洗后的数值，两者不是同一字段；<code>SP099</code> 两行是有效明细，只是商品表未匹配；“未匹配”是查询标签，不是平台状态；样本没有 <code>created_at</code>，累计不是时间趋势；金额用 <code>REAL</code> 只适合教学。数据设定登记在 <code>docs/case-shiguang.md</code> §6.3/§6.4。</p>
+<p>本章命令以 Windows + PowerShell 为主；macOS/Linux 的差异主要在 venv 激活命令和路径写法，SQL 和 Python 标准库部分相同。macOS/Linux/CI 未逐一验证；如果 CI 失败，先看 Python/SQLite 版本和激活命令，不要把“本机没跑过”写成“已验证”。</p>
+<p>本章不教 PostgreSQL/MySQL 专有语法、SQLAlchemy/ORM、数据库运维、分库分表、完整规范化理论、查询优化器内部；这些在方向册/后续章节。SQLite 是单文件、单写者，不是生产多用户库；真实服务用服务器数据库。索引只讲概念，<code>EXPLAIN</code>/复合索引/窗口帧是 L3 选做；不在 60 行数据上承诺性能。</p>
+<p>本章写作时的主流做法是 SQLite 3.x + Python 标准库 <code>sqlite3</code>，用 <code>SELECT/JOIN/GROUP BY</code> 和窗口函数做分析查询；官方入口：SQLite 文档 <a href="https://www.sqlite.org/docs.html" class="uri">https://www.sqlite.org/docs.html</a>、SQL 语法 <a href="https://www.sqlite.org/lang.html" class="uri">https://www.sqlite.org/lang.html</a>、窗口函数 <a href="https://www.sqlite.org/windowfunctions.html" class="uri">https://www.sqlite.org/windowfunctions.html</a>、外键 <a href="https://www.sqlite.org/foreignkeys.html" class="uri">https://www.sqlite.org/foreignkeys.html</a>、Python <code>sqlite3</code> <a href="https://docs.python.org/3/library/sqlite3.html" class="uri">https://docs.python.org/3/library/sqlite3.html</a>。学完请查官方文档确认当前版本。下一章的问题是：SQL 能查出分组、排名和占比，但数据分布长什么样、异常在哪、两张表有没有关系？第 22 章可视化与 EDA 怎么画？</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p><strong>练习起点</strong>：<code>practice.py</code> 里有 5 个 TODO——<code>count_completed_lines</code>、<code>gmv_by_category</code>、<code>top_items_per_category</code>、<code>find_unmatched_items</code>、<code>share_by_item</code>；<code>tests/test_practice.py</code> 默认逐条 skip。填完一个，就去掉那个测试的 skip 跑一次。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>跑基线（L1）</strong>：按 README 建 venv、装依赖；跑 <code>make_db.py</code>、<code>status</code>、<code>category</code>、<code>top</code>、<code>join</code>、<code>export</code>、<code>pytest</code>；记录 60/56/4/5/2 与状态、品类计数；说明每个数字为什么是这样。</li>
+<li><strong>读 schema/ER（L1）</strong>：用 <code>python main.py schema</code> 或 <code>PRAGMA table_info</code>/<code>foreign_key_list</code> 列出三张表和 PK/FK；说明 <code>orders</code> 与 <code>order_items</code> 为什么拆开；指出 <code>v_order_lines</code> 是视图；找出 2 行 <code>SP099</code>。</li>
+<li><strong>基础查询（L1）</strong>：写 SELECT/WHERE/ORDER BY/LIMIT；按状态筛“已完成”；按金额降序取前 5；用 <code>IS NULL</code> 找缺失；比较 <code>COUNT(*)</code> 与 <code>COUNT(amount)</code>。</li>
+<li><strong>分组汇总（L1/L2）</strong>：写 <code>GROUP BY status</code> + <code>COUNT/SUM</code>，复现 44/39/32/8060 等；加 <code>HAVING</code> 筛掉行数小于 3 的状态；用 <code>CASE WHEN</code> 同时算“全部行”和“完成 GMV”。</li>
+<li><strong>连接（L2）</strong>：写三表 JOIN；对比 INNER 54 与 LEFT 56；用 <code>LEFT JOIN ... WHERE p.item_id IS NULL</code> 找 <code>SP099</code>；复现品类汇总 5760/1440/610/150/100；解释 <code>orders</code> 列跨品类不可相加。</li>
+<li><strong>窗口函数（L2）</strong>：用 CTE + <code>ROW_NUMBER</code> 取每组前 2；用 <code>SUM() OVER (PARTITION BY category)</code> 算占比；用 <code>SUM() OVER (ORDER BY order_id, item_id)</code> 算累计；说明 <code>ROW_NUMBER</code> 与 <code>RANK</code> 在并列时的差别。</li>
+<li><strong>建表与约束（L2）</strong>：读/改 <code>schema.sql</code>；加一个 <code>CHECK</code>；开启 <code>PRAGMA foreign_keys</code>；插入不存在 <code>order_id</code> 的明细，观察 <code>IntegrityError</code>；改完用 <code>python make_db.py --force</code> 重建，<code>python main.py schema</code> 核对 <code>notnull</code>/<code>pk</code>；写测试。</li>
+<li><strong>事务（L2）</strong>：用 <code>BEGIN</code> 插入一张订单 + 两条明细，第二条故意违反主键/外键，<code>ROLLBACK</code> 后确认订单不存在；再用 <code>with connection</code> 写一版；说明“原子性”在防什么。</li>
+<li><strong>常见坑（L2）</strong>：复现 NULL 比较、<code>COUNT(*)</code> vs <code>COUNT(列)</code>、JOIN 放大、整除为 0、字符串尾部空格、未提交事务；各修一版并写测试。</li>
+<li><strong>工程门（L1/L2）</strong>：<code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>；README/CHECKLIST/review record；<code>git status</code> 无 <code>shiguang.db</code>/<code>exports/</code>/缓存。</li>
+<li><strong>刷题延续（单列，不计入本章验收）</strong>：本章不列 SQL 题单；方向 B 读者按 E5 §2.4 的“数据/SQL/Pandas 手撕”另行练习，至少记 1 条四栏记录（题目来源/题号或任务名、模式、复杂度、卡点）；只查记录存在，不验题数/平台/正确率。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li>用 <code>EXPLAIN QUERY PLAN</code> 看 <code>WHERE status='已完成'</code> 在加/不加索引前后的计划；只解释 <code>SCAN</code>/<code>SEARCH</code>，不承诺倍率。</li>
+<li>用视图、CTE、子查询三种写法实现同一个品类汇总；比较可读性与重复。</li>
+<li>建 <code>staging_orders</code> 表，用 SQL <code>TRIM</code>/<code>REPLACE</code>/<code>CAST</code>/<code>NULLIF</code> 清洗原始 CSV；对比 Python 清洗的行数与计数。</li>
+<li>用 <code>INSERT ... SELECT</code> 把 staging 中匹配的商品写入 <code>order_items</code>，未匹配写 <code>order_items_rejected</code>；说明这与“直接不建外键”的取舍。</li>
+<li>用 <code>PRAGMA foreign_keys=OFF/ON</code> 对照外键是否生效；用 <code>PRAGMA foreign_key_check</code> 查孤儿行。</li>
+<li>用 SQLite CLI 或 DB Browser 执行 <code>.tables</code>、<code>.schema</code>、<code>.mode box</code>、导出 CSV；说明 GUI/CLI 只是工具，SQL 相同。</li>
+<li>用 SQL 和 Pandas 各写一遍品类汇总，比较代码长度、可读性、依赖；不写“谁更快”的结论。</li>
+<li>用 <code>GROUP_CONCAT</code> 把每个订单的商品编号拼成一行；说明它和窗口函数/聚合的区别。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li><strong>窗口帧</strong>：用 <code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> 写累计；对比默认 <code>RANGE</code> 框架在并列值上的差异；用小 <code>VALUES</code> 表说明。</li>
+<li><strong>索引与计划</strong>：建 <code>(status, order_id)</code> 与 <code>(order_id, status)</code> 两个复合索引，读 <code>EXPLAIN QUERY PLAN</code>；说明列顺序为什么影响使用；不承诺倍率。</li>
+<li><strong>事务与并发</strong>：开两个连接，一个 <code>BEGIN IMMEDIATE</code> 写，另一个写；观察 <code>database is locked</code>；说明 SQLite 单写者与 WAL 的边界，不展开隔离级别全谱。</li>
+<li><strong>规范化</strong>：说明 <code>orders</code>/<code>order_items</code> 拆分满足了什么；设计 <code>status_codes</code> 查找表；讨论什么时候反规范化，不把 3NF 当教条。</li>
+<li><strong>Staging/quarantine</strong>：把原始脏 CSV 全量装入 staging，用 SQL 清洗、去重、隔离 <code>SP099</code>；对比第 20 章 Python 清洗的计数与口径。</li>
+<li><strong>性能边界</strong>：运行时生成 10 万行同 schema 合成订单（不落盘），比较有/无索引的查询计划与本机单次耗时；只报本机单次结果，不承诺倍率。</li>
+<li><strong>SQL vs Pandas</strong>：同一份数据、同一个问题，各写一版；说明 SQL 适合共享/约束/大表，Pandas 适合本地探索；不做性能排名。</li>
+</ol>
+<blockquote class="blockquote">
+<p>必做与挑战不重复；L1 至少完成 1、2、3、10；L2 做 4–9 并完成 1、2、3、10；L3 可跳过，不影响第 22 章与第二部。章内练习是业务查询任务，不是 E5 的面试题单；E5 §2.4 是 SQL 手写题的唯一来源。</p>
+</blockquote>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>本章验收不按代码行数、覆盖率、测试条数或数据行数；按“能跑、能改、能说清边界”。</p>
+<p><strong>L1</strong></p>
+<ol type="1">
+<li>能用自己的话解释数据库与 CSV/Pandas 的差别：共享访问、schema/约束、查询语言；能说清 SQLite 是单文件嵌入式数据库，适合本地/小工具，不是高并发生产库。索引和事务在 L2 再验收，L1 不要求。</li>
+<li>能读 ER 图和 <code>schema.sql</code>：说出三张表的列、主键、外键；解释 <code>orders</code> 与 <code>order_items</code> 为什么拆开；指出 <code>v_order_lines</code> 是视图。</li>
+<li>能按 README 从零跑通 ch21；<code>make_db.py</code> 输出 60/56/4/5/2 与 44/56/8；<code>pytest</code> 通过。</li>
+<li>能写基础 SELECT/WHERE/ORDER BY/LIMIT；能用 <code>IS NULL</code> 找缺失；能解释 <code>COUNT(*)</code> 与 <code>COUNT(amount)</code> 的差（44 vs 39）。</li>
+<li>能写 GROUP BY/HAVING；复现状态表 44/39/32/8060、6/6/6/970、4/4/4/1075、2/2/2/150；能说出 <code>WHERE</code> 与 <code>HAVING</code> 的分工。</li>
+<li>能读懂两表 INNER JOIN 的结果和行数；能指出连接键和匹配不上的行。</li>
+</ol>
+<p><strong>L2</strong></p>
+<ol start="7" type="1">
+<li>能写三表 JOIN 与 INNER/LEFT JOIN；复现 inner 54、left 56、未匹配 2；复现品类汇总 5760/1440/610/150/100，以及 20/13/14/2/7 行、19/13/14/2/7 订单；能解释 <code>orders</code> 列跨品类不可相加。</li>
+<li>能写条件聚合（<code>CASE WHEN</code>）、<code>COUNT(DISTINCT order_id)</code>、<code>HAVING</code>；能解释为什么 JOIN 后直接 <code>SUM</code> 可能放大。</li>
+<li>能写窗口函数：每组前 2、品类占比、累计；能解释 <code>PARTITION BY</code>/<code>ORDER BY</code>/<code>OVER</code> 各自作用；能说出 <code>ROW_NUMBER</code>、<code>RANK</code>、<code>DENSE_RANK</code> 在并列时的差别。</li>
+<li>能建表并加 PK/FK/NOT NULL/CHECK；能开启 <code>PRAGMA foreign_keys</code>；能演示 FK 违反与 <code>CHECK</code> 违反；能写 INSERT/UPDATE/DELETE。</li>
+<li>能用 <code>BEGIN/COMMIT/ROLLBACK</code> 或 <code>with connection</code> 做事务；能演示“订单 + 明细”中途失败后回滚，不留半条数据；能解释原子性在防什么。</li>
+<li>能用 <code>?</code> 参数化查询，不把用户输入拼进 SQL；能说出 SQL 注入的最小例子和修复。</li>
+<li>能识别并修复 5–6 个常见坑：NULL 比较、<code>COUNT</code> 差异、JOIN 放大、整除、字符串空格、未提交事务；各写最小复现和测试。</li>
+<li>能写 pytest 覆盖正常/边界/失败；<code>ruff check</code>/<code>format --check</code>/<code>compileall</code> 通过；README/CHECKLIST/review record 齐全；<code>shiguang.db</code>/<code>exports/</code> 不进 Git。</li>
+<li><strong>诚实边界</strong>：订单数据是合成教学样本，不是平台真实订单/规模；SQLite 不是生产多用户数据库；SQL 方言有差异；金额 <code>REAL</code> 只适合教学；Windows 优先，macOS/Linux/CI 未验证就写未验证；不承诺 SQL 比 Pandas 快。</li>
+</ol>
+<p><strong>L3（可选）</strong></p>
+<ol start="16" type="1">
+<li>能说清窗口帧 <code>ROWS</code>/<code>RANGE</code> 的差别，能解释并列值对累计/排名的影响。</li>
+<li>能用 <code>EXPLAIN QUERY PLAN</code> 读 <code>SCAN</code>/<code>SEARCH</code>/<code>USING INDEX</code>；能说清复合索引列顺序与写代价；不做性能承诺。</li>
+<li>能说清正文提到的 SQLite 单写者边界，以及生产库为什么要换 PostgreSQL/MySQL；<code>BEGIN IMMEDIATE</code>、WAL 只作挑战 3 的延伸，不要求。</li>
+<li>能说清 <code>orders</code>/<code>order_items</code> 拆分是规范化方向；能判断什么时候反规范化；1NF–3NF 细节和 <code>status_codes</code> 只作挑战 4 的延伸，不要求。</li>
+<li>能说清 staging/quarantine 的方向（§1 已给）；不要求实现完整清洗管线；能比较 SQL 与 Pandas 的适用边界。</li>
+</ol>
+<p><strong>方向 B 读者建议</strong>：L1+L2 全做；L3 至少读窗口帧、索引/计划与 staging，配合 E5 §2.4 的 SQL 手写练习。方向 A/C 读者：L1+L2 必做，L3 可跳过；方向 A 的 PostgreSQL/SQLAlchemy 在方向册再学，本章不抢。</p>
+<p><strong>P1 关联</strong>：P1 定价与风险的数据提取、订单/商品连接、分组统计可以用本章 SQL；P1 也可以用 Pandas，本章只教“数据在数据库里怎么查”，不建模、不做特征工程、不写评估。阶段项目 0.5（订单 EDA）在第 22 章后，本章的 <code>exports/category_summary.csv</code>、<code>exports/top_items.csv</code> 可作为输入。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>合上本章之前，试着回答：</p>
+<ol type="1">
+<li>为什么订单表要拆成 <code>orders</code> 和 <code>order_items</code>？如果保留一张宽表，状态会重复多少次、改状态时可能出什么问题？</li>
+<li><code>COUNT(*)</code> 和 <code>COUNT(amount)</code> 在“已完成”里为什么是 44 和 39？<code>SUM(amount)</code> 算出的 8060 包含哪些行、不包含哪些行？</li>
+<li><code>INNER JOIN</code> 是 54 行、<code>LEFT JOIN</code> 是 56 行，差的 2 行是谁？为什么成交额 8060 仍然包含它们？</li>
+</ol>
+<p>动手：把 <code>v_order_lines</code> 里的 <code>LEFT JOIN products</code> 改成 <code>JOIN products</code>，用 <code>python make_db.py --force</code> 重建，再跑 <code>category</code> 和 <code>join</code>；<code>join</code> 的 <code>view_rows</code> 会从 56 变成 54，品类汇总也会少掉未匹配的 150。记录行数、成交额和品类汇总的变化，说明为什么不能直接把 <code>LEFT</code> 改成 <code>INNER</code>。再把 <code>SUM(amount) OVER (ORDER BY order_id, item_id)</code> 的排序键改成 <code>amount DESC</code>，观察累计曲线和最后一行的值，说明“累计”依赖排序键。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 7–9 小时；只读 L1（§1、§2、§3 基础、§4 读懂、§8）约 3–4 小时；写查询、建库、测试与工程门约 3–4 小时；事务/索引/窗口深水区约 1 小时。无 GPU；不需要 AI 账号或 API key；Python 3.12 自带 <code>sqlite3</code>，不需要安装数据库服务器；60 行样本，4 GB 内存足够。如果机器较慢，结论不变，记录实际 Python/SQLite 版本与输出。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- 全书通用脚本：不依赖章号或具体章节文件。 -->
+<script>
+/* 移动端表格横向滚动：只加滚动容器，不改表格内容。 */
+(() => {
+  const wrapTables = () => {
+    document.querySelectorAll("#quarto-document-content table.table").forEach((table) => {
+      if (table.parentElement && table.parentElement.classList.contains("table-scroll")) {
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  };
+
+  wrapTables();
+
+  /* 代码块语言标签：用 data-lang 交给 CSS，避免依赖 :has()。
+     同时标记带文件名的代码块，避免语言栏和文件名栏重复。 */
+  const decorateCodeBlocks = () => {
+    const labels = {
+      python: "Python",
+      bash: "Shell",
+      sh: "Shell",
+      powershell: "PowerShell",
+      text: "Text",
+      json: "JSON",
+      yaml: "YAML",
+      sql: "SQL",
+    };
+
+    document.querySelectorAll(".code-copy-outer-scaffold").forEach((wrap) => {
+      const pre = wrap.querySelector("pre.sourceCode");
+      if (!pre) return;
+
+      const lang = Array.from(pre.classList).find(
+        (cls) => !["sourceCode", "code-with-copy", "numberLines"].includes(cls)
+      );
+      wrap.dataset.lang = labels[lang] || (lang ? lang.toUpperCase() : "Code");
+
+      if (wrap.closest(".code-with-filename")) {
+        wrap.classList.add("has-code-filename");
+      }
+    });
+  };
+
+  decorateCodeBlocks();
+
+  /* 浏览器标签页标题也统一成“第 N 章 …”，与页面内章标题一致。 */
+  const syncDocumentTitle = () => {
+    const chapterNumber = document
+      .querySelector("#title-block-header h1.title .chapter-number")
+      ?.textContent.trim();
+
+    if (!chapterNumber || !/^\d+$/.test(chapterNumber)) return;
+    document.title = document.title.replace(/^\d+\s+/, `第 ${chapterNumber} 章 `);
+  };
+
+  syncDocumentTitle();
+})();
+</script>
+
+<script>
+/* 全书图片放大：悬停显示放大按钮；弹窗内可缩放、拖拽平移。 */
+(() => {
+  const MODAL_ID = "figure-zoom-modal";
+  if (document.getElementById(MODAL_ID)) return;
+
+  const modal = document.createElement("div");
+  modal.className = "figure-zoom-modal";
+  modal.id = MODAL_ID;
+  modal.hidden = true;
+  modal.innerHTML = `
+    <div class="figure-zoom-panel" role="dialog" aria-modal="true" aria-label="放大查看图片">
+      <div class="figure-zoom-toolbar" role="group" aria-label="缩放">
+        <button class="figure-zoom-out" type="button" aria-label="缩小">−</button>
+        <span class="figure-zoom-level">100%</span>
+        <button class="figure-zoom-in" type="button" aria-label="放大">+</button>
+        <button class="figure-zoom-reset" type="button" aria-label="适应窗口">适应</button>
+      </div>
+      <button class="figure-zoom-close" type="button" aria-label="关闭放大视图" title="关闭">×</button>
+      <div class="figure-zoom-body">
+        <div class="figure-zoom-viewport">
+          <div class="figure-zoom-stage"></div>
+        </div>
+        <p class="figure-zoom-caption"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const viewport = modal.querySelector(".figure-zoom-viewport");
+  const stage = modal.querySelector(".figure-zoom-stage");
+  const captionEl = modal.querySelector(".figure-zoom-caption");
+  const closeBtn = modal.querySelector(".figure-zoom-close");
+  const levelEl = modal.querySelector(".figure-zoom-level");
+  const zoomInBtn = modal.querySelector(".figure-zoom-in");
+  const zoomOutBtn = modal.querySelector(".figure-zoom-out");
+  const resetBtn = modal.querySelector(".figure-zoom-reset");
+
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 4;
+  const ZOOM_STEP = 0.25;
+
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+  let lastButton = null;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const maxPan = () => {
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    return {
+      x: Math.max(0, (w * zoom - w) / 2),
+      y: Math.max(0, (h * zoom - h) / 2),
+    };
+  };
+
+  const applyTransform = () => {
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    levelEl.textContent = `${Math.round(zoom * 100)}%`;
+    viewport.classList.toggle("can-pan", zoom > 1);
+  };
+
+  const clampPan = () => {
+    const max = maxPan();
+    panX = clamp(panX, -max.x, max.x);
+    panY = clamp(panY, -max.y, max.y);
+    if (zoom <= 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+  };
+
+  const setZoom = (next) => {
+    zoom = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    clampPan();
+  };
+
+  zoomInBtn.addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
+  zoomOutBtn.addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
+  resetBtn.addEventListener("click", () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  });
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (zoom <= 1) return;
+    event.preventDefault();
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragStartPanX = panX;
+    dragStartPanY = panY;
+    if (viewport.setPointerCapture) {
+      viewport.setPointerCapture(event.pointerId);
+    }
+    viewport.classList.add("dragging");
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const max = maxPan();
+    panX = clamp(dragStartPanX + (event.clientX - dragStartX), -max.x, max.x);
+    panY = clamp(dragStartPanY + (event.clientY - dragStartY), -max.y, max.y);
+    applyTransform();
+  });
+
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("dragging");
+    if (
+      viewport.hasPointerCapture &&
+      viewport.hasPointerCapture(event.pointerId) &&
+      viewport.releasePointerCapture
+    ) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (!modal.hidden) clampPan();
+    });
+    resizeObserver.observe(viewport);
+  }
+
+  const findMedia = (fig) =>
+    Array.from(fig.querySelectorAll("svg, img")).find(
+      (el) => !el.closest(".figure-zoom-btn")
+    );
+
+  const open = (fig, button) => {
+    const media = findMedia(fig);
+    if (!media) return;
+
+    stage.innerHTML = "";
+    const clone = media.cloneNode(true);
+    clone.removeAttribute("style");
+    if (clone.tagName.toLowerCase() === "svg") {
+      // 保留 SVG 的 id：Mermaid 的内部 <style> 以 id 为作用域。
+      clone.setAttribute("width", "100%");
+      clone.setAttribute("height", "100%");
+    } else {
+      clone.setAttribute("draggable", "false");
+    }
+    stage.appendChild(clone);
+
+    const caption =
+      fig.querySelector("figcaption") ||
+      fig.closest(".tippy-content, .quarto-xref-preview")?.querySelector("figcaption");
+    captionEl.textContent = caption ? caption.textContent.trim() : "";
+
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    lastButton = button;
+    modal.hidden = false;
+    document.body.classList.add("figure-zoom-open");
+    applyTransform();
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    stage.innerHTML = "";
+    document.body.classList.remove("figure-zoom-open");
+    if (lastButton) lastButton.focus();
+  };
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) close();
+  });
+
+  // 事件委托：正文图和交叉引用预览里的克隆按钮都能触发。
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".figure-zoom-btn");
+    if (!btn) return;
+    const fig = btn.closest(".quarto-figure, figure.figure");
+    if (!fig) return;
+    event.preventDefault();
+    open(fig, btn);
+  }, true);
+
+  const icon = `
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+      <path d="M11 8v6"></path>
+      <path d="M8 11h6"></path>
+    </svg>
+  `;
+
+  const addButtons = () => {
+    const containers = new Set();
+    document.querySelectorAll(".quarto-figure").forEach((el) => containers.add(el));
+    document.querySelectorAll("figure.figure").forEach((el) => {
+      if (!el.closest(".quarto-figure")) containers.add(el);
+    });
+
+    containers.forEach((fig) => {
+      const existing = Array.from(fig.querySelectorAll(".figure-zoom-btn"));
+
+      if (existing.length > 1) {
+        // 悬浮预览/旧构建可能克隆出多个按钮，只保留一个。
+        existing.slice(1).forEach((btn) => btn.remove());
+      }
+
+      if (existing.length === 0) {
+        if (!findMedia(fig)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "figure-zoom-btn";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "放大查看图片");
+        btn.title = "放大查看";
+        btn.innerHTML = icon;
+        fig.appendChild(btn);
+      }
+
+      fig.classList.add("has-figure-zoom");
+    });
+
+    // 预览容器内再兜底一次：不管按钮在哪个子容器，只留一个。
+    document
+      .querySelectorAll(".tippy-box, .tippy-content, [role='tooltip'], .quarto-xref-preview")
+      .forEach((preview) => {
+        preview.classList.add("figure-zoom-preview");
+        const content = preview.classList.contains("tippy-content")
+          ? preview
+          : preview.querySelector(".tippy-content");
+        if (content) content.classList.add("figure-zoom-preview-content");
+
+        const buttons = Array.from(preview.querySelectorAll(".figure-zoom-btn"));
+        buttons.slice(1).forEach((btn) => btn.remove());
+      });
+  };
+
+  addButtons();
+
+  if (window.MutationObserver) {
+    let addButtonsTimer = null;
+
+    const scheduleAddButtons = () => {
+      if (addButtonsTimer) return;
+      addButtonsTimer = window.setTimeout(() => {
+        addButtonsTimer = null;
+        addButtons();
+      }, 50);
+    };
+
+    const observer = new MutationObserver(scheduleAddButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/shizimiao\.github\.io\/ai-engineering-path-site\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundation-upper/20-pandas.html" class="pagination-link" aria-label="Pandas">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../foundation-upper/22-visualization-eda.html" class="pagination-link" aria-label="可视化与 EDA">
+        <span class="nav-page-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>5&nbsp; 文件、异常与模块 – AI 工程之路</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../foundation-upper/06-debugging.html" rel="next">
+<link href="../foundation-upper/04-data-structures-and-strings.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d193556ccd3e51dbd72d5e27f80cb02a.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-37c5315e57f2f9babaf335172e191012.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundation-upper/05-files-exceptions-modules.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI 工程之路</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI 工程之路：从零到上岗</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/01-welcome.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">欢迎来到 AI 工程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/02-command-line.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">命令行与文件（Windows 优先）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/03-python-syntax.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Python 语法核心</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/04-data-structures-and-strings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/05-files-exceptions-modules.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/06-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/07-classes-and-objects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">类与对象（核心）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/08-algorithms-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">算法基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/09-advanced-data-structures.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据结构进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/10-git.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Git 与版本控制</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/11-linux-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Linux 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/12-linux-advanced-remote.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linux 进阶与远程开发</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/13-engineering-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">企业级工程规范</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/14-ai-pair-programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">用 AI 结对编程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/15-reviewing-ai-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/16-generators-decorators.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/17-concurrency-async.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/18-advanced-typing-refactor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/19-numpy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/20-pandas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/21-sql-and-databases.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/22-visualization-eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/23-linear-algebra-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">线性代数直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/24-probability-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">概率统计直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/25-statistical-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">统计推断与实验基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/26-derivatives-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">导数与梯度下降</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/27-what-is-machine-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">机器学习是什么</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/28-feature-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">特征工程与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/29-model-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">模型评估</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/30-linear-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">线性回归与逻辑回归</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/31-tree-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">树模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/32-unsupervised-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">无监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/33-ai-ethics-privacy-security.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">AI 伦理、隐私与安全基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/34-p1-charter-pricing-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">P1 立项：定价与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/35-p1-implementation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">P1 实现：特征、模型与实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/36-p1-delivery-retrospective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">P1 交付与复盘</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/employment-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录：就业竞争力地图</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#从内存到文件关掉程序数据去哪了" id="toc-从内存到文件关掉程序数据去哪了" class="nav-link active" data-scroll-target="#从内存到文件关掉程序数据去哪了"><span class="header-section-number">5.1</span> 从内存到文件：关掉程序，数据去哪了</a></li>
+  <li><a href="#csv逗号引号与换行" id="toc-csv逗号引号与换行" class="nav-link" data-scroll-target="#csv逗号引号与换行"><span class="header-section-number">5.2</span> CSV：逗号、引号与换行</a></li>
+  <li><a href="#json让程序读的配置与报告" id="toc-json让程序读的配置与报告" class="nav-link" data-scroll-target="#json让程序读的配置与报告"><span class="header-section-number">5.3</span> JSON：让程序读的配置与报告</a></li>
+  <li><a href="#异常坏行不该炸掉整批" id="toc-异常坏行不该炸掉整批" class="nav-link" data-scroll-target="#异常坏行不该炸掉整批"><span class="header-section-number">5.4</span> 异常：坏行不该炸掉整批</a></li>
+  <li><a href="#模块三个文件各做一件事" id="toc-模块三个文件各做一件事" class="nav-link" data-scroll-target="#模块三个文件各做一件事"><span class="header-section-number">5.5</span> 模块：三个文件，各做一件事</a></li>
+  <li><a href="#综合可复跑的商品清洗工具" id="toc-综合可复跑的商品清洗工具" class="nav-link" data-scroll-target="#综合可复跑的商品清洗工具"><span class="header-section-number">5.6</span> 综合：可复跑的商品清洗工具</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战" id="toc-挑战" class="nav-link" data-scroll-target="#挑战">挑战</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：第 1 章（装好 Python 3.12 与 VS Code）、第 2 章（<code>cd</code> 到目录、运行 <code>python 脚本.py</code>、venv、pip、<code>import</code> 一句）、第 3 章（变量、条件、循环、函数、f-string、<code>None</code>）、第 4 章（list/dict、CSV 文本、<code>re</code>、<code>parse_price</code>、<code>split(",")</code> 的边界）。<br>
+<strong>设备</strong>：普通笔记本，CPU 即可；不需要 GPU；本章代码不联网，只用 Python 标准库。<br>
+<strong>读法</strong>：🟢 必读章；§1–§5 为 L1→L2，§6 为 L2 综合；L3 标 🔴，可跳过。<br>
+<strong>本章目标</strong>：能读写文本、CSV、JSON 文件，用 <code>try/except</code> 处理坏行，把代码拆成模块，并给项目留下依赖清单和保存点。<br>
+<strong>产出物</strong>：<code>ch05</code> 项目 + <code>README.md</code> + <code>requirements.txt</code>；跑出“读取 8 行、有效 7 件、平均 174.14 元”；生成 <code>clean_products.csv</code> 和 <code>report.json</code>。<br>
+<strong>本章问题</strong>：数据怎么存下来、下次直接用？<br>
+<strong>下一章问题</strong>：程序出错时，怎么快速定位、怎么证明改对了？</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：文件、编码、CSV/JSON 规则、异常处理是原理层（5–10 年稳定）；Python 的 <code>open</code>/<code>csv</code>/<code>json</code> API、pip/venv、Git 命令是工具层（2–3 年一变），对应节给官方文档链接。</li>
+<li><strong>分册</strong>：本章是《基础·上》第一部第五章；第 6 章讲调试与 pytest，第 7 章讲类与对象，第 10 章讲完整 Git，第 13 章讲工程规范，第 20 章用 Pandas 读 CSV。</li>
+<li><strong>概念预算</strong>：核心概念簇 3 个——C5-1 持久化与数据格式、C5-2 异常处理、C5-3 模块与入口；术语和工具层不另算。</li>
+<li><strong>层级</strong>：L1 = 核心必备，L2 = 标准掌握，L3 = 深入选读（🔴 可跳过）。</li>
+<li><strong>写法</strong>：商品表沿用第 4 章的 5 字段/8 行；键盘 300、九成新来自案例，其余价格为教学值；“面议”行跳过；本章开始用 <code>if __name__ == "__main__"</code>。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="从内存到文件关掉程序数据去哪了" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="从内存到文件关掉程序数据去哪了"><span class="header-section-number">5.1</span> 从内存到文件：关掉程序，数据去哪了</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能把一段文字写进文件、再读回来；能解释 <code>with</code>、<code>"w"</code>/<code>"r"</code>、<code>encoding="utf-8"</code> 和换行。</p>
+</blockquote>
+<p>第 4 章的脚本跑完，终端里有一张统计报告。关掉终端，报告没了；明天拾光集市的运营换一张表，你还得打开编辑器改 <code>PRODUCT_CSV</code>。数据在内存里，程序一停就消失；代码里写死数据，换一批就要改代码。这一章先解决第一件事：把数据放到磁盘上，让程序下次直接读。</p>
+<p>内存像桌面，磁盘像档案柜。程序运行时把数据摊在桌面上，关掉程序桌面就清空；文件是档案柜里的一个抽屉，有名字，能长期保存。<strong>文件（File）</strong>是磁盘上一段有名字的数据；<strong>文本文件（Text File）</strong>是按某种字符编码保存的文字；<strong>编码（Encoding）</strong>是文字和字节之间的对照表，本章统一用 UTF-8。</p>
+<p>文件不只是“保存一下”。它让结果可复现、可交接：运营把表发给实习生，实习生把脚本和表放在同一个目录，明天换表只改配置，不改代码；同事拿到目录，按 README 跑一遍，能得到同样的报告。内存里的结果只在这次终端里有效，文件里的结果才能被检查、被比较、被提交。</p>
+<p>先把三行字写进 <code>notes.txt</code>，再读回来：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 在 ch05 目录里新建 notes_demo.py</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"notes.txt"</span>, <span class="st">"w"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    f.write(<span class="st">"第一行</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    f.write(<span class="st">"第二行</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    f.write(<span class="st">"第三行</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"notes.txt"</span>, <span class="st">"r"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    text <span class="op">=</span> f.read()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(text)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出：</p>
+<pre class="text"><code>第一行
+第二行
+第三行</code></pre>
+<p><code>open</code> 打开文件，返回一个文件对象；<code>with</code> 管住它，代码块结束时自动关闭，即使中间报错也会关。<code>"w"</code> 是写模式，文件不存在就新建，已存在会<strong>清空</strong>；<code>"r"</code> 是读模式，文件不存在会报 <code>FileNotFoundError</code>。<code>f.write</code> 只写你给的内容，不会自动换行，所以每行末尾自己写 <code>\n</code>。</p>
+<p><code>with</code> 常被叫作上下文管理器（Context Manager），第 16 章会展开；现在把它当成“自动关门”：进入代码块开门，离开关门，不用自己记得 <code>f.close()</code>。文件对象像一扇门，打开后要关；不关可能丢数据、占资源。<code>f.write</code> 还会返回写入了几个字符，本章不接这个返回值；<code>"a"</code> 模式在末尾追加，不会清空。把 <code>"w"</code> 改成 <code>"a"</code> 再运行一次，<code>notes.txt</code> 就有六行。</p>
+<p><code>notes.txt</code> 和 <code>notes_demo.py</code> 只是练习草稿，不属于最终项目；做完可以删掉，或放到 <code>ch05</code> 外的临时目录。后面的 <code>demo_name.py</code> 同理。</p>
+<p>也可以一行行读：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"notes.txt"</span>, <span class="st">"r"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> line <span class="kw">in</span> f:</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(line.rstrip())</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出和上面一样。<code>line</code> 包含末尾的换行符，<code>rstrip()</code> 把它去掉再打印；不写 <code>rstrip()</code> 会多出空行。</p>
+<p><code>f.read()</code> 一次读完全部内容，返回一个字符串，适合小文件；文件很大时会把整个文件装进内存。<code>for line in f</code> 一行行读，适合大文件；<code>f.readlines()</code> 返回列表，每个元素是一行。本章的商品表只有 8 行，三种写法都能用；处理大文件时优先逐行。文件对象还记着“读到哪了”：<code>read()</code> 读到末尾后再读就是空字符串，要回头读得用 <code>f.seek(0)</code>；本章不需要。</p>
+<p><strong>表 5.1 文件模式（File Mode）</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>模式</th>
+<th>含义</th>
+<th>文件不存在时</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>"r"</code></td>
+<td>读</td>
+<td>报 <code>FileNotFoundError</code></td>
+<td>默认模式</td>
+</tr>
+<tr class="even">
+<td><code>"w"</code></td>
+<td>写</td>
+<td>新建</td>
+<td>已存在会清空</td>
+</tr>
+<tr class="odd">
+<td><code>"a"</code></td>
+<td>追加</td>
+<td>新建</td>
+<td>在末尾接着写</td>
+</tr>
+</tbody>
+</table>
+<p><code>encoding="utf-8"</code> 不是装饰。Windows 的默认编码随系统区域变化，可能是 GBK；用默认编码去读一个 UTF-8 文件，可能报 <code>UnicodeDecodeError</code>，也可能读出乱码。写文件时统一 UTF-8，读文件时也统一 UTF-8，换机器才不容易出问题。</p>
+<p>文字和字节不是一回事。<code>"你好"</code> 是两个字符；写进文件要按编码变成字节，读回来再按同一张表变回字符。编码对不上，轻则乱码，重则 <code>UnicodeDecodeError</code>。UTF-8 是跨平台最常用的编码；Windows 记事本旧版本可能默认 GBK，保存时选 UTF-8。<code>open(..., encoding="utf-8")</code> 明确告诉 Python 用哪张表，不要依赖默认值。</p>
+<p>换行（Newline）也分平台：Windows 的文本文件常用 <code>\r\n</code>，macOS/Linux 常用 <code>\n</code>。Python 的文本模式默认会做换行转换，读进来通常是 <code>\n</code>；读 CSV 时这个默认转换会干扰 <code>csv</code> 模块，所以下一节读 CSV 要加 <code>newline=""</code>。现在先记住：普通文本可以不管，CSV 必须管。</p>
+<p><code>\n</code> 是一个字符，表示换行；<code>\r</code> 是回车。Windows 记事本常把换行存成 <code>\r\n</code> 两个字符；Python 文本模式读的时候会把 <code>\r\n</code> 转成 <code>\n</code>，写的时候默认把 <code>\n</code> 转成系统换行。这个转换对普通文本方便，对 CSV 有害，因为 <code>csv</code> 自己也要处理引号里的换行。<code>newline=""</code> 的作用就是关掉这层转换，让 <code>csv</code> 看到原始行尾。</p>
+<p>文件路径按当前目录算。你在 <code>D:\shiguang\ch05</code> 里运行 <code>python notes_demo.py</code>，<code>"notes.txt"</code> 就是 <code>D:\shiguang\ch05\notes.txt</code>；换一个目录运行，Python 会去新目录找，找不到就报：</p>
+<pre class="text"><code>FileNotFoundError: [Errno 2] No such file or directory: 'notes.txt'</code></pre>
+<p>（构造示例；你的系统可能显示绝对路径。）遇到它先回第 2 章：<code>Get-Location</code> 看当前目录，<code>dir</code> 看文件在不在。</p>
+<p>路径分相对和绝对：<code>notes.txt</code> 是相对路径，从当前目录算；<code>D:\shiguang\ch05\notes.txt</code> 是绝对路径，从盘符算。本书代码默认用相对路径，要求先 <code>cd</code> 到项目目录；这样换电脑只改目录，不改代码。路径里有空格或中文时，在终端用引号包住；Python 字符串里用正斜杠或原始字符串，第 2 章已经讲过。</p>
+<p>文本文件能存一行行文字，但商品表有列。用逗号分隔就是 CSV；第 4 章用 <code>split(",")</code> 切过，标题里有逗号就切坏。下一节用 <code>csv</code> 模块按 CSV 规则读。</p>
+</section>
+<section id="csv逗号引号与换行" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="csv逗号引号与换行"><span class="header-section-number">5.2</span> CSV：逗号、引号与换行</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能用 <code>csv.DictReader</code> 读带表头的 CSV、用 <code>csv.DictWriter</code> 写回；能解释 <code>newline=""</code> 和引号里的逗号。</p>
+</blockquote>
+<p>第 4 章挑战 1 有一行：</p>
+<pre class="text"><code>SP009,"机械键盘, 87键",300元,九成新,数码</code></pre>
+<p>用 <code>split(",")</code> 会切成 6 段，因为标题里的逗号也被当成分隔符。CSV 的规则是：字段里有逗号、引号或换行时，整个字段用双引号包起来；字段里的双引号写成两个双引号。自己写这套规则容易漏，标准库的 <code>csv</code> 模块已经实现好了。</p>
+<p>运营从 Excel 导出 CSV 时，Excel 通常会给带逗号的标题加引号；第 4 章的手写解析没实现这套规则，所以 SP009 被跳过。CSV 没有唯一标准，但最常见的约定是逗号分隔、双引号包裹、行尾用换行；不同软件细节可能不同，本章按 Python <code>csv</code> 的默认规则。只要用同一个模块读和写，规则就一致。</p>
+<p>用 <code>csv.DictReader</code> 读 <code>products.csv</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> csv</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"products.csv"</span>, <span class="st">"r"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">""</span>) <span class="im">as</span> f:</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    reader <span class="op">=</span> csv.DictReader(f)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(reader.fieldnames)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> <span class="bu">list</span>(reader)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(rows))</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(rows[<span class="dv">0</span>])</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出：</p>
+<pre class="text"><code>['item_id', 'title', 'price', 'condition', 'category']
+8
+{'item_id': 'SP001', 'title': '机械键盘 87键 箱说齐全', 'price': '300元', 'condition': '九成新', 'category': '数码'}</code></pre>
+<p><code>DictReader</code> 把第一行当表头，之后每行变成一个 dict：键是表头，值是这一格的文本。<code>reader.fieldnames</code> 是表头列表；<code>list(reader)</code> 把 8 行全部取出。值都是字符串，<code>"300元"</code> 不会自动变成数字；类型转换和校验还是你自己的事。</p>
+<p><code>DictReader</code> 是迭代器：<code>list(reader)</code> 取完就空了，想再看一遍要重新打开文件，或者把 <code>rows</code> 存下来。表头如果有空格，键也会带空格；<code>DictReader</code> 不会自动 <code>strip</code>。本章的表头是固定的 5 个名字，<code>storage.read_rows</code> 会检查；表头不对就报错，避免后面每行都取到 <code>None</code>。</p>
+<p><code>newline=""</code> 是 <code>csv</code> 文档的要求。不加它，Windows 上可能多出空行，带换行的引号字段也可能读错。<code>encoding</code> 仍然由 <code>open</code> 负责：<code>csv</code> 只管分隔符、引号和换行，不管字节怎么变成文字。</p>
+<p>官方文档把这句话写得很直接：如果 <code>csvfile</code> 是文件对象，应该用 <code>newline=""</code> 打开。这个参数只关掉换行转换，不影响编码；读写两边都要写，不要只写一边。写 CSV 时如果不加，Windows 上可能每写一行就多一个空行；读的时候不加，带引号的换行字段可能被拆错。</p>
+<p>接在 §2 的 <code>import csv</code> 后面，读 <code>products_edge.csv</code>，里面有一行标题带逗号：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"products_edge.csv"</span>, <span class="st">"r"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">""</span>) <span class="im">as</span> f:</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> row <span class="kw">in</span> csv.DictReader(f):</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(row[<span class="st">"item_id"</span>], <span class="st">"|"</span>, row[<span class="st">"title"</span>])</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出：</p>
+<pre class="text"><code>SP001 | 机械键盘 87键 箱说齐全
+SP009 | 机械键盘, 87键
+SP010 | 坏价格商品
+SP011 | 少一列商品</code></pre>
+<p>SP009 的标题完整保留；SP011 只有 4 个字段，缺失的 <code>category</code> 是 <code>None</code>。<code>DictReader</code> 只负责按规则切分，不检查字段数，也不检查价格是不是数字；这些校验在 §4 做。</p>
+<p>如果字段里本来就有双引号，CSV 用两个双引号表示一个，例如 <code>"机械键盘 ""87键"""</code>；读回来是 <code>机械键盘 "87键"</code>。本章数据没有这种写法，遇到时也交给 <code>csv</code>，不要自己 <code>split</code> 再 <code>replace</code>。字段里如果有换行，同样会被引号包住；<code>newline=""</code> 加上 <code>csv</code> 才能正确读。</p>
+<p>CSV 也有它不知道的事：它不知道 <code>price</code> 应该是数字，不知道 <code>category</code> 只能是那四类，也不知道哪一行是坏数据。<code>csv</code> 只做“文本到字段”的切分；业务校验要在 <code>parse_product</code> 里写。</p>
+<p>接着用上面的 <code>rows</code> 写回 CSV，用 <code>csv.DictWriter</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fields <span class="op">=</span> [<span class="st">"item_id"</span>, <span class="st">"title"</span>, <span class="st">"price"</span>, <span class="st">"condition"</span>, <span class="st">"category"</span>]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>valid <span class="op">=</span> [row <span class="cf">for</span> row <span class="kw">in</span> rows <span class="cf">if</span> row[<span class="st">"price"</span>] <span class="op">!=</span> <span class="st">"面议"</span>]</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"clean_products.csv"</span>, <span class="st">"w"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">""</span>) <span class="im">as</span> f:</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    writer <span class="op">=</span> csv.DictWriter(f, fieldnames<span class="op">=</span>fields, lineterminator<span class="op">=</span><span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    writer.writeheader()</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    writer.writerows(valid)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(rows), <span class="bu">len</span>(valid))</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出：</p>
+<pre class="text"><code>8 7</code></pre>
+<p><code>DictWriter</code> 需要 <code>fieldnames</code>，它按这个顺序写列；<code>writeheader()</code> 写表头；<code>writerows()</code> 一次写多行。字段里有逗号时，它会自动加引号。<code>lineterminator="\n"</code> 把行尾固定成 <code>\n</code>，不写就用平台默认值，Windows 上会是 <code>\r\n</code>。</p>
+<p><code>writerows</code> 要求每个 dict 的键和 <code>fieldnames</code> 对得上：多余键默认会报 <code>ValueError</code>；缺键不会报错，会用 <code>restval</code> 补空字符串（默认）。本章先保证只有 5 个字段。<code>writeheader()</code> 只调用一次；写成两次会写两行表头，读回来第一行变数据，后面全乱。</p>
+<p>写出的 <code>clean_products.csv</code> 前两行长这样：</p>
+<pre class="text"><code>item_id,title,price,condition,category
+SP001,机械键盘 87键 箱说齐全,300元,九成新,数码</code></pre>
+<p>标题里有逗号时，<code>DictWriter</code> 会自动写成 <code>"机械键盘, 87键"</code>；你不用手工加引号。写完后用 <code>csv.DictReader</code> 读回来，字段数应该还是 5。</p>
+<p><code>valid</code> 这一行只是把已知的“面议”过滤掉；如果价格写成 <code>abc元</code>，它不会报错，会照样写进 <code>clean_products.csv</code>。下一节处理这种坏数据。</p>
+<p>这里先过滤再写，是为了让正常路径跑通；真实数据还有空字段、负价、标题缺失，靠一个 <code>if</code> 不够。下一节用 <code>try/except</code> 把校验集中到 <code>parse_product</code>，坏行跳过并记录，正常行继续。先跑通正常路径，再加失败路径，是写数据管道的常见顺序。</p>
+<p>CSV 适合表格，配置和报告却常常是嵌套结构：一个报告里有总数、平均数、品类计数，还有一串跳过明细。用 CSV 表达这些很别扭；下一节用 JSON。</p>
+</section>
+<section id="json让程序读的配置与报告" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="json让程序读的配置与报告"><span class="header-section-number">5.3</span> JSON：让程序读的配置与报告</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能用 <code>json.load</code> 读配置、用 <code>json.dump</code> 写报告；能解释 <code>ensure_ascii=False</code>、<code>indent</code> 和 JSON 的类型边界。</p>
+</blockquote>
+<p><code>products.csv</code> 的路径现在写死在代码里，换一张表就要改代码。把输入、输出路径放进 <code>config.json</code>，程序读配置；报告也写成 JSON，程序和人都不用猜格式。</p>
+<p><strong>JSON（JavaScript Object Notation）</strong>是一种用文本表示结构化数据的格式：对象用 <code>{}</code>，数组用 <code>[]</code>，字符串用双引号，数字、<code>true</code>/<code>false</code>、<code>null</code> 各有写法。它像带标签的嵌套收纳盒：盒子可以有名字，里面还能放盒子。把 Python 数据写成 JSON 叫<strong>序列化（Serialization）</strong>，从 JSON 读回 Python 数据叫<strong>反序列化（Deserialization）</strong>。</p>
+<p>JSON 的语法比 Python 小：对象是“键: 值”的列表，键必须用双引号；数组是值的有序列表；字符串只能用双引号；数字不能加引号；<code>true</code>/<code>false</code>/<code>null</code> 小写。JSON 不允许注释，也不允许最后一项后面多逗号。手写配置最常犯的两个错就是“加注释”和“尾逗号”，<code>json.load</code> 会直接拒绝，不会帮你猜。</p>
+<p><strong>表 5.2 JSON 与 Python 的对应</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>JSON</th>
+<th>Python</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>object</td>
+<td>dict</td>
+<td>键必须是字符串</td>
+</tr>
+<tr class="even">
+<td>array</td>
+<td>list</td>
+<td>可以有不同类型</td>
+</tr>
+<tr class="odd">
+<td>string</td>
+<td>str</td>
+<td>双引号，不能写单引号</td>
+</tr>
+<tr class="even">
+<td>number</td>
+<td>int / float</td>
+<td>不区分整数和浮点</td>
+</tr>
+<tr class="odd">
+<td>true / false</td>
+<td>True / False</td>
+<td>小写</td>
+</tr>
+<tr class="even">
+<td>null</td>
+<td>None</td>
+<td>空值</td>
+</tr>
+</tbody>
+</table>
+<p><code>config.json</code> 长这样：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"input_path"</span><span class="fu">:</span> <span class="st">"products.csv"</span><span class="fu">,</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"clean_path"</span><span class="fu">:</span> <span class="st">"clean_products.csv"</span><span class="fu">,</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"report_path"</span><span class="fu">:</span> <span class="st">"report.json"</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>读它：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"config.json"</span>, <span class="st">"r"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    config <span class="op">=</span> json.load(f)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(config[<span class="st">"input_path"</span>])</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(config[<span class="st">"clean_path"</span>])</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(config[<span class="st">"report_path"</span>])</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出：</p>
+<pre class="text"><code>products.csv
+clean_products.csv
+report.json</code></pre>
+<p><code>json.load</code> 读文件对象，返回 Python 的 dict；<code>json.loads</code> 读字符串，本章不用。JSON 的键必须是字符串，所以读回来是 <code>dict[str, ...]</code> 的形状；值按表 5.2 转成 Python 类型。</p>
+<p><code>load</code>/<code>dump</code> 处理文件对象，<code>loads</code>/<code>dumps</code> 处理字符串；名字多一个 <code>s</code> 就是 string。本章读配置用 <code>load</code>，写报告用 <code>dump</code>。<code>config.json</code> 顶层必须是对象；写成数组时，<code>load_config</code> 抛 <code>TypeError</code>，<code>main</code> 提示“读取失败：config.json 顶层必须是对象”，不会 traceback。<code>load_config</code> 再检查三个键；缺键抛 <code>ValueError</code>，<code>main</code> 会说出缺哪个键。</p>
+<p><code>config.json</code> 里的路径按运行目录算，不是按 <code>config.json</code> 所在目录算。你在 <code>ch05</code> 里运行 <code>python main.py</code>，<code>products.csv</code> 就是 <code>ch05/products.csv</code>；从父目录运行，连 <code>config.json</code> 都可能找不到。</p>
+<p>接着上面的 <code>import json</code>，写报告：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> {</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"total_rows"</span>: <span class="dv">8</span>,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"valid_rows"</span>: <span class="dv">7</span>,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"skipped_rows"</span>: <span class="dv">1</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"average_price"</span>: <span class="fl">174.14</span>,</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"category_counts"</span>: {<span class="st">"数码"</span>: <span class="dv">3</span>, <span class="st">"生活用品"</span>: <span class="dv">2</span>, <span class="st">"图书"</span>: <span class="dv">1</span>, <span class="st">"家具"</span>: <span class="dv">1</span>},</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"skipped"</span>: [{<span class="st">"row"</span>: <span class="dv">8</span>, <span class="st">"item_id"</span>: <span class="st">"SP007"</span>, <span class="st">"reason"</span>: <span class="st">"价格无法解析：面议"</span>}],</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"report.json"</span>, <span class="st">"w"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">"</span><span class="ch">\n</span><span class="st">"</span>) <span class="im">as</span> f:</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    json.dump(report, f, ensure_ascii<span class="op">=</span><span class="va">False</span>, indent<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    f.write(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>report.json</code> 内容：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"total_rows"</span><span class="fu">:</span> <span class="dv">8</span><span class="fu">,</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"valid_rows"</span><span class="fu">:</span> <span class="dv">7</span><span class="fu">,</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"skipped_rows"</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"average_price"</span><span class="fu">:</span> <span class="fl">174.14</span><span class="fu">,</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"category_counts"</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"数码"</span><span class="fu">:</span> <span class="dv">3</span><span class="fu">,</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"生活用品"</span><span class="fu">:</span> <span class="dv">2</span><span class="fu">,</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"图书"</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"家具"</span><span class="fu">:</span> <span class="dv">1</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"skipped"</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">"row"</span><span class="fu">:</span> <span class="dv">8</span><span class="fu">,</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>      <span class="dt">"item_id"</span><span class="fu">:</span> <span class="st">"SP007"</span><span class="fu">,</span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>      <span class="dt">"reason"</span><span class="fu">:</span> <span class="st">"价格无法解析：面议"</span></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>ensure_ascii=False</code> 让中文按原样写，不变成 <code>\uXXXX</code>；<code>indent=2</code> 让每层缩进两格，人也能读。<code>json.dump</code> 写文件，<code>json.dumps</code> 返回字符串，本章用前者。末尾补一个 <code>\n</code>，是文本文件的习惯，不是 JSON 语法要求。</p>
+<p>报告的字段名用英文，值是中文；字段一旦定下，后面的脚本和读者都按它取。<code>total_rows</code> 是原始数据行数，<code>valid_rows</code> 是有效记录数，<code>skipped_rows</code> 是跳过数；三者满足 <code>total_rows = valid_rows + skipped_rows</code>。<code>average_price</code> 只算有效记录，跳过的“面议”不进分母；这是第 4 章已经定下的口径。<code>category_counts</code> 只统计有效记录；被跳过的行不进入品类计数。</p>
+<p>默认的 <code>ensure_ascii=True</code> 会把中文写成 <code>\u6570\u7801</code>，程序读回来没问题，人看着费劲；给人看的报告用 <code>False</code>。<code>indent</code> 只影响可读性，不影响解析；不加时整个 JSON 是一行，适合机器传输，不适合人对照。<code>sort_keys=True</code> 可以按键排序，本章不要求；<code>report.json</code> 的顺序按 dict 插入顺序，和终端/文档一致。</p>
+<p>JSON 的 number 不区分整数和浮点：<code>8</code> 读回来是 <code>int</code>，<code>174.14</code> 是 <code>float</code>；Python 的 tuple 会被写成 array，set 不能直接序列化，要先 <code>list(...)</code>。日期不是 JSON 类型，要转成字符串（本章不涉及）。报告里只放数字、字符串、列表、字典，都是安全类型。</p>
+<p>JSON 比 Python 严格：不能写注释，最后一项后面不能多逗号，键必须用双引号；集合、元组不能直接序列化，要先转成 list。<code>NaN</code>/<code>Infinity</code> 不是标准 JSON，本章不写。配置里也不要放密钥；第 13 章讲配置与密钥管理。</p>
+<p>坏 JSON 会抛 <code>json.JSONDecodeError</code>，错误信息里有行号和列号。比如最后一项后面多一个逗号，Python 会指向逗号后面那一行；先看行号，再检查引号、逗号和括号。不要用正则去“修” JSON，也不要用 <code>eval</code> 读配置；<code>json</code> 模块是唯一的解析入口。</p>
+<p>配置和报告是两种不同用途的 JSON：配置是人写的、程序读，重点是键齐全、路径对；报告是程序写、人读，重点是字段稳定、中文可读。把两者分开，改报告格式不会影响配置，改配置也不会碰报告。</p>
+<p>配置写错、文件不在、某一行坏了，程序都会失败。下一节决定：哪些失败要立刻停，哪些可以跳过并记录。</p>
+</section>
+<section id="异常坏行不该炸掉整批" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="异常坏行不该炸掉整批"><span class="header-section-number">5.4</span> 异常：坏行不该炸掉整批</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能用 <code>try/except</code> 捕获具体异常；能区分“关键文件缺失就停”和“坏行跳过并报告”；不写裸 <code>except</code>。</p>
+</blockquote>
+<p>拾光集市的运营又发来一张表，里面有一行价格写成 <code>abc元</code>，还有一行少了一列。程序跑到这一行就停，前面的结果也没写成文件。坏一行不该炸掉整批；但配置文件坏了，也不该装作没看见。异常处理就是提前安排“出错时走哪条路”。</p>
+<p><strong>异常（Exception）</strong>是程序运行时遇到的错误；<strong>异常处理（Exception Handling）</strong>是用 <code>try/except</code> 把可能失败的代码和失败后的处理分开。捕获（Catch）是接住某个异常；抛出（Raise）是主动报告一个错误。先看最小的捕获：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    price <span class="op">=</span> <span class="bu">float</span>(<span class="st">"abc元"</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">ValueError</span>:</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"这一行价格不是数字，跳过"</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出：</p>
+<pre class="text"><code>这一行价格不是数字，跳过</code></pre>
+<p><code>float</code> 解析不了 <code>abc元</code>，抛出 <code>ValueError</code>；<code>except ValueError</code> 接住它，程序继续往下走。<code>try</code> 里只放可能失败的步骤，<code>except</code> 里放失败后的处理；不要把整段程序都包进 <code>try</code>，否则真正的 bug 也会被吞掉。</p>
+<p><code>try</code> 里一旦某一行抛出异常，后面的代码就不再执行，直接跳到匹配的 <code>except</code>；<code>except</code> 执行完，程序从整个 <code>try/except</code> 后面继续。这个“跳出去”的行为很重要：如果在 <code>try</code> 里已经改了一半数据，异常发生时可能留下半成品；所以 <code>try</code> 的范围要小，失败后的状态要能说清。</p>
+<p><strong>表 5.3 常见异常与处理策略</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>异常</th>
+<th>常见触发</th>
+<th>本章策略</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>FileNotFoundError</code></td>
+<td>配置文件/输入文件不存在</td>
+<td>停下，提示检查路径</td>
+</tr>
+<tr class="even">
+<td><code>UnicodeDecodeError</code></td>
+<td>文件不是 UTF-8</td>
+<td>停下，提示换编码</td>
+</tr>
+<tr class="odd">
+<td><code>json.JSONDecodeError</code></td>
+<td>JSON 语法错</td>
+<td>停下，提示检查引号/逗号</td>
+</tr>
+<tr class="even">
+<td><code>ValueError</code>（<code>parse_product</code>）</td>
+<td>单行字段/价格校验失败</td>
+<td>跳过并记录</td>
+</tr>
+<tr class="odd">
+<td><code>ValueError</code> / <code>TypeError</code>（<code>load_config</code>/<code>read_rows</code>）</td>
+<td>配置缺键、顶层类型不对、表头不对</td>
+<td>停下，提示原因</td>
+</tr>
+<tr class="even">
+<td><code>KeyError</code></td>
+<td>dict 键不存在</td>
+<td>通常是代码 bug，别静默吞</td>
+</tr>
+<tr class="odd">
+<td><code>OSError</code></td>
+<td>读/写失败、权限、磁盘</td>
+<td>停下，提示原因</td>
+</tr>
+</tbody>
+</table>
+<p>原则：<strong>关键文件缺失或配置损坏就明确失败；单行坏数据就跳过、记录、继续。</strong> 判断标准是这条错误影响整批还是只影响一行；失败提示要能让人行动，不要只打印“出错了”。记录里要有行号、商品号和原因，读者才能回到原表改；只打印“跳过一行”等于没记。</p>
+<p><code>ValueError</code> 在不同位置含义不同：<code>parse_product</code> 抛的是单行字段/价格错误，<code>clean_rows</code> 接住并跳过；<code>load_config</code>/<code>read_rows</code> 抛的是配置/表头错误，<code>main</code> 接住并停下。<code>load_config</code> 顶层类型不对是 <code>TypeError</code>，缺键是 <code>ValueError</code>；<code>main</code> 两种都接住。</p>
+<p>把第 4 章的 <code>parse_price</code> 拿回来，再加一个 <code>parse_product</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> parse_price(text):</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> text <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    matches <span class="op">=</span> re.findall(<span class="vs">r"-</span><span class="op">?</span><span class="dv">\d</span><span class="op">+</span><span class="ch">\.</span><span class="op">?</span><span class="dv">\d</span><span class="op">*</span><span class="vs">"</span>, text)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">len</span>(matches) <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">float</span>(matches[<span class="dv">0</span>])</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> parse_product(row):</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="va">None</span> <span class="kw">in</span> row:</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"字段过多：多出列"</span>)</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> {}</span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> (<span class="st">"item_id"</span>, <span class="st">"title"</span>, <span class="st">"price"</span>, <span class="st">"condition"</span>, <span class="st">"category"</span>):</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> row.get(name)</span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> value <span class="kw">is</span> <span class="va">None</span> <span class="kw">or</span> value.strip() <span class="op">==</span> <span class="st">""</span>:</span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a>            <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="ss">f"字段缺失：</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a>        values[name] <span class="op">=</span> value.strip()</span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-23"><a href="#cb20-23" aria-hidden="true" tabindex="-1"></a>    price_value <span class="op">=</span> parse_price(values[<span class="st">"price"</span>])</span>
+<span id="cb20-24"><a href="#cb20-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> price_value <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="ss">f"价格无法解析：</span><span class="sc">{</span>values[<span class="st">'price'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> price_value <span class="op">&lt;</span> <span class="dv">0</span>:</span>
+<span id="cb20-27"><a href="#cb20-27" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="ss">f"价格为负：</span><span class="sc">{</span>values[<span class="st">'price'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb20-28"><a href="#cb20-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> values</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>parse_product</code> 只做校验和组装，不读写文件、不打印；字段缺失、字段过多、价格解析不了、价格为负，都用 <code>raise ValueError</code> 主动抛出。<code>row.get(name)</code> 在字段缺失时返回 <code>None</code>，不会直接报 <code>KeyError</code>；<code>None</code> 和空字符串都按“字段缺失”处理。</p>
+<p><code>if None in row</code> 检查 <code>DictReader</code> 多出的列：多出的值会放进 <code>None</code> 键；这里当坏行跳过，不静默丢掉。这样“固定五字段”的 schema 才真的被校验。</p>
+<p><code>value.strip()</code> 去掉字段两边的空格：<code>" 300元 "</code> 和 <code>"300元"</code> 都按 <code>300元</code> 处理。<code>item_id</code>、<code>title</code>、<code>condition</code>、<code>category</code> 为空也算缺失；价格 <code>0元</code> 是合法价格，<code>parse_price</code> 返回 <code>0.0</code>，不会进 <code>None</code> 分支。负价 <code>-300元</code> 会被解析成 <code>-300.0</code>，由 <code>price_value &lt; 0</code> 拦下。第 4 章已经这样处理“面议”和负价，本章沿用同一口径。</p>
+<p>逐行清洗：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clean_rows(rows):</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    products <span class="op">=</span> []</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    skipped <span class="op">=</span> []</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> line_no, row <span class="kw">in</span> <span class="bu">enumerate</span>(rows, start<span class="op">=</span><span class="dv">2</span>):</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span>:</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>            products.append(parse_product(row))</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">except</span> <span class="pp">ValueError</span> <span class="im">as</span> exc:</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>            skipped.append(</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>                {</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"row"</span>: line_no,</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"item_id"</span>: (row.get(<span class="st">"item_id"</span>) <span class="kw">or</span> <span class="st">""</span>).strip(),</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"reason"</span>: <span class="bu">str</span>(exc),</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>                }</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>            )</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> products, skipped</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>enumerate(rows, start=2)</code> 从 2 开始数，因为第 1 行是表头；<code>try</code> 只包住 <code>parse_product</code>，坏行进 <code>except</code>，记录行号、商品号和原因，然后继续下一轮。<code>clean_rows</code> 只接 <code>ValueError</code>；<code>clean_rows</code> 里的 <code>KeyError</code>/<code>TypeError</code> 不会被吞掉，会直接 traceback；<code>main</code> 的 <code>except TypeError</code> 只包住 <code>load_config</code>/<code>read_rows</code> 的读取段。</p>
+<p>这里的行号是记录号，不是物理行号；本章两者正好相等。需要精确物理行号时用 <code>reader.line_num</code>（L2）。</p>
+<p><code>skipped</code> 是 <code>list[dict]</code>，每个 dict 只有 <code>row</code>/<code>item_id</code>/<code>reason</code> 三个键，正好能直接 <code>json.dump</code>；跳过明细是嵌套结构，CSV 放不平，所以报告用 JSON。</p>
+<p>接在 §2 的 <code>import csv</code> 和上面的 <code>clean_rows</code> 后面，用 <code>products_edge.csv</code> 试：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"products_edge.csv"</span>, <span class="st">"r"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">""</span>) <span class="im">as</span> f:</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> <span class="bu">list</span>(csv.DictReader(f))</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>products, skipped <span class="op">=</span> clean_rows(rows)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(products), <span class="bu">len</span>(skipped))</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(skipped)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出：</p>
+<pre class="text"><code>2 2
+[{'row': 4, 'item_id': 'SP010', 'reason': '价格无法解析：abc元'}, {'row': 5, 'item_id': 'SP011', 'reason': '字段缺失：category'}]</code></pre>
+<p>SP009 的标题里有逗号，<code>csv</code> 正确读出，<code>parse_product</code> 通过；SP010 的价格解析不了，SP011 缺 <code>category</code>，各记一条。整批没有中断。</p>
+<p>这 2 条有效记录如果写回文件，<code>clean_products.csv</code> 只有 2 行；<code>products_edge.csv</code> 是练习文件，不要覆盖主 <code>products.csv</code>。主运行仍读 <code>products.csv</code>，得到 8 行原始数据、7 件有效、1 行跳过。</p>
+<p>下面是 <code>main.py</code> 的读取段（<code>load_config</code>/<code>read_rows</code> 来自 <code>storage.py</code>，<code>JSONDecodeError</code> 已在文件顶部从 <code>json</code> 导入）：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>    config <span class="op">=</span> load_config(<span class="st">"config.json"</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> read_rows(config[<span class="st">"input_path"</span>])</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">OSError</span> <span class="im">as</span> exc:</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">isinstance</span>(exc, <span class="pp">FileNotFoundError</span>):</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"找不到文件：检查 config.json 和 input_path 是否存在。"</span>)</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"读取失败：</span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">UnicodeDecodeError</span>:</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"文件编码不是 UTF-8：用 UTF-8 保存，或按本章 §1 的说明转换。"</span>)</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span></span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">TypeError</span> <span class="im">as</span> exc:</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"读取失败：</span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span></span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">ValueError</span> <span class="im">as</span> exc:</span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">isinstance</span>(exc, JSONDecodeError):</span>
+<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"config.json 不是合法 JSON：检查引号、逗号和括号。"</span>)</span>
+<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb24-20"><a href="#cb24-20" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"读取失败：</span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb24-21"><a href="#cb24-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>FileNotFoundError</code> 是 <code>OSError</code> 的子类；<code>except OSError</code> 统一接权限、目录、磁盘错误，里面用 <code>isinstance</code> 给“找不到文件”更具体的提示。<code>UnicodeDecodeError</code> 放在 <code>ValueError</code> 前；<code>JSONDecodeError</code> 在 <code>ValueError</code> 里用 <code>isinstance</code> 判断。</p>
+<p>这几类失败的实际输出分别是：</p>
+<pre class="text"><code>找不到文件：检查 config.json 和 input_path 是否存在。
+config.json 不是合法 JSON：检查引号、逗号和括号。
+文件编码不是 UTF-8：用 UTF-8 保存，或按本章 §1 的说明转换。
+读取失败：config.json 缺少 input_path
+读取失败：config.json 顶层必须是对象</code></pre>
+<p>读写文件失败都由 <code>OSError</code> 接住：读文件时，<code>FileNotFoundError</code> 输出“找不到文件：…”，其他 <code>OSError</code> 输出“读取失败：…”；写文件失败输出“写入失败：…”。这些提示都告诉读者下一步做什么；不要只打印异常类型，也不要让 traceback 直接糊到脸上。真正的未知错误仍然让 traceback 出现，第 6 章教怎么读。</p>
+<p>不要写裸 <code>except:</code>。它会连 <code>Ctrl+C</code>、程序退出和真正的 bug 一起吞掉；也不要为了“让程序跑完”把 <code>Exception</code> 全接住。异常是给预期内的失败用的，不是正常流程的分支。</p>
+<p>这一节的错误信息是给人看的；第 6 章讲怎么读 traceback、用断点和 pytest 定位真正的 bug。</p>
+</section>
+<section id="模块三个文件各做一件事" class="level2" data-number="5.5">
+<h2 data-number="5.5" class="anchored" data-anchor-id="模块三个文件各做一件事"><span class="header-section-number">5.5</span> 模块：三个文件，各做一件事</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能把解析、读写、流程拆成三个模块；能解释 <code>import</code> 和 <code>if __name__ == "__main__"</code>。</p>
+</blockquote>
+<p>现在 <code>main.py</code> 里有解析、读文件、写文件、报告、打印。改一处要读整个文件，想单独试 <code>parse_price</code> 又会被 <code>main()</code> 带着跑。按职责拆成三个文件：</p>
+<p><strong>表 5.4 三个模块的职责</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>文件</th>
+<th>职责</th>
+<th>不做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>parsing.py</code></td>
+<td>解析价格、校验记录、逐行清洗</td>
+<td>不读写文件、不打印</td>
+</tr>
+<tr class="even">
+<td><code>storage.py</code></td>
+<td>读配置、读 CSV、写 CSV/JSON</td>
+<td>不解析业务字段</td>
+</tr>
+<tr class="odd">
+<td><code>main.py</code></td>
+<td>串流程、生成报告、入口</td>
+<td>不堆解析细节</td>
+</tr>
+</tbody>
+</table>
+<p>这种拆法不是唯一标准，目标是“依赖方向清楚”：<code>main.py</code> 依赖 <code>parsing.py</code> 和 <code>storage.py</code>，后两者互不依赖；<code>parsing.py</code> 只 import <code>re</code>，<code>storage.py</code> 只 import <code>csv</code>/<code>json</code>。改价格解析不会碰到文件格式，改 CSV 读写也不会碰业务校验。一个文件能跑，不等于好维护；模块化是为了让每部分能单独读、单独试、单独改。</p>
+<p><strong>模块（Module）</strong>就是一个 <code>.py</code> 文件；<strong>导入（Import）</strong>是把另一个模块的代码拿进来用。Python 自带的模块集合叫<strong>标准库（Standard Library）</strong>，<code>csv</code>、<code>json</code>、<code>re</code> 都是；用 pip 装的叫<strong>第三方包（Third-Party Package）</strong>；程序开始执行的位置叫<strong>入口点（Entry Point）</strong>。模块像工具箱的抽屉，一个抽屉一件事；入口是总开关。</p>
+<p><code>main.py</code> 开头这样导入：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> json <span class="im">import</span> JSONDecodeError</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> parsing <span class="im">import</span> clean_rows, parse_price</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> storage <span class="im">import</span> load_config, read_rows, write_clean, write_report</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>from json import JSONDecodeError</code> 从标准库拿异常类；<code>from parsing import clean_rows</code> 从自己写的 <code>parsing.py</code> 拿函数。两种都是 from-import，区别只在来源。同目录模块能被找到，是因为运行 <code>python main.py</code> 时，脚本目录进了模块搜索路径。</p>
+<p><code>import parsing</code> 会保留命名空间，调用时写 <code>parsing.clean_rows</code>；<code>from parsing import clean_rows</code> 把名字直接拿进来，调用时写 <code>clean_rows</code>。名字短了，但容易和别的名字撞；本章用 <code>from ... import ...</code>，因为函数名够清楚。标准库、第三方包、自己写的模块都按同一套 import 语法，区别只在“从哪找”。</p>
+<p>运行 <code>python main.py</code> 时，Python 把脚本所在目录放在 <code>sys.path</code> 前面，所以同目录的 <code>parsing.py</code>/<code>storage.py</code> 能找到。换一个目录运行，脚本目录仍然会被加入，但 <code>config.json</code> 的相对路径会按新当前目录算，可能找不到；第 2 章的路径规则在这里同样适用。</p>
+<p><code>import</code> 会执行被导入模块的顶层代码。<code>parsing.py</code> 顶层只有 <code>import re</code> 和几个函数定义，导入时不会打印、不会读文件；如果顶层写了 <code>print("hello")</code> 或 <code>main()</code>，一导入就会执行。这就是为什么模块顶层只放定义和常量，把动作放进函数。</p>
+<p><code>import</code> 只执行一次：第一次导入后，模块对象被缓存；再 <code>import</code> 同一个模块，不会重新执行顶层代码。这个缓存对本章不重要，但能解释“为什么改了模块、当前 Python 进程里还是旧代码”——要重启解释器或重新运行脚本。<code>__pycache__/</code> 是字节码缓存，和这个缓存不是一回事，删掉它会自动重建。</p>
+<p>再看入口守卫。新建一个 <code>demo_name.py</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="va">__name__</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>直接运行：</p>
+<pre class="text"><code>python demo_name.py</code></pre>
+<p>输出：</p>
+<pre class="text"><code>__main__</code></pre>
+<p>被导入时：</p>
+<pre class="text"><code>python -c "import demo_name"</code></pre>
+<p>输出：</p>
+<pre class="text"><code>demo_name</code></pre>
+<p>Python 给每个模块一个 <code>__name__</code>：直接运行是 <code>"__main__"</code>，被导入是模块名。利用这一点，<code>main.py</code> 末尾写：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>    main()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>__name__</code> 是 Python 自动设置的字符串，不是给用户改的变量。直接运行 <code>python main.py</code> 时，解释器把主脚本的 <code>__name__</code> 设成 <code>"__main__"</code>；<code>import main</code> 时，<code>main</code> 只是被导入的模块，<code>__name__</code> 是 <code>"main"</code>。守卫就是拿这个值做判断：是主脚本才执行流程，被导入时只提供函数。</p>
+<p>直接 <code>python main.py</code> 时，<code>__name__</code> 是 <code>"__main__"</code>，<code>main()</code> 执行；别处 <code>import main</code> 时，<code>__name__</code> 是 <code>"main"</code>，<code>main()</code> 不执行。没有这行守卫，导入 <code>main</code> 会把整个程序跑一遍：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 反面示例：不要这样写</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> main():</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"程序开始"</span>)</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>main()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>python -c "import main"</code> 会打印“程序开始”；加上守卫后什么都不打印。守卫让同一个文件既能直接运行，又能被别的模块导入。</p>
+<p>没有守卫时，别人只想 <code>from main import build_report</code>，结果整个程序读配置、写文件、打印摘要，副作用全来了。守卫把“被导入时只提供函数”和“直接运行时才执行流程”分开；这也是第 2 章 <code>import requests</code> 只拿工具、不执行别人程序的原因。模块顶层只放定义和常量，动作放进函数，再由入口调用。</p>
+<p>模块名不要和标准库重名：自己写一个 <code>csv.py</code>，<code>import csv</code> 可能导到你自己的文件，标准库的 <code>csv</code> 就找不到了。运行后目录里会多一个 <code>__pycache__/</code>，那是 Python 编译的缓存，不是源码，<code>.gitignore</code> 会把它排除。包、<code>__init__.py</code>、相对导入属于 L3，本章不展开。</p>
+<p>同目录模块是最简单的组织方式：三个文件放在 <code>ch05/</code>，<code>python main.py</code> 就能找到。项目再大，才会考虑包、子目录、安装成可导入的库；本章不提前引入。模块拆分的目标是“每部分能单独读、单独试”，不是文件越多越好；三个文件刚好对应解析、读写、流程三件事。</p>
+<p><code>parsing.py</code> 和 <code>storage.py</code> 不需要守卫，因为它们没有顶层动作；<code>main.py</code> 需要，因为它是入口。不要把 <code>main()</code> 调用写进 <code>parsing.py</code>，否则导入解析函数会连带跑流程；这也是第 6 章能用 pytest 单独测 <code>parse_price</code> 的前提。守卫不是形式，它把“库代码”和“脚本入口”分开。</p>
+<p>三个文件拆好后，解析、读写、流程各归各；下一节把它们装成一个能复跑的项目，再补依赖清单和保存点。</p>
+</section>
+<section id="综合可复跑的商品清洗工具" class="level2" data-number="5.6">
+<h2 data-number="5.6" class="anchored" data-anchor-id="综合可复跑的商品清洗工具"><span class="header-section-number">5.6</span> 综合：可复跑的商品清洗工具</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：读完能按 README 从零跑通 <code>ch05</code> 项目，生成 7 行 <code>clean_products.csv</code> 和 <code>report.json</code>；能说明依赖清单和 Git 保存点的作用。</p>
+</blockquote>
+<p>把前面几节装进一个项目。目录结构：</p>
+<pre class="text"><code>code/shiguang/ch05/
+├── main.py              # 入口：读配置、串流程、if __name__
+├── parsing.py           # parse_price / parse_product / clean_rows
+├── storage.py           # load_config / read_rows / write_clean / write_report
+├── config.json          # input_path / clean_path / report_path
+├── products.csv         # 输入：第 4 章的 8 行商品表
+├── products_edge.csv    # 练习用：引号标题、坏价格、缺字段
+├── clean_products.csv   # 输出：7 行有效记录（生成；按示例提交）
+├── report.json          # 输出：统计 + 跳过明细（生成；按示例提交）
+├── requirements.txt     # 只写注释：本章只用标准库，无第三方依赖
+├── README.md
+└── .gitignore           # .venv/、__pycache__/（*.pyc 可选）</code></pre>
+<p>目录树是仓库里的位置 <code>code/shiguang/ch05/</code>；命令把练习目录写成 <code>D:\shiguang\ch05</code>。第一次用时，把整个 <code>code/shiguang/ch05</code> 复制到 <code>D:\shiguang\ch05</code>（没有 D 盘用 <code>C:</code> 或 <code>$HOME</code>），或把命令路径换成实际目录；先 <code>cd</code> 到含 <code>main.py</code>/<code>config.json</code> 的目录再运行。</p>
+<p><code>config.json</code> 管路径；<code>products.csv</code> 是输入；两个输出由脚本生成；<code>products_edge.csv</code> 只用于练习。生成物按示例提交，重跑后应与提交一致。</p>
+<p>图 5.1 只回答一个问题：哪个文件读什么、哪个模块写什么。</p>
+<div id="fig-ch05-flow" class="quarto-float quarto-figure quarto-figure-center anchored" alt="流程图：config.json 和 products.csv 进入 main.py；main.py 调用 storage.py 读文件、parsing.py 清洗；storage.py 写出 clean_products.csv 和 report.json。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch05-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    C["config.json"] --&gt; M["main.py"]
+    P["products.csv"] --&gt; S["storage.read_rows"]
+    M --&gt; S
+    S --&gt; A["parsing.clean_rows"]
+    A --&gt; M
+    M --&gt; W["storage.write_clean"]
+    W --&gt; Q["clean_products.csv"]
+    M --&gt; R["build_report"]
+    R --&gt; J["storage.write_report"]
+    J --&gt; F["report.json"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch05-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;5.1: 商品 CSV 清洗工具的数据流与模块边界
+</figcaption>
+</figure>
+</div>
+<p>图上从左到右是数据流：<code>config.json</code> 告诉 <code>main.py</code> 去哪读、往哪写；<code>storage.read_rows</code> 读 <code>products.csv</code>；<code>parsing.clean_rows</code> 清洗；<code>storage</code> 再写出两个输出。模块箭头是调用，文件箭头是读写。</p>
+<p><code>main.py</code> 的流程是：读配置 → 读 CSV → 清洗 → 写 clean CSV → 生成并写报告 → 打印摘要。完整代码在 <code>code/shiguang/ch05/</code>；下面只看关键段。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch05/main.py</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> json <span class="im">import</span> JSONDecodeError</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> parsing <span class="im">import</span> clean_rows, parse_price</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> storage <span class="im">import</span> load_config, read_rows, write_clean, write_report</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_report(total_rows, products, skipped):</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>    prices <span class="op">=</span> [parse_price(product[<span class="st">"price"</span>]) <span class="cf">for</span> product <span class="kw">in</span> products]</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">len</span>(prices) <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>        average_price <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>        average_price <span class="op">=</span> <span class="bu">round</span>(<span class="bu">sum</span>(prices) <span class="op">/</span> <span class="bu">len</span>(prices), <span class="dv">2</span>)</span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-15"><a href="#cb35-15" aria-hidden="true" tabindex="-1"></a>    category_counts <span class="op">=</span> {}</span>
+<span id="cb35-16"><a href="#cb35-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> product <span class="kw">in</span> products:</span>
+<span id="cb35-17"><a href="#cb35-17" aria-hidden="true" tabindex="-1"></a>        category <span class="op">=</span> product[<span class="st">"category"</span>]</span>
+<span id="cb35-18"><a href="#cb35-18" aria-hidden="true" tabindex="-1"></a>        category_counts[category] <span class="op">=</span> category_counts.get(category, <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb35-19"><a href="#cb35-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-20"><a href="#cb35-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb35-21"><a href="#cb35-21" aria-hidden="true" tabindex="-1"></a>        <span class="st">"total_rows"</span>: total_rows,</span>
+<span id="cb35-22"><a href="#cb35-22" aria-hidden="true" tabindex="-1"></a>        <span class="st">"valid_rows"</span>: <span class="bu">len</span>(products),</span>
+<span id="cb35-23"><a href="#cb35-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">"skipped_rows"</span>: <span class="bu">len</span>(skipped),</span>
+<span id="cb35-24"><a href="#cb35-24" aria-hidden="true" tabindex="-1"></a>        <span class="st">"average_price"</span>: average_price,</span>
+<span id="cb35-25"><a href="#cb35-25" aria-hidden="true" tabindex="-1"></a>        <span class="st">"category_counts"</span>: category_counts,</span>
+<span id="cb35-26"><a href="#cb35-26" aria-hidden="true" tabindex="-1"></a>        <span class="st">"skipped"</span>: skipped,</span>
+<span id="cb35-27"><a href="#cb35-27" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>build_report</code> 只算报告，不读写文件；价格从有效记录里重新解析，记录本身保持 5 字段，不额外塞 <code>price_value</code>。品类计数用 dict，顺序按第一次出现，和第 4 章的输出一致。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> print_summary(report, config):</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"读取 </span><span class="sc">{</span>report[<span class="st">'total_rows'</span>]<span class="sc">}</span><span class="ss"> 行，有效 </span><span class="sc">{</span>report[<span class="st">'valid_rows'</span>]<span class="sc">}</span><span class="ss"> 件，"</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"跳过 </span><span class="sc">{</span>report[<span class="st">'skipped_rows'</span>]<span class="sc">}</span><span class="ss"> 行"</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"平均挂牌价：</span><span class="sc">{</span>report[<span class="st">'average_price'</span>]<span class="sc">:.2f}</span><span class="ss"> 元"</span>)</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"已写入 </span><span class="sc">{</span>config[<span class="st">'clean_path'</span>]<span class="sc">}</span><span class="ss">（</span><span class="sc">{</span>report[<span class="st">'valid_rows'</span>]<span class="sc">}</span><span class="ss"> 行）"</span>)</span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"已写入 </span><span class="sc">{</span>config[<span class="st">'report_path'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> report[<span class="st">"skipped"</span>]:</span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"跳过明细："</span>)</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> item <span class="kw">in</span> report[<span class="st">"skipped"</span>]:</span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="ss">f"  第 </span><span class="sc">{</span>item[<span class="st">'row'</span>]<span class="sc">}</span><span class="ss"> 行 </span><span class="sc">{</span>item[<span class="st">'item_id'</span>]<span class="sc">}</span><span class="ss">：</span><span class="sc">{</span>item[<span class="st">'reason'</span>]<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># main 函数（读取段）</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> main():</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>        config <span class="op">=</span> load_config(<span class="st">"config.json"</span>)</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>        rows <span class="op">=</span> read_rows(config[<span class="st">"input_path"</span>])</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">OSError</span> <span class="im">as</span> exc:</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">isinstance</span>(exc, <span class="pp">FileNotFoundError</span>):</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="st">"找不到文件：检查 config.json 和 input_path 是否存在。"</span>)</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="ss">f"读取失败：</span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">UnicodeDecodeError</span>:</span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"文件编码不是 UTF-8：用 UTF-8 保存，或按本章 §1 的说明转换。"</span>)</span>
+<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">TypeError</span> <span class="im">as</span> exc:</span>
+<span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"读取失败：</span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb37-17"><a href="#cb37-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb37-18"><a href="#cb37-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span> <span class="im">as</span> exc:</span>
+<span id="cb37-19"><a href="#cb37-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">isinstance</span>(exc, JSONDecodeError):</span>
+<span id="cb37-20"><a href="#cb37-20" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="st">"config.json 不是合法 JSON：检查引号、逗号和括号。"</span>)</span>
+<span id="cb37-21"><a href="#cb37-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb37-22"><a href="#cb37-22" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="ss">f"读取失败：</span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb37-23"><a href="#cb37-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 接着 main 里的主流程</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>    products, skipped <span class="op">=</span> clean_rows(rows)</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>    report <span class="op">=</span> build_report(<span class="bu">len</span>(rows), products, skipped)</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>        write_clean(config[<span class="st">"clean_path"</span>], products)</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>        write_report(config[<span class="st">"report_path"</span>], report)</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">OSError</span> <span class="im">as</span> exc:</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"写入失败：</span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a>    print_summary(report, config)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 入口守卫</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>    main()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>main</code> 只做流程：文件级失败就停下并给提示，行级失败交给 <code>clean_rows</code> 跳过；写文件失败也停下。终端只打印关键行，品类计数放在 <code>report.json</code> 里。</p>
+<p>从 <code>ch05</code> 目录运行，先建并激活本章的 venv：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cd</span> D<span class="op">:</span>\shiguang\ch05</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m venv <span class="op">.</span><span class="fu">venv</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>\<span class="op">.</span><span class="fu">venv</span>\Scripts\Activate<span class="op">.</span><span class="fu">ps1</span></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip install <span class="op">-</span>r requirements<span class="op">.</span><span class="fu">txt</span></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>python -m venv</code> 和激活第 2 章 §5 讲过，本章不重讲。激活被策略拦住时，把后两条 <code>python</code> 换成 <code>.\.venv\Scripts\python.exe</code>。<code>requirements.txt</code> 只有注释，不会装第三方包；确认 <code>requests</code> 没进 <code>ch05</code> 即可。</p>
+<p>输出：</p>
+<pre class="text"><code>读取 8 行，有效 7 件，跳过 1 行
+平均挂牌价：174.14 元
+已写入 clean_products.csv（7 行）
+已写入 report.json
+跳过明细：
+  第 8 行 SP007：价格无法解析：面议</code></pre>
+<p><code>cd</code> 到 <code>ch05</code> 再运行；<code>config.json</code> 的路径按当前目录算，换目录会找不到。</p>
+<p><code>clean_products.csv</code> 是表头 + 7 行；<code>report.json</code> 内容是：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"total_rows"</span><span class="fu">:</span> <span class="dv">8</span><span class="fu">,</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"valid_rows"</span><span class="fu">:</span> <span class="dv">7</span><span class="fu">,</span></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"skipped_rows"</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"average_price"</span><span class="fu">:</span> <span class="fl">174.14</span><span class="fu">,</span></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"category_counts"</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"数码"</span><span class="fu">:</span> <span class="dv">3</span><span class="fu">,</span></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"生活用品"</span><span class="fu">:</span> <span class="dv">2</span><span class="fu">,</span></span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"图书"</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"家具"</span><span class="fu">:</span> <span class="dv">1</span></span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb42-12"><a href="#cb42-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"skipped"</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb42-13"><a href="#cb42-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb42-14"><a href="#cb42-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">"row"</span><span class="fu">:</span> <span class="dv">8</span><span class="fu">,</span></span>
+<span id="cb42-15"><a href="#cb42-15" aria-hidden="true" tabindex="-1"></a>      <span class="dt">"item_id"</span><span class="fu">:</span> <span class="st">"SP007"</span><span class="fu">,</span></span>
+<span id="cb42-16"><a href="#cb42-16" aria-hidden="true" tabindex="-1"></a>      <span class="dt">"reason"</span><span class="fu">:</span> <span class="st">"价格无法解析：面议"</span></span>
+<span id="cb42-17"><a href="#cb42-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb42-18"><a href="#cb42-18" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb42-19"><a href="#cb42-19" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>表 5.5 自测表</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>操作</th>
+<th>预期</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>原样运行</td>
+<td>8 行/7 件/174.14 元；<code>clean_products.csv</code> 7 行；<code>report.json</code> 如上</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>删除或改名 <code>products.csv</code></td>
+<td>提示“找不到文件”，不写输出</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><code>config.json</code> 少一个键</td>
+<td>提示“读取失败：config.json 缺少 …”</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>把 <code>config.json</code> 改成非法 JSON</td>
+<td>提示“config.json 不是合法 JSON”</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>把 <code>input_path</code> 改成 <code>products_edge.csv</code></td>
+<td>4 行/2 件/300.00 元；跳过 SP010、SP011</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>把 <code>input_path</code> 改成 <code>products_copy.csv</code>，并在副本里加一行 <code>SP012,坏价格,abc元,全新,数码</code></td>
+<td>9 行/7 件/174.14 元；跳过 2 行</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>把 <code>products.csv</code> 另存为 GBK 再运行</td>
+<td>提示“文件编码不是 UTF-8”</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>运行 <code>python -c "import main"</code></td>
+<td>有守卫时无输出；删掉守卫会执行 <code>main()</code></td>
+</tr>
+</tbody>
+</table>
+<p>第 5 组用 <code>products_edge.csv</code> 时，SP009 的标题应完整显示为“机械键盘, 87键”；第 6 组只改副本，测试后删掉，不改主 <code>products.csv</code>。每组只改一处；不一致就回到对应小节。</p>
+<p>第 2–4 组测文件级失败：停下、不写输出，提示指向配置或路径。第 5–6 组测行级失败：跳过坏行、继续写有效记录，<code>report.json</code> 的 <code>skipped</code> 留下行号/商品号/原因。第 7 组测编码，第 8 组测入口守卫。</p>
+<p><strong>依赖清单</strong>。本章项目只用标准库，<code>requirements.txt</code> 只有注释：</p>
+<pre class="text"><code># 本章项目只用 Python 标准库，没有第三方依赖。
+# Python 3.12 的安装、venv 与运行命令见 README 和第 2 章。</code></pre>
+<p><code>requirements.txt</code> 是依赖清单（Requirements File），记录项目要装哪些第三方包。本章没有，所以清单为空；这不是偷懒，而是明确告诉别人“拿到这个项目不需要装包”。如果以后加了依赖，可以用 <code>pip freeze</code> 把当前环境的包和版本写出来；第 2 章装过 <code>requests</code> 的 venv 里可以只读查看：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip freeze</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出里会有 <code>requests==2.34.2</code> 和它带来的几个包。本章<strong>不要</strong>把这条输出重定向覆盖 <code>ch05/requirements.txt</code>，也不要把 <code>requests</code> 装进 <code>ch05</code>；它只是对照演示。<code>ch05</code> 自己的清单保持注释-only；在 <code>ch05</code> 的 venv 里执行 <code>pip install -r requirements.txt</code>：清单里没有包，所以不会安装任何第三方包；不同 pip 版本对空清单的提示可能不同，以实际输出为准。</p>
+<p><code>pip freeze</code> 列出当前环境所有包（含传递依赖）；<code>requirements.txt</code> 通常只写直接依赖。两者用途不同，第 13 章讲 <code>pyproject.toml</code> 和锁版本；本章只用最小清单，不引入第三方包。</p>
+<p><strong>README</strong> 至少写清：Python 版本、怎么运行、输入是什么、输出是什么、数据说明、已知边界、依赖情况。<code>clean_products.csv</code> 和 <code>report.json</code> 是生成物，按示例提交；README 里写一句“可删除后重跑，重跑结果应与提交一致”。<code>.gitignore</code> 只排 <code>.venv/</code>、<code>__pycache__/</code>（<code>*.pyc</code> 可选），不排这两个示例输出。</p>
+<p><strong>版本保存点</strong>。如果你装了 Git，在自己的 <code>D:\shiguang\ch05</code> 里做一次保存点；不要在本书仓库的 <code>code/</code> 下再 <code>git init</code>。先看版本，再初始化：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>git <span class="op">--</span>version</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>git init</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>git status</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>.gitignore</code> 已经排除了 <code>.venv/</code> 和 <code>__pycache__/</code>。如果 <code>notes.txt</code>/<code>notes_demo.py</code>/<code>demo_name.py</code> 还在 <code>ch05</code>，先删掉或移走；它们不是项目文件，留在目录里会让 <code>git status</code> 不干净。把项目文件加进去，提交：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>git add main<span class="op">.</span><span class="fu">py</span> parsing<span class="op">.</span><span class="fu">py</span> storage<span class="op">.</span><span class="fu">py</span> config<span class="op">.</span><span class="fu">json</span> products<span class="op">.</span><span class="fu">csv</span> products_edge<span class="op">.</span><span class="fu">csv</span> requirements<span class="op">.</span><span class="fu">txt</span> README<span class="op">.</span><span class="fu">md</span> <span class="op">.</span><span class="fu">gitignore</span> clean_products<span class="op">.</span><span class="fu">csv</span> report<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>git commit <span class="op">-</span>m <span class="st">"ch05: 商品 CSV 清洗工具"</span></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>git log <span class="op">--</span>oneline</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>git status</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>git add</code> 把文件放进下一次提交；<code>git commit</code> 是保存点；<code>git status</code> 看还有没有没提交的改动，<code>git log --oneline</code> 看保存点列表。第一次提交如果提示作者身份未知，按提示设置名字和邮箱：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>git config <span class="op">--</span>global user<span class="op">.</span><span class="fu">name</span> <span class="st">"你的名字"</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>git config <span class="op">--</span>global user<span class="op">.</span><span class="fu">email</span> <span class="st">"you@example.com"</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>git add</code> 之后、<code>git commit</code> 之前，文件已经准备进下一次提交；<code>commit</code> 成功后，<code>git status</code> 应显示工作区干净。<code>git log --oneline</code> 每行是一个保存点；本章只要求看到 <code>ch05: 商品 CSV 清洗工具</code>。</p>
+<p>这只是本地记录，不必用真实姓名。分支、远程、合并冲突在第 10 章讲；本章只要求一个能回退的保存点。没装 Git 就记录跳过，第 10 章再补；它不影响本章代码和验收。</p>
+<p>项目能复跑了，数据、配置、报告、依赖清单和保存点都有了；这套骨架后面的综合小项目还会用到。但改一行代码，怎么知道有没有把别的功能弄坏？程序报错时，traceback 从哪读起？下一章讲调试与 pytest。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先做练习，再勾验收，最后自检。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>文本文件读写</strong>：写 <code>notes.txt</code> 三行，用 <code>with</code> 读回并打印；把 <code>"w"</code> 改成 <code>"a"</code> 再写一行，观察差异；说明 <code>encoding="utf-8"</code> 的作用。</li>
+<li><strong>CSV 读写</strong>：用 <code>csv.DictReader</code> 读 <code>products.csv</code>，打印表头和行数；在 <code>products_edge.csv</code>（或 <code>products.csv</code> 的副本）上使用 <code>SP009,"机械键盘, 87键",300元,九成新,数码</code>，确认标题不再被切成 6 段；主 <code>products.csv</code> 不动；把 7 条有效记录写成 <code>clean_products.csv</code>；单独核对 edge 文件 4 行→2 有效/2 跳过。</li>
+<li><strong>JSON 配置与报告</strong>：创建 <code>config.json</code>，用 <code>json.load</code> 读取并打印三个路径；用 <code>json.dump(..., ensure_ascii=False, indent=2)</code> 写 <code>report.json</code>，打开确认中文可读。</li>
+<li><strong>异常处理</strong>：分别制造“<code>products.csv</code> 不存在”“<code>config.json</code> 少一个键”“<code>config.json</code> 不是合法 JSON”“一行价格为 <code>abc元</code>”；记录程序输出，说明哪些是停下、哪些是跳过并记录。</li>
+<li><strong>模块与入口</strong>：把代码拆成 <code>parsing.py</code>/<code>storage.py</code>/<code>main.py</code>；<code>python main.py</code> 跑通；再运行 <code>python -c "import main"</code>，分别观察有/无 <code>if __name__ == "__main__"</code> 的结果，解释原因。</li>
+<li><strong>综合</strong>：合上 §6，重写 <code>ch05</code> 项目、<code>README.md</code>、<code>requirements.txt</code> 和 <code>.gitignore</code>；按 README 从零跑一遍；按自测表跑 8 组；主运行仍是 8 行/7 件/174.14 元；<code>requirements.txt</code> 只写注释，不把 <code>requests</code> 装进 <code>ch05</code>；装了 Git 就用 <code>git init</code>/<code>add</code>/<code>commit</code> 留下保存点并贴 <code>git log --oneline</code>，没装记录跳过（第 10 章补）。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li>用 <code>pathlib.Path(__file__).parent</code> 拼路径，从父目录运行 <code>python ch05/main.py</code>，比较和相对路径的差异。</li>
+<li>把 <code>products.csv</code> 另存为 GBK，观察 <code>UnicodeDecodeError</code>；再用 <code>utf-8-sig</code> 处理带 BOM 的文件。</li>
+<li>用 <code>csv.Sniffer</code> 或一个带换行的引号字段，观察 <code>newline=""</code> 的作用；说明不加会怎样。</li>
+<li>比较 <code>json.dump</code> 的紧凑输出与 <code>indent=2</code>，以及 <code>ensure_ascii=True/False</code> 的差异。</li>
+<li>用 <code>git status</code>/<code>git log</code> 查看修改一个文件前后的状态；说明 commit 保存了什么。</li>
+</ol>
+</section>
+<section id="挑战" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战">挑战</h3>
+<ol type="1">
+<li><strong>异常链（L3）</strong>：用 <code>try/except/else/finally</code> 改写 <code>load_config</code>，并自定义 <code>ConfigError</code>；说明什么时候该用 <code>else</code>/<code>finally</code>。</li>
+<li><strong>原子写入（L3）</strong>：写临时文件再用 <code>os.replace</code> 替换 <code>report.json</code>；说明为什么直接覆盖可能留下半个文件。</li>
+<li><strong>包结构（L3）</strong>：把三个模块放进 <code>shiguang/</code> 包，加 <code>__init__.py</code>，用 <code>python -m shiguang.main</code> 运行；说明和同目录模块的区别。</li>
+<li><strong>大文件（L3）</strong>：用生成器/迭代器逐行处理 10 万行 CSV，比较 <code>list(reader)</code> 的内存差异；不要求性能测试工具（第 6 章）。</li>
+</ol>
+<blockquote class="blockquote">
+<p>必做与挑战不重复；挑战 1–4 均为 L3，可跳过，不作为验收硬门槛。</p>
+</blockquote>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>本章验收就是必做 1–6：能读写 UTF-8 文本、CSV、JSON；能用 <code>try/except</code> 区分停下和跳过；能拆出 <code>parsing.py</code>/<code>storage.py</code>/<code>main.py</code> 并写出入口守卫；能完成 <code>ch05</code> 项目，跑出 8 行/7 件/174.14 元，生成 7 行 <code>clean_products.csv</code> 和 <code>report.json</code>；能核对 <code>products_edge.csv</code> 4 行→2 有效/2 跳过；能创建注释-only 的 <code>requirements.txt</code> 并在 <code>ch05</code> venv 确认无包可装；装了 Git 能建保存点，没装记录跳过。没做到回对应小节。L3 只要求知道“可跳过”，不作为硬门槛。</p>
+<p>交作业：<code>ch05</code> 放项目文件、<code>README.md</code>、<code>requirements.txt</code>、自测表结果；装了 Git 的再贴 <code>git log --oneline</code>。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>合上本章之前，试着回答：</p>
+<ol type="1">
+<li><code>with open</code>、<code>encoding="utf-8"</code>、<code>newline=""</code> 各解决什么问题？<code>"w"</code> 和 <code>"a"</code> 有什么区别？</li>
+<li><code>csv.DictReader</code> 和 <code>json.load</code> 各返回什么？坏行为什么在 <code>clean_rows</code> 里跳过，而配置文件坏了要停下？</li>
+<li><code>import</code> 会执行什么？<code>if __name__ == "__main__"</code> 解决了什么问题？</li>
+</ol>
+<p>如果三问答不上，回 §1–§3（文件/格式）和 §4–§5（异常/模块）看对应例子；不要只背代码。</p>
+<p>动手任务：把 <code>parse_price</code> 里的 <code>-?\d+\.?\d*</code> 改成 <code>\d+</code>，用 <code>300.5元</code> 和 <code>-300元</code> 各测一次；观察结果变化，再改回来，说明 <code>\.?</code>、<code>\d*</code> 和 <code>-?</code> 各起什么作用。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>本章建议用时约 8–10 小时：读 §1–§6 约 3–3.5 小时，动手写代码/跑 8 组自测约 3.5–4.5 小时，练习 1.5–2 小时。不要跳过动手；卡住先回 §1/§2/§4/§5。</p>
+<p>本章写作时的主流做法是 Python 3.12 + 标准库 <code>csv</code>/<code>json</code> + <code>pip</code>/<code>venv</code> + Git CLI；文件格式和异常处理相对稳定，工具/版本请查官方文档：<a href="https://docs.python.org/3/library/functions.html#open">open</a>、<a href="https://docs.python.org/3/library/csv.html">csv</a>、<a href="https://docs.python.org/3/library/json.html">json</a>、<a href="https://git-scm.com/book/en/v2">Git</a>。</p>
+<p>下一章：<strong>程序出错时，怎么快速定位、怎么证明改对了？</strong></p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- 全书通用脚本：不依赖章号或具体章节文件。 -->
+<script>
+/* 移动端表格横向滚动：只加滚动容器，不改表格内容。 */
+(() => {
+  const wrapTables = () => {
+    document.querySelectorAll("#quarto-document-content table.table").forEach((table) => {
+      if (table.parentElement && table.parentElement.classList.contains("table-scroll")) {
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  };
+
+  wrapTables();
+
+  /* 代码块语言标签：用 data-lang 交给 CSS，避免依赖 :has()。
+     同时标记带文件名的代码块，避免语言栏和文件名栏重复。 */
+  const decorateCodeBlocks = () => {
+    const labels = {
+      python: "Python",
+      bash: "Shell",
+      sh: "Shell",
+      powershell: "PowerShell",
+      text: "Text",
+      json: "JSON",
+      yaml: "YAML",
+      sql: "SQL",
+    };
+
+    document.querySelectorAll(".code-copy-outer-scaffold").forEach((wrap) => {
+      const pre = wrap.querySelector("pre.sourceCode");
+      if (!pre) return;
+
+      const lang = Array.from(pre.classList).find(
+        (cls) => !["sourceCode", "code-with-copy", "numberLines"].includes(cls)
+      );
+      wrap.dataset.lang = labels[lang] || (lang ? lang.toUpperCase() : "Code");
+
+      if (wrap.closest(".code-with-filename")) {
+        wrap.classList.add("has-code-filename");
+      }
+    });
+  };
+
+  decorateCodeBlocks();
+
+  /* 浏览器标签页标题也统一成“第 N 章 …”，与页面内章标题一致。 */
+  const syncDocumentTitle = () => {
+    const chapterNumber = document
+      .querySelector("#title-block-header h1.title .chapter-number")
+      ?.textContent.trim();
+
+    if (!chapterNumber || !/^\d+$/.test(chapterNumber)) return;
+    document.title = document.title.replace(/^\d+\s+/, `第 ${chapterNumber} 章 `);
+  };
+
+  syncDocumentTitle();
+})();
+</script>
+
+<script>
+/* 全书图片放大：悬停显示放大按钮；弹窗内可缩放、拖拽平移。 */
+(() => {
+  const MODAL_ID = "figure-zoom-modal";
+  if (document.getElementById(MODAL_ID)) return;
+
+  const modal = document.createElement("div");
+  modal.className = "figure-zoom-modal";
+  modal.id = MODAL_ID;
+  modal.hidden = true;
+  modal.innerHTML = `
+    <div class="figure-zoom-panel" role="dialog" aria-modal="true" aria-label="放大查看图片">
+      <div class="figure-zoom-toolbar" role="group" aria-label="缩放">
+        <button class="figure-zoom-out" type="button" aria-label="缩小">−</button>
+        <span class="figure-zoom-level">100%</span>
+        <button class="figure-zoom-in" type="button" aria-label="放大">+</button>
+        <button class="figure-zoom-reset" type="button" aria-label="适应窗口">适应</button>
+      </div>
+      <button class="figure-zoom-close" type="button" aria-label="关闭放大视图" title="关闭">×</button>
+      <div class="figure-zoom-body">
+        <div class="figure-zoom-viewport">
+          <div class="figure-zoom-stage"></div>
+        </div>
+        <p class="figure-zoom-caption"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const viewport = modal.querySelector(".figure-zoom-viewport");
+  const stage = modal.querySelector(".figure-zoom-stage");
+  const captionEl = modal.querySelector(".figure-zoom-caption");
+  const closeBtn = modal.querySelector(".figure-zoom-close");
+  const levelEl = modal.querySelector(".figure-zoom-level");
+  const zoomInBtn = modal.querySelector(".figure-zoom-in");
+  const zoomOutBtn = modal.querySelector(".figure-zoom-out");
+  const resetBtn = modal.querySelector(".figure-zoom-reset");
+
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 4;
+  const ZOOM_STEP = 0.25;
+
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+  let lastButton = null;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const maxPan = () => {
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    return {
+      x: Math.max(0, (w * zoom - w) / 2),
+      y: Math.max(0, (h * zoom - h) / 2),
+    };
+  };
+
+  const applyTransform = () => {
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    levelEl.textContent = `${Math.round(zoom * 100)}%`;
+    viewport.classList.toggle("can-pan", zoom > 1);
+  };
+
+  const clampPan = () => {
+    const max = maxPan();
+    panX = clamp(panX, -max.x, max.x);
+    panY = clamp(panY, -max.y, max.y);
+    if (zoom <= 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+  };
+
+  const setZoom = (next) => {
+    zoom = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    clampPan();
+  };
+
+  zoomInBtn.addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
+  zoomOutBtn.addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
+  resetBtn.addEventListener("click", () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  });
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (zoom <= 1) return;
+    event.preventDefault();
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragStartPanX = panX;
+    dragStartPanY = panY;
+    if (viewport.setPointerCapture) {
+      viewport.setPointerCapture(event.pointerId);
+    }
+    viewport.classList.add("dragging");
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const max = maxPan();
+    panX = clamp(dragStartPanX + (event.clientX - dragStartX), -max.x, max.x);
+    panY = clamp(dragStartPanY + (event.clientY - dragStartY), -max.y, max.y);
+    applyTransform();
+  });
+
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("dragging");
+    if (
+      viewport.hasPointerCapture &&
+      viewport.hasPointerCapture(event.pointerId) &&
+      viewport.releasePointerCapture
+    ) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (!modal.hidden) clampPan();
+    });
+    resizeObserver.observe(viewport);
+  }
+
+  const findMedia = (fig) =>
+    Array.from(fig.querySelectorAll("svg, img")).find(
+      (el) => !el.closest(".figure-zoom-btn")
+    );
+
+  const open = (fig, button) => {
+    const media = findMedia(fig);
+    if (!media) return;
+
+    stage.innerHTML = "";
+    const clone = media.cloneNode(true);
+    clone.removeAttribute("style");
+    if (clone.tagName.toLowerCase() === "svg") {
+      // 保留 SVG 的 id：Mermaid 的内部 <style> 以 id 为作用域。
+      clone.setAttribute("width", "100%");
+      clone.setAttribute("height", "100%");
+    } else {
+      clone.setAttribute("draggable", "false");
+    }
+    stage.appendChild(clone);
+
+    const caption =
+      fig.querySelector("figcaption") ||
+      fig.closest(".tippy-content, .quarto-xref-preview")?.querySelector("figcaption");
+    captionEl.textContent = caption ? caption.textContent.trim() : "";
+
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    lastButton = button;
+    modal.hidden = false;
+    document.body.classList.add("figure-zoom-open");
+    applyTransform();
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    stage.innerHTML = "";
+    document.body.classList.remove("figure-zoom-open");
+    if (lastButton) lastButton.focus();
+  };
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) close();
+  });
+
+  // 事件委托：正文图和交叉引用预览里的克隆按钮都能触发。
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".figure-zoom-btn");
+    if (!btn) return;
+    const fig = btn.closest(".quarto-figure, figure.figure");
+    if (!fig) return;
+    event.preventDefault();
+    open(fig, btn);
+  }, true);
+
+  const icon = `
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+      <path d="M11 8v6"></path>
+      <path d="M8 11h6"></path>
+    </svg>
+  `;
+
+  const addButtons = () => {
+    const containers = new Set();
+    document.querySelectorAll(".quarto-figure").forEach((el) => containers.add(el));
+    document.querySelectorAll("figure.figure").forEach((el) => {
+      if (!el.closest(".quarto-figure")) containers.add(el);
+    });
+
+    containers.forEach((fig) => {
+      const existing = Array.from(fig.querySelectorAll(".figure-zoom-btn"));
+
+      if (existing.length > 1) {
+        // 悬浮预览/旧构建可能克隆出多个按钮，只保留一个。
+        existing.slice(1).forEach((btn) => btn.remove());
+      }
+
+      if (existing.length === 0) {
+        if (!findMedia(fig)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "figure-zoom-btn";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "放大查看图片");
+        btn.title = "放大查看";
+        btn.innerHTML = icon;
+        fig.appendChild(btn);
+      }
+
+      fig.classList.add("has-figure-zoom");
+    });
+
+    // 预览容器内再兜底一次：不管按钮在哪个子容器，只留一个。
+    document
+      .querySelectorAll(".tippy-box, .tippy-content, [role='tooltip'], .quarto-xref-preview")
+      .forEach((preview) => {
+        preview.classList.add("figure-zoom-preview");
+        const content = preview.classList.contains("tippy-content")
+          ? preview
+          : preview.querySelector(".tippy-content");
+        if (content) content.classList.add("figure-zoom-preview-content");
+
+        const buttons = Array.from(preview.querySelectorAll(".figure-zoom-btn"));
+        buttons.slice(1).forEach((btn) => btn.remove());
+      });
+  };
+
+  addButtons();
+
+  if (window.MutationObserver) {
+    let addButtonsTimer = null;
+
+    const scheduleAddButtons = () => {
+      if (addButtonsTimer) return;
+      addButtonsTimer = window.setTimeout(() => {
+        addButtonsTimer = null;
+        addButtons();
+      }, 50);
+    };
+
+    const observer = new MutationObserver(scheduleAddButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/shizimiao\.github\.io\/ai-engineering-path-site\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundation-upper/04-data-structures-and-strings.html" class="pagination-link" aria-label="数据结构与字符串">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../foundation-upper/06-debugging.html" class="pagination-link" aria-label="Python 调试（含 assert/pytest 入门）">
+        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

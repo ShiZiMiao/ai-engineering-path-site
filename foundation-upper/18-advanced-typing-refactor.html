@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>18&nbsp; 类型系统进阶与重构 – AI 工程之路</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../foundation-upper/19-numpy.html" rel="next">
+<link href="../foundation-upper/17-concurrency-async.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d193556ccd3e51dbd72d5e27f80cb02a.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-37c5315e57f2f9babaf335172e191012.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundation-upper/18-advanced-typing-refactor.html"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI 工程之路</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI 工程之路：从零到上岗</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/01-welcome.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">欢迎来到 AI 工程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/02-command-line.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">命令行与文件（Windows 优先）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/03-python-syntax.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Python 语法核心</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/04-data-structures-and-strings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/05-files-exceptions-modules.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/06-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/07-classes-and-objects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">类与对象（核心）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/08-algorithms-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">算法基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/09-advanced-data-structures.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据结构进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/10-git.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Git 与版本控制</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/11-linux-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Linux 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/12-linux-advanced-remote.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linux 进阶与远程开发</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/13-engineering-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">企业级工程规范</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/14-ai-pair-programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">用 AI 结对编程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/15-reviewing-ai-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/16-generators-decorators.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/17-concurrency-async.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/18-advanced-typing-refactor.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/19-numpy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/20-pandas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/21-sql-and-databases.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/22-visualization-eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/23-linear-algebra-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">线性代数直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/24-probability-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">概率统计直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/25-statistical-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">统计推断与实验基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/26-derivatives-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">导数与梯度下降</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/27-what-is-machine-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">机器学习是什么</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/28-feature-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">特征工程与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/29-model-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">模型评估</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/30-linear-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">线性回归与逻辑回归</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/31-tree-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">树模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/32-unsupervised-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">无监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/33-ai-ethics-privacy-security.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">AI 伦理、隐私与安全基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/34-p1-charter-pricing-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">P1 立项：定价与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/35-p1-implementation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">P1 实现：特征、模型与实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/36-p1-delivery-retrospective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">P1 交付与复盘</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/employment-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录：就业竞争力地图</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#传错了为什么运行时才发现" id="toc-传错了为什么运行时才发现" class="nav-link active" data-scroll-target="#传错了为什么运行时才发现"><span class="header-section-number">18.1</span> 传错了为什么运行时才发现</a></li>
+  <li><a href="#把检查调严mypy-strict-与类型收窄" id="toc-把检查调严mypy-strict-与类型收窄" class="nav-link" data-scroll-target="#把检查调严mypy-strict-与类型收窄"><span class="header-section-number">18.2</span> 把检查调严：mypy strict 与类型收窄</a></li>
+  <li><a href="#protocol不继承也能对上接口" id="toc-protocol不继承也能对上接口" class="nav-link" data-scroll-target="#protocol不继承也能对上接口"><span class="header-section-number">18.3</span> Protocol：不继承也能对上接口</a></li>
+  <li><a href="#typeddict-与泛型把数据的形状写进类型" id="toc-typeddict-与泛型把数据的形状写进类型" class="nav-link" data-scroll-target="#typeddict-与泛型把数据的形状写进类型"><span class="header-section-number">18.4</span> TypedDict 与泛型：把数据的形状写进类型</a></li>
+  <li><a href="#overload一个函数多种签名" id="toc-overload一个函数多种签名" class="nav-link" data-scroll-target="#overload一个函数多种签名"><span class="header-section-number">18.5</span> overload：一个函数，多种签名</a></li>
+  <li><a href="#坏味道先看见再排优先级" id="toc-坏味道先看见再排优先级" class="nav-link" data-scroll-target="#坏味道先看见再排优先级"><span class="header-section-number">18.6</span> 坏味道：先看见，再排优先级</a></li>
+  <li><a href="#重构行为不变地改结构" id="toc-重构行为不变地改结构" class="nav-link" data-scroll-target="#重构行为不变地改结构"><span class="header-section-number">18.7</span> 重构：行为不变地改结构</a></li>
+  <li><a href="#交付ch18-的文件与验证" id="toc-交付ch18-的文件与验证" class="nav-link" data-scroll-target="#交付ch18-的文件与验证"><span class="header-section-number">18.8</span> 交付：ch18 的文件与验证</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#练习起点l2-必做-35" id="toc-练习起点l2-必做-35" class="nav-link" data-scroll-target="#练习起点l2-必做-35">练习起点（L2 必做 3–5）</a></li>
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：第 1 章（Python 3.12、VS Code）、第 2 章（终端、路径、venv、pip）、第 3 章（函数、返回值）、第 4 章（dict、CSV）、第 5 章（模块、异常）、第 6 章（pytest、traceback）、第 7 章（dataclass、重构）、第 13 章（类型注解、ruff/format、Pydantic、README、CI）、第 15 章（review record）。第 10 章只用于 <code>git diff</code>，不是硬前置；第 16/17 章选读，不读也能学本章；第 8、9、11、12、14 章不要求。<br>
+<strong>设备</strong>：普通 CPU 笔记本，Windows 优先；无 GPU、无 API key；运行时不联网。装 mypy 需要联网一次；4 GB 内存可跑。<br>
+<strong>读法</strong>：🟡 选读章；L1 = §1、§2 的“读懂”、§3–§4 的“读懂”、§8；L2 = §2 的“自己改”、§3–§4 的“自己写”、§6–§7；L3 标 🔴，可跳过，不影响第二部。本章是选读附加验收，不进上册统一毕业验收。<br>
+<strong>本章目标</strong>：能说清注解、静态检查、测试、运行时校验的分工；能写 TypedDict/Protocol/泛型；能识别坏味道并小步重构；能说清 mypy strict 的边界。<br>
+<strong>产出物</strong>：<code>code/shiguang/ch18/</code> 的参考实现；legacy/typed 输出一致；mypy/pytest/ruff 结果（以本机为准）；一份重构 diff 与 review record。<br>
+<strong>本章问题</strong>：并发把“等”重叠了，但函数参数、返回值、数据结构越来越多，类型靠注释和记忆；能不能让工具在运行前发现“传错了”？<br>
+<strong>下一章问题</strong>：类型把 8 行数据的字段说清了，但 100 万行数据还是一个一个循环；第 19 章 NumPy 把一批数当成一个整体来算。动手前先做阶段项目 0：把前 17 章的 CLI、测试和 review record 收成一个能展示的工具；它不要求 mypy strict。</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：类型系统、结构化子类型、重构是原理层（5–10 年稳定）；mypy 和 typing 的具体 API 是工具层（2–3 年一变），对应处给官方链接。</li>
+<li><strong>分册</strong>：本章是《基础·上》第一部第 18 章，🟡 选读；第 13 章讲类型注解基础，第 7 章讲 dataclass 与重构，第 17 章留下“能不能让工具在运行前发现传错了”的问题。方向 A 建议补读第 16/18 章；本章不替方向 A 讲 FastAPI/Pydantic 或 TypeScript。</li>
+<li><strong>概念预算</strong>：核心概念簇 3 个——C18-1 类型契约与静态检查（§1–§2）、C18-2 结构化形状（§3–§4）、C18-3 坏味道与重构（§6–§7）；术语首次给定义，不单独验收；overload 只在 §5（L3）。</li>
+<li><strong>层级</strong>：L1 = §1、§2 读懂、§3–§4 读懂、§8；L2 = §2 自己改、§3–§4 自己写、§6–§7；L3 = §5 + 挑战，标 🔴 可跳过。</li>
+<li><strong>写法</strong>：默认 Windows + PowerShell，Linux/macOS 命令标 <code>bash</code>；数据沿用第 4 章以来的 8 行商品表；<code>legacy_report.py</code> 是构造的坏味道样例；运行结果以本机为准。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="传错了为什么运行时才发现" class="level2" data-number="18.1">
+<h2 data-number="18.1" class="anchored" data-anchor-id="传错了为什么运行时才发现"><span class="header-section-number">18.1</span> 传错了为什么运行时才发现</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：读完能说清注解为什么不改变运行时、mypy 在什么时候报错；能跑出 legacy 基线；能读懂 <code>RawRow</code> 和 <code>raw["prices"]</code> 的报错。</p>
+</blockquote>
+<p>晚上九点，运营要把 8 件商品的核对结果汇总成日报。第 17 章的查询函数返回 <code>dict[str, str]</code>；当时只有 <code>item_id</code> 和 <code>status</code> 两个键。一个月后，查询加了价格文本，汇总代码还在读旧键名；测试只覆盖“全部成功”的路径，上线后第一行就抛 <code>KeyError</code>。代码里写着注释“<code>price</code> 是价格文本”，但注释不会在运行前检查任何东西。</p>
+<p>先看本章的坏味道基线：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/legacy_report.py（片段）</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_report(path<span class="op">=</span>DATA_PATH, verbose<span class="op">=</span><span class="va">False</span>, rows<span class="op">=</span>[]):</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> <span class="bu">open</span>(path, encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">""</span>) <span class="im">as</span> handle:</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        reader <span class="op">=</span> csv.DictReader(handle)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> row <span class="kw">in</span> reader:</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>            rows.append(row)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    count <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> row <span class="kw">in</span> rows:</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        text <span class="op">=</span> row[<span class="st">"price"</span>].replace(<span class="st">","</span>, <span class="st">""</span>).replace(<span class="st">"元"</span>, <span class="st">""</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        ...</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>这段代码能跑，8 行表也能算出 7 件、总价 1219 元。但它把三件事混在一起：读文件、解析价格、汇总；参数 <code>rows=[]</code> 还是可变默认值；<code>row</code> 是一个普通 dict，键名写错只能在运行时暴露。把 CSV 表头改成 <code>prices</code>，<code>row["price"]</code> 就会抛 <code>KeyError</code>；mypy 不会替你看，因为这里根本没有类型注解。</p>
+<p>这类错误不是“不小心”，而是形状没有被写进类型。<code>build_report</code> 的参数是普通 dict，键名只存在于字符串里；工具看不到 <code>price</code> 和 <code>prices</code> 的区别。更隐蔽的是，两个都是 <code>str</code> 的参数传反了，mypy 也不会报：<code>make_row(item_id, title, price, condition, category)</code> 里把 <code>price</code> 和 <code>condition</code> 对调，类型完全匹配，运行时也不报，直到下游把“九成新”当价格解析。类型系统能查形状，不能查语义；这一点在 §4 和 §7 还会回来。</p>
+<p>第 17 章的 <code>dict[str, str]</code> 只说明“键和值都是字符串”，没说明有哪些键；它适合当“任意字典”，不适合当“一行商品”。<code>RawRow</code> 把键固定下来，<code>Product</code> 再把“解析后的价格”固定下来；每往内一层，形状更具体，能表达的错误更少。</p>
+<p>类型注解是给工具检查的契约。第 13 章已经给函数加过 <code>str | None</code> 这类注解；本章把它推到能描述数据形状的程度。先看一个最小形状：<code>RawRow</code> 用 <code>TypedDict</code> 声明 CSV 一行应该有哪 5 个键。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/models.py（片段）</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RawRow(TypedDict):</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    item_id: <span class="bu">str</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    title: <span class="bu">str</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    price: <span class="bu">str</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    condition: <span class="bu">str</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    category: <span class="bu">str</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>RawRow</code> 不是运行时类；它描述“这个 dict 应该有这些键、值都是 str”。把 <code>row</code> 标注成 <code>RawRow</code> 后，写 <code>row["prices"]</code>，mypy 会在运行前报未知键；运行时仍是 dict，<code>row["prices"]</code> 不会在定义或注解时被拦，访问时才抛 <code>KeyError</code>。mypy 只改变运行前能看到的错误，不改变运行时行为。</p>
+<p><code>python main.py demo</code> 把这一层说透：<code>demo</code> 里用 <code>cast(RawRow, {...})</code> 把带 <code>price: 300</code> 的 dict 断言成 <code>RawRow</code>；如果把同一份 dict 写成 <code>raw: RawRow = {...}</code>，mypy 会报“<code>price</code> 不是 <code>str</code>”，而 <code>cast</code> 让检查器接受，运行时照样打印 <code>300</code>。<code>cast</code> 不是“让代码变对”，是“让检查器闭嘴”；真正的校验要在边界做。</p>
+<p>装 mypy 并跑一次：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pip install mypy</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m mypy <span class="op">--</span>strict legacy_report<span class="op">.</span><span class="fu">py</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>默认 mypy 不检查没注解的函数；<code>--strict</code> 会把缺注解、<code>Any</code>、返回值不明确等检查打开，所以反例文件会报错。具体条数与类别以本机 mypy 输出为准，不要照背；<code>legacy_report.py</code> 没有 TypedDict，不会报“未知键”，这一类要在 §4 的 <code>RawRow</code> 例子里看。表 18.1 会在下一节展开。</p>
+<p>本章的 <code>requirements.txt</code> 把 mypy 和 pytest、ruff 放在一起；它们是开发依赖，不是运行时依赖。装好后先跑一次 <code>python -m mypy</code>（不带路径），它会读 <code>pyproject.toml</code> 的 <code>files</code>，只查 5 个生产模块；再跑 <code>python -m mypy --strict legacy_report.py</code>，显式检查反例。两个命令的差距，就是“检查范围”的差距，不是“严格程度”的差距。</p>
+<p>图 18.1 把三道护栏放在一条线上：写代码时的注解与编辑器、提交前的 mypy/ruff、测试里的行为断言、运行时的边界校验。每一层抓的东西不同。</p>
+<div id="fig-ch18-guards" class="quarto-float quarto-figure quarto-figure-center anchored" alt="横向流程图：写代码（注解与编辑器）→ 提交前（mypy strict 与 ruff）→ 测试（pytest 行为断言）→ 运行时（边界校验或 Pydantic）。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch18-guards-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A["写代码&lt;br/&gt;注解 + 编辑器"] --&gt; B["提交前&lt;br/&gt;mypy strict + ruff"]
+    B --&gt; C["测试&lt;br/&gt;pytest 行为断言"]
+    C --&gt; D["运行时&lt;br/&gt;边界校验/Pydantic"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch18-guards-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;18.1: 三道护栏：注解与编辑器、mypy/ruff、pytest、运行时校验各抓一层，谁也替代不了谁。
+</figcaption>
+</figure>
+</div>
+<div class="callout callout-style-default callout-concept callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Concept</span>核心概念 C18-1：类型契约与静态检查
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>静态类型检查（static type checking）</strong> 是在程序运行前、按注解检查形状是否匹配；<strong>类型注解（type annotation）</strong> 是写给工具和读代码的人看的契约，不改变运行时。类比：快递面单写清物品，安检机只查形状，不拆箱验货。<code>Any</code> 是放弃检查的洞；<code>cast</code> 是人工断言；未注解的函数默认不在检查范围。</p>
+</div>
+</div>
+<p>岗位镜头一句：应用开发读框架源码、写依赖注入/测试替身时会反复遇到 Protocol；算法工程写数据管道时会用 TypedDict 描述记录形状；大模型岗读库源码时会遇到泛型。本章只讲机制，框架用法在方向册。</p>
+<p><code>mypy</code> 不是“更严格的 Python”，它只检查它看得懂的部分。<code>Any</code> 是洞，<code>cast</code> 是人工断言，未注解的函数默认不查。下一节把 strict 的报错拆开，并讲怎么用类型收窄把 <code>str | None</code> 变成 <code>str</code>。</p>
+</section>
+<section id="把检查调严mypy-strict-与类型收窄" class="level2" data-number="18.2">
+<h2 data-number="18.2" class="anchored" data-anchor-id="把检查调严mypy-strict-与类型收窄"><span class="header-section-number">18.2</span> 把检查调严：mypy strict 与类型收窄</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能读懂 5 类常见 strict 报错；能写 <code>str | None</code> 的收窄；能用 <code>Literal</code> 和 <code>cast</code>，并说清它们的边界。</p>
+</blockquote>
+<p><code>--strict</code> 不是单个开关，是一组检查的集合：未注解函数、缺返回值、<code>Any</code> 泛型、隐式 Optional、未使用 ignore 等。不同 mypy 版本的具体清单可能变；本章只讲最常遇到的 5 类，写作时以官方文档为准。表 18.1 是报错地图。</p>
+<p><strong>表 18.1 mypy strict 的 5 类常见报错</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>报错类别</th>
+<th>典型原因</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>缺注解</td>
+<td>参数或返回值没写类型</td>
+<td>补 <code>str</code>/<code>int</code>/<code>float</code> 或 <code>None</code></td>
+</tr>
+<tr class="even">
+<td>未注解函数</td>
+<td>函数完全没有注解，strict 不检查函数体或直接报</td>
+<td>至少给参数和返回值加注解</td>
+</tr>
+<tr class="odd">
+<td><code>Any</code>/宽泛类型</td>
+<td><code>dict[str, object]</code> 到处传，或从 <code>Any</code> 取值</td>
+<td>换成 <code>TypedDict</code>/dataclass/泛型</td>
+</tr>
+<tr class="even">
+<td>参数类型不匹配</td>
+<td>把 <code>str</code> 传给 <code>int</code>，或 <code>str</code> 或 <code>None</code> 没先收窄</td>
+<td>先 <code>is None</code>/<code>isinstance</code>，再调用</td>
+</tr>
+<tr class="odd">
+<td>TypedDict 未知键</td>
+<td><code>raw["prices"]</code> 拼错或字段改名</td>
+<td>改成 <code>RawRow</code> 里存在的键</td>
+</tr>
+</tbody>
+</table>
+<p>前 4 类要结合具体代码看。表 18.1 是五类地图，不代表 <code>legacy_report.py</code> 一定报满；它只有两个未注解函数，常见的是缺注解/未注解函数。第 5 类要在 <code>RawRow</code> 例子里看，其余类别以本机实际输出为准。</p>
+<p>strict 的报错不是“语法错误”，而是“契约不完整”。比如 <code>def summarize(rows):</code> 没有注解，strict 不会猜 <code>rows</code> 是什么；它要么报未注解函数，要么跳过函数体。你补上 <code>rows: Iterable[Product]</code>，它才开始检查里面的 <code>product.price</code>。所以第一步不是改报错，是把形状写出来。</p>
+<p>先看 <code>parse_price</code>。它接受 <code>str | None</code>，返回 <code>float | None</code>；“面议”、空串、负数和非法文本都返回 <code>None</code>。函数体里先用 <code>if not text or text == FACE_TO_FACE</code> 收窄，再 <code>float</code>。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/models.py（片段）</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> parse_price(text: <span class="bu">str</span> <span class="op">|</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">float</span> <span class="op">|</span> <span class="va">None</span>:</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> text <span class="kw">is</span> <span class="va">None</span> <span class="kw">or</span> <span class="kw">not</span> text <span class="kw">or</span> text <span class="op">==</span> FACE_TO_FACE:</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    cleaned <span class="op">=</span> text.replace(<span class="st">","</span>, <span class="st">""</span>).replace(<span class="st">"元"</span>, <span class="st">""</span>).strip()</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> <span class="bu">float</span>(cleaned)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> value <span class="cf">if</span> value <span class="op">&gt;=</span> <span class="dv">0</span> <span class="cf">else</span> <span class="va">None</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>str | None</code> 是联合类型；在 <code>if text is None</code> 或 <code>if not text</code> 之后，mypy 知道剩下的分支里 <code>text</code> 是 <code>str</code>，这叫<strong>类型收窄（narrowing）</strong>。<code>isinstance(value, str)</code> 也能收窄。收窄不是运行时转换，它只是让工具在分支里知道更多信息。</p>
+<p><code>Any</code> 和 <code>object</code> 要分清：<code>Any</code> 让检查器放弃；<code>object</code> 是最宽的有类型，能接收任何值，但用之前必须收窄。函数参数写成 <code>dict[str, object]</code> 时，每个值都要 <code>isinstance</code> 才能用；写成 <code>Any</code> 时工具不报，但错误会留到运行时。</p>
+<p>一个常见误区是“把所有东西标成 <code>Any</code> 就不报错了”。这确实能让 mypy 安静，但等于把检查关掉；<code>Any</code> 会沿着调用链传染，最后 <code>reveal_type</code> 看到的还是 <code>Any</code>。另一个误区是把 <code>object</code> 当 <code>Any</code> 用：<code>object</code> 不让你直接调用方法，必须先 <code>isinstance</code> 收窄；这多一步，但换来的是“用错会报”。</p>
+<p><code>Literal</code> 适合固定取值。商品成色只有“全新/九成新/八成新”，可以写成 <code>Literal["全新", "九成新", "八成新"]</code>；把 <code>"九成"</code> 传进去，mypy 会报。<code>Literal</code> 不校验运行时输入，CSV 里仍可能出现别的值；边界上要自己校验。</p>
+<p><code>cast</code> 是“我保证这是某个类型”，检查器不再追问；它不改变运行时。只在已经校验过的边界用，比如 <code>to_raw_row</code> 确认 5 个键都是非空字符串后，把 <code>dict[str, str]</code> 断言成 <code>RawRow</code>。<code># type: ignore[code]</code> 是关闭某条检查；用之前先问“能不能修类型”，不要把它当常规修法；<code>warn_unused_ignores</code> 会抓多余的 ignore。</p>
+<p>审计 <code>cast</code> 只问一句：这里有没有运行时校验？没有就不要 <code>cast</code>，先补 <code>to_raw_row</code> 或 <code>isinstance</code>。<code># type: ignore[code]</code> 同理：写清楚错误码，下一次 mypy 升级时 <code>warn_unused_ignores</code> 会提醒你删掉过期的 ignore。</p>
+<p>strict 的作用域是“被检查的文件”。<code>--strict</code> 是检查模式，不是范围；检查范围由传给 mypy 的文件决定。本章的 <code>[tool.mypy] files</code> 只列 5 个生产模块；legacy 是反例，tests 有 pytest 的类型噪声，practice 是练习。这个取舍要写进 README，不能让读者以为 <code>mypy</code> 检查了整个仓库。</p>
+<p><code>reveal_type</code> 是排查推断的常用工具：在表达式前写 <code>reveal_type(expr)</code>，mypy 会输出它推断出的类型；运行时它会报 <code>NameError</code>，所以只在检查时用，不要在交付代码里留。另一个工具是 <code>--show-error-codes</code>，报错带 <code>[arg-type]</code>/<code>[typeddict-item]</code> 这类码，方便查文档和写精确的 ignore。</p>
+<p>L2 的动手项：给 <code>report.py</code> 的核心函数补注解，跑 <code>python -m mypy</code>；再故意传一个 <code>int</code> 给 <code>parse_price</code>，看报错。下一节换一个更结构化的工具：Protocol。</p>
+</section>
+<section id="protocol不继承也能对上接口" class="level2" data-number="18.3">
+<h2 data-number="18.3" class="anchored" data-anchor-id="protocol不继承也能对上接口"><span class="header-section-number">18.3</span> Protocol：不继承也能对上接口</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能说清 Protocol 与继承的差别；能读懂 <code>RowSource</code>；能自己写一个不继承的 <code>FakeSource</code>。</p>
+</blockquote>
+<div class="callout callout-style-default callout-concept callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Concept</span>核心概念 C18-2：结构化形状
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>Protocol</strong> 按“能做什么”描述接口；<strong>TypedDict</strong> 按“有哪些字段”描述 dict；<strong>泛型（generics）</strong> 让容器函数保留元素类型。类比：插座、表单、模具。三者共享一个直觉：用类型描述“形状”，让不匹配在运行前暴露；它们不改变运行时，只改变检查器能看到什么。</p>
+</div>
+</div>
+<p>如果 <code>CsvSource</code> 继承 <code>RowSource</code>，会怎样？第一，两个类绑在一起；<code>RowSource</code> 一旦加方法，所有子类都要改。第二，测试里的假数据源也必须继承，否则传不进去。第三，你想用一个第三方类，它没有继承你的基类，就得写适配器。Protocol 把“继承”换成“结构匹配”：只要一个类有 <code>rows()</code> 方法，返回 <code>Iterable[RawRow]</code>，它就满足 <code>RowSource</code>。</p>
+<p>继承不是错，它在“确实有共同实现”时很好用；Protocol 适合“只共享行为、不共享实现”的场景。<code>RowSource</code> 没有默认实现，也没有状态，它只是一张“能提供行”的契约；用 Protocol 比造一个抽象基类轻。代价是：Protocol 的方法签名改了，所有实现都要跟着改，但编译器会告诉你哪里不匹配。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/sources.py（片段）</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RowSource(Protocol):</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> rows(<span class="va">self</span>) <span class="op">-&gt;</span> Iterable[RawRow]: ...</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>Protocol</code> 是<strong>结构化子类型（structural subtyping）</strong>：不看“你是谁的儿子”，看“你能做什么”。<code>CsvSource</code>/<code>ListSource</code> 都没有写 <code>(RowSource)</code>，但它们的 <code>rows()</code> 签名匹配，所以能传给 <code>load_products(source: RowSource)</code>。测试里的 <code>FakeSource</code> 也一样，不需要为了测试去继承生产类。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/sources.py（片段）</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ListSource:</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, rows: <span class="bu">list</span>[RawRow]) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._rows <span class="op">=</span> rows</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> rows(<span class="va">self</span>) <span class="op">-&gt;</span> Iterator[RawRow]:</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> <span class="cf">from</span> <span class="va">self</span>._rows</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>CsvSource.rows()</code> 是生成器：打开文件、逐行读、<code>yield</code> 一条 <code>RawRow</code>；调用方 <code>for raw in source.rows()</code> 就能消费。<code>ListSource</code> 只是把内存列表 <code>yield from</code> 出去。两个类的实现完全不同，但对 <code>load_products</code> 来说，它们都只是“能给出 <code>RawRow</code> 的东西”。</p>
+<p>这是静态检查，不是运行时接口。<code>isinstance(x, RowSource)</code> 默认会抛 <code>TypeError</code>；要运行时检查，得加 <code>@runtime_checkable</code>，而且它只查方法名在不在，不查参数和返回值。不要把 Protocol 当成运行时校验；它管的是“类型检查器能不能接受”。</p>
+<p><code>@runtime_checkable</code> 的例子可以这样看：<code>isinstance(source, RowSource)</code> 在加了装饰器后返回 <code>True</code>，但它只确认 <code>rows</code> 这个属性存在；<code>rows</code> 是方法还是整数、参数对不对，它都不管。所以运行时校验仍要靠 <code>hasattr</code>/调用/异常处理，Protocol 只负责静态这一层。</p>
+<p><strong>表 18.2 继承与 Protocol 的分工</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>维度</th>
+<th>继承</th>
+<th>Protocol</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>耦合</td>
+<td>子类依赖基类</td>
+<td>只依赖方法形状</td>
+</tr>
+<tr class="even">
+<td>第三方类</td>
+<td>要适配器或改源码</td>
+<td>方法匹配就能传</td>
+</tr>
+<tr class="odd">
+<td>测试替身</td>
+<td>必须继承</td>
+<td>写个同名方法即可</td>
+</tr>
+<tr class="even">
+<td>运行时检查</td>
+<td><code>isinstance</code> 可用</td>
+<td>默认不可；<code>runtime_checkable</code> 只查方法存在</td>
+</tr>
+</tbody>
+</table>
+<p>依赖注入的雏形：<code>load_products</code> 只依赖 <code>RowSource</code>，不依赖 CSV；测试传 <code>FakeSource</code>，生产传 <code>CsvSource</code>。这就是“面向接口编程”的最小版本；不需要框架，也不需要 ABC。</p>
+<p>Protocol 只看静态签名，运行时不会阻止传错对象；入口/测试仍要覆盖：<code>CsvSource</code> 验真实文件，<code>FakeSource</code> 验结构匹配。</p>
+<p>Protocol 描述“能做什么”，TypedDict 描述“数据长什么样”。下一节把两者合起来：CSV 行用 TypedDict，数据源用 Protocol，容器函数用泛型。</p>
+</section>
+<section id="typeddict-与泛型把数据的形状写进类型" class="level2" data-number="18.4">
+<h2 data-number="18.4" class="anchored" data-anchor-id="typeddict-与泛型把数据的形状写进类型"><span class="header-section-number">18.4</span> TypedDict 与泛型：把数据的形状写进类型</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：读完能给 CSV 行写 <code>TypedDict</code>；能在边界校验后用 <code>cast</code>；能写一个保留元素类型的泛型函数。</p>
+</blockquote>
+<p>CSV 行有 5 个固定字段。<code>RawRow</code> 把这个形状写进类型；<code>SummaryDict</code> 描述输出 JSON 的形状；<code>Product</code> 是清洗后的 dataclass；<code>Summary</code> 是汇总结果。表 18.3 是四者的分工。</p>
+<p><strong>表 18.3 本章的四种数据形状</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>用途</th>
+<th>字段/方法</th>
+<th>运行时</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>RawRow</code></td>
+<td>CSV 一行</td>
+<td>5 个 str 字段</td>
+<td>就是 dict</td>
+</tr>
+<tr class="even">
+<td><code>SummaryDict</code></td>
+<td>JSON 输出</td>
+<td>count/total/average/max_price</td>
+<td>就是 dict</td>
+</tr>
+<tr class="odd">
+<td><code>Product</code></td>
+<td>清洗后的商品</td>
+<td>5 个字段 + <code>price_value()</code></td>
+<td>dataclass 实例</td>
+</tr>
+<tr class="even">
+<td><code>Summary</code></td>
+<td>汇总结果</td>
+<td>4 个字段 + <code>to_dict()</code></td>
+<td>dataclass 实例</td>
+</tr>
+</tbody>
+</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/models.py（片段）</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SummaryDict(TypedDict):</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    count: <span class="bu">int</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    total: <span class="bu">float</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    average: <span class="bu">float</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    max_price: <span class="bu">float</span> <span class="op">|</span> <span class="va">None</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>TypedDict</code> 在运行时仍然是 dict。<code>RawRow(**values)</code> 或 <code>cast(RawRow, values)</code> 都不会校验值；它只让 mypy 知道键和值的类型。<code>to_raw_row</code> 在边界做真正的校验：5 个键必须存在、值必须是非空字符串；缺一个就抛 <code>ValueError</code>。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/sources.py（片段）</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> to_raw_row(row: Mapping[<span class="bu">str</span>, <span class="bu">str</span> <span class="op">|</span> <span class="va">None</span>]) <span class="op">-&gt;</span> RawRow:</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    values: <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span>] <span class="op">=</span> {}</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> key <span class="kw">in</span> REQUIRED_FIELDS:</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> row.get(key)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> value <span class="kw">is</span> <span class="va">None</span> <span class="kw">or</span> value <span class="op">==</span> <span class="st">""</span>:</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>            <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="ss">f"缺少字段或值为空：</span><span class="sc">{</span>key<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        values[key] <span class="op">=</span> value</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> cast(RawRow, values)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>csv.DictReader</code> 的静态类型比实际 CSV 宽，可能含 <code>None</code>；<code>to_raw_row</code> 先把键归一化成 <code>str</code>，再逐个检查。这不是类型系统的功劳，是边界校验的功劳；类型只是把“校验后的形状”记录下来。</p>
+<p><code>RawRow</code> 在运行时仍是 dict，<code>isinstance(raw, RawRow)</code> 会报 <code>TypeError</code>；类型检查只在静态阶段工作，CSV 是运行时输入，所以 <code>to_raw_row</code> 必须自己校验。</p>
+<p>缺列时 <code>to_raw_row</code> 抛 <code>ValueError</code>，而不是让 <code>KeyError</code> 在汇总深处爆炸；这是“边界校验”的价值：错误在离输入最近的地方出现，带字段名，能直接定位。多一列不会被拒绝，因为 <code>to_raw_row</code> 只取 5 个必需字段；如果业务要求“列必须完全一致”，要在边界再加一条检查。</p>
+<p><code>Product</code> 沿用第 7 章的思路：5 个字段 + <code>price_value()</code>；<code>frozen=True</code> 让字段不可改。<code>Summary</code> 把 count/total/average/max_price 收在一起，<code>to_dict()</code> 返回 <code>SummaryDict</code>。这样 <code>json.dumps</code> 的输入形状也有类型。</p>
+<p><code>Summary.to_dict()</code> 返回 <code>SummaryDict</code>，<code>summary_to_json</code> 只接收 <code>Summary</code>，不接收任意 dict；这样“输出形状”也有类型。<code>Product</code> 是 frozen dataclass，字段不可改，<code>price_value()</code> 每次按原始文本重算；它不缓存，也不写回 CSV。</p>
+<p>泛型解决“容器函数怎么保留元素类型”。<code>index_by</code> 接受 <code>Iterable[T]</code> 和 <code>Callable[[T], str]</code>，返回 <code>dict[str, T]</code>；传 <code>list[Product]</code> 就得到 <code>dict[str, Product]</code>，不会退化成 <code>dict[str, Any]</code>。<code>T</code> 是<strong>类型变量（TypeVar）</strong>，它在调用时被具体类型替换。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/iterutils.py（片段）</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>T <span class="op">=</span> TypeVar(<span class="st">"T"</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> index_by(items: Iterable[T], key: Callable[[T], <span class="bu">str</span>]) <span class="op">-&gt;</span> <span class="bu">dict</span>[<span class="bu">str</span>, T]:</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    result: <span class="bu">dict</span>[<span class="bu">str</span>, T] <span class="op">=</span> {}</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> item <span class="kw">in</span> items:</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>        result[key(item)] <span class="op">=</span> item</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>用 <code>reveal_type(index_by(products, key=...))</code> 可以看到 mypy 推断出的 <code>dict[str, Product]</code>；<code>reveal_type</code> 是给检查器看的，不是运行时输出。</p>
+<p><code>index_by</code> 的 <code>T</code> 不是“任意类型”的缩写，而是“调用时确定、返回时保持”的类型参数。传 <code>list[Product]</code>，<code>T</code> 就是 <code>Product</code>；传 <code>list[RawRow]</code>，<code>T</code> 就是 <code>RawRow</code>。如果写成 <code>def index_by(items: list[Any], ...) -&gt; dict[str, Any]</code>，调用方能跑，但拿到的值全是 <code>Any</code>，后面的检查就断了。泛型不是越复杂越好；一个 <code>TypeVar</code> 能解决的事，不要上 <code>Generic</code> 类层次。</p>
+<p><code>ParamSpec</code> 是装饰器保留签名的工具，第 16 章点名过，本章只点名，不展开；需要时查 PEP 612。<code>ParamSpec</code> 解决的是“装饰器包了一层，但调用签名不能丢”的问题：<code>def retry[**P, R](func: Callable[P, R]) -&gt; Callable[P, R]</code>。第 16 章的 <code>@retry</code> 没有写这个类型；本章只要求看到库代码里的 <code>ParamSpec</code> 时，知道它和“保留参数”有关。</p>
+<p>边界：TypedDict 不校验值域；<code>index_by</code> 不检查重复键（后值覆盖）；泛型不改变运行时。类型系统能描述形状，不能替你决定“负价算不算合法”“成色有没有拼错”。这些仍要靠测试和边界校验。</p>
+<p>这也解释了它和 Pydantic 的分工：Pydantic 在运行时校验并转换输入，适合 API/配置边界；TypedDict 只在静态阶段描述形状。本章不用 Pydantic，是为了把静态检查单独讲清楚；方向 A 第 5 章会把它接到 FastAPI 请求体上。</p>
+</section>
+<section id="overload一个函数多种签名" class="level2" data-number="18.5">
+<h2 data-number="18.5" class="anchored" data-anchor-id="overload一个函数多种签名"><span class="header-section-number">18.5</span> overload：一个函数，多种签名</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L3 🔴，可跳过）</strong>：读完能看懂 <code>@overload</code>；能说清运行时只有一个实现；能说出“空列表返回 T”只是前置条件。</p>
+</blockquote>
+<p>有些函数的返回类型取决于输入。<code>first(items)</code> 在非空时返回 <code>T</code>，<code>first(items, default)</code> 在空时返回默认值。<code>@overload</code> 让类型检查器看到两个签名，运行时只有一个实现。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/iterutils.py（片段）</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="at">@overload</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> first(items: Sequence[T]) <span class="op">-&gt;</span> T: ...</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="at">@overload</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> first(items: Sequence[T], default: D) <span class="op">-&gt;</span> T <span class="op">|</span> D: ...</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> first(items: Sequence[T], default: <span class="bu">object</span> <span class="op">=</span> _MISSING) <span class="op">-&gt;</span> <span class="bu">object</span>:</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> items:</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> items[<span class="dv">0</span>]</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> default <span class="kw">is</span> _MISSING:</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">IndexError</span>(<span class="st">"empty sequence"</span>)</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> default</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>三个要点：第一，<code>@overload</code> 的函数体是 <code>...</code>，它们不会在运行时存在；只有最后一个实现会被调用。第二，实现要接受所有重载的输入，返回类型要覆盖所有重载的输出；本章的实现返回 <code>object</code>，具体类型由重载在调用点给出。第三，<code>first([])</code> 返回 <code>T</code> 是前置条件，不是运行时保证；空列表会抛 <code>IndexError</code>。类型系统不能表达“非空列表”，所以这个前置条件要写进 docstring 和测试。<code>_MISSING</code> 是模块顶部的哨兵对象，用来区分“没传默认值”和“默认值是 None”。</p>
+<p>运行时执行 <code>print(first)</code>，看到的是一个普通函数，不是三个；重载只存在于类型检查器的视角，不要依赖它的运行时表现。调用 <code>first([])</code> 会走到实现里的 <code>raise IndexError</code>；类型检查器在调用点用的是重载签名，所以 <code>first([1, 2])</code> 的 <code>reveal_type</code> 是 <code>int</code>，<code>first([], "x")</code> 是 <code>str</code>。</p>
+<p>PEP 695 在 Python 3.12+ 提供 <code>def first[T](items: Sequence[T]) -&gt; T: ...</code> 的新语法，省掉模块级 <code>TypeVar</code>（<a href="https://peps.python.org/pep-0695/" class="uri">https://peps.python.org/pep-0695/</a>）；本章主线仍用经典 <code>TypeVar</code>，因为读者在库代码和旧代码里更常见。PEP 695 的支持取决于锁定的 mypy 版本，本章未验证；L3 挑战只要求记录版本边界，不支持就写“未验证”。</p>
+<p>overload 是库代码阅读技能：你会在 <code>pathlib</code>、<code>json</code>、框架的类型存根里看到它。L1/L2 只要求看得懂“这里有两个签名、运行时只有一个实现”；不要求自己写。下一节换一个问题：代码里的坏味道怎么先看见。</p>
+</section>
+<section id="坏味道先看见再排优先级" class="level2" data-number="18.6">
+<h2 data-number="18.6" class="anchored" data-anchor-id="坏味道先看见再排优先级"><span class="header-section-number">18.6</span> 坏味道：先看见，再排优先级</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能识别本章 6 种坏味道；能区分“坏味道”和“真 bug”；能按“正确性 &gt; 可读性 &gt; 风格”排顺序。</p>
+</blockquote>
+<div class="callout callout-style-default callout-concept callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Concept</span>核心概念 C18-3：坏味道与重构
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>坏味道（code smell）</strong> 是可识别的结构信号，不一定是 bug，但会让改动更容易出错；<strong>重构（refactoring）</strong> 是小步改变内部结构、不改变外部行为（定义回链第 7 章，本章不重讲）。类比：体检指标和装修不动门牌。本章在第 7 章定义上增加两点：一次只改一个坏味道；测试和 mypy 是双护栏。</p>
+</div>
+</div>
+<p><strong>坏味道（code smell）</strong> 是结构信号：它不一定是 bug，但会让改动更容易出错。本章只讲 6 种，不做坏味道百科；每种都能在 <code>legacy_report.py</code> 里找到。</p>
+<p><strong>表 18.4 本章的 6 种坏味道</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>坏味道</th>
+<th>症状</th>
+<th>后果</th>
+<th>本章例子/改法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>重复</td>
+<td>同一段解析写两遍</td>
+<td>改一处漏一处</td>
+<td>两处价格解析 → <code>parse_price</code></td>
+</tr>
+<tr class="even">
+<td>过长函数</td>
+<td>读文件、解析、汇总、打印挤在一起</td>
+<td>难读、难测</td>
+<td><code>build_report</code> 拆成 <code>load_products</code>/<code>summarize</code>/<code>print_rows</code></td>
+</tr>
+<tr class="odd">
+<td>布尔开关</td>
+<td><code>verbose=True/False</code> 控制核心行为</td>
+<td>调用方要记住分支</td>
+<td>核心函数去掉 <code>verbose</code>，打印放 <code>report.print_rows</code>，由 <code>main.py</code> 调用</td>
+</tr>
+<tr class="even">
+<td>魔法数</td>
+<td><code>"面议"</code>、<code>"元"</code>、<code>0</code> 散在代码里</td>
+<td>改口径要全局搜</td>
+<td><code>FACE_TO_FACE</code> 常量</td>
+</tr>
+<tr class="odd">
+<td>可变默认参数</td>
+<td><code>rows=[]</code></td>
+<td>调用之间共享状态</td>
+<td>改成 <code>rows=None</code> 或显式传 <code>[]</code></td>
+</tr>
+<tr class="even">
+<td>宽泛类型</td>
+<td><code>dict[str, object]</code>、未注解函数</td>
+<td>键名/类型靠记忆</td>
+<td><code>RawRow</code>/<code>Product</code>/<code>Summary</code></td>
+</tr>
+</tbody>
+</table>
+<p>坏味道的“后果”不是审美问题，而是改动成本：重复让改口径要搜两处；过长函数让测试只能测整段；布尔开关让每个调用方都要理解分支；魔法数让“面议”改个写法要全局替换；宽泛类型让键名只能靠记忆。把它们写进表，是为了在重构前先排优先级，而不是一次全改。</p>
+<p><code>legacy_report.build_report</code> 一个函数做了读文件、解析、汇总、打印；价格解析写了两遍；<code>verbose</code> 是布尔开关；<code>"面议"</code>、<code>"元"</code>、<code>0</code> 散在代码里；<code>rows=[]</code> 是可变默认参数；<code>row</code> 是普通 dict，键名靠记忆。</p>
+<p>重复的代价可以用一个改动说明：如果“面议”要改成“价格面议”，legacy 里两处 <code>replace</code>/比较都要改；抽成 <code>FACE_TO_FACE</code> 后只改常量。过长函数的代价是测试只能从 <code>build_report</code> 整段进、整段出，想单独测“价格解析”只能复制代码；抽成 <code>parse_price</code> 后可以参数化测 6 种输入。</p>
+<p>可变默认参数不是“味道”，是真 bug：默认列表在函数定义时创建一次，所有调用共享。第一次调用追加 8 行，第二次调用在同一个列表上继续追加；<code>tests/test_legacy_parity.py::test_mutable_default_accumulates_rows</code> 记录了这个行为。修它要单独写红/绿测试、单独改，不要混进重构；重构的定义是行为不变，修 bug 会改变行为。</p>
+<p>复现这个 bug 不需要改 CSV：在同一个进程里连续调用两次 <code>build_report(DATA_PATH, False)</code>，第二次的 <code>count</code> 会变成 14；<code>tests/test_legacy_parity.py::test_mutable_default_accumulates_rows</code> 就是这条。修法是 <code>rows=None</code> 再在函数里新建列表，或者干脆不让调用方传列表；修完把断言改成两次相等，测试从“记录 bug”变成“防回归”。</p>
+<p>优先级：正确性 &gt; 可读性 &gt; 风格。先修会出错的（可变默认参数、键名拼错），再修让改动困难的（长函数、重复），最后才是命名/格式。不要一次改 6 种；一次一种，跑测试，看 diff。</p>
+<p>下一节按这个顺序重构：先抽 <code>parse_price</code>，再把 <code>verbose</code> 从核心函数挪到入口，再引入 <code>Product</code>/<code>Summary</code>，最后用 TypedDict/Protocol 把形状固定下来。</p>
+</section>
+<section id="重构行为不变地改结构" class="level2" data-number="18.7">
+<h2 data-number="18.7" class="anchored" data-anchor-id="重构行为不变地改结构"><span class="header-section-number">18.7</span> 重构：行为不变地改结构</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：读完能按四步做一次行为不变的重构；能用测试和 mypy 双护栏；能说清重构、修 bug、重写的区别。</p>
+</blockquote>
+<p>第 7 章已经定义重构：改变内部结构、不改变外部行为；判断有没有改坏，靠测试和固定输出。本章在这个定义上增加两点：一次只改一个坏味道；mypy 作为第二道护栏，和 pytest 一起跑。</p>
+<p><strong>表 18.5 四步重构与验证</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>步骤</th>
+<th>改什么</th>
+<th>验证</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>抽 <code>parse_price</code>，删掉重复解析</td>
+<td>pytest 绿；输出不变</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>把 <code>verbose</code> 从 <code>build_report</code> 挪到 <code>report.print_rows</code>，由 <code>main.py</code> 调用</td>
+<td>正常/<code>--verbose</code> 两种输出一致</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>引入 <code>Product</code>/<code>Summary</code>，用字段和 <code>to_dict()</code></td>
+<td>parity 测试盯 JSON</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>用 <code>RawRow</code>/<code>SummaryDict</code>/<code>RowSource</code> 固定形状</td>
+<td>默认 <code>python -m mypy</code> 通过 5 个生产模块</td>
+</tr>
+</tbody>
+</table>
+<p>四步的顺序不是随意的：先抽纯函数（<code>parse_price</code>）最容易验证；再把展示逻辑（<code>verbose</code>）挪出核心，核心就变成可测的纯计算；然后引入数据类，把 <code>dict</code> 取值换成字段；最后才上 TypedDict/Protocol，因为前一步已经让形状稳定，类型不会频繁改。diff 要小到能读懂：一次改一个函数/一个类型；如果 diff 超过一屏，拆成两次。</p>
+<p>每一步都先跑测试（绿），改一处，再跑测试 + mypy，最后看 diff。任何一步红了，先回退这一步，不要带着红灯继续改。</p>
+<p>第一步：把两处价格解析抽成 <code>models.parse_price</code>；legacy 与 typed 的正常输出不变。第二步：把 <code>verbose</code> 从 <code>build_report</code> 挪到 <code>report.print_rows</code>，由 <code>main.py</code> 调用；核心函数不再知道“要不要打印”，两种输出仍一致。第三步：引入 <code>Product</code> 和 <code>Summary</code>，把 <code>dict</code> 取值换成字段/方法；parity 测试盯住 JSON。第四步：用 <code>RawRow</code>/<code>SummaryDict</code>/<code>RowSource</code> 把边界形状写进类型；默认 <code>python -m mypy</code> 从“报错”变成“通过 5 个生产模块”。</p>
+<p>以第一步为例，改前是两段 <code>text = row["price"].replace(...)</code>；改后两处都调用 <code>parse_price(row["price"])</code>。<code>parse_price</code> 有独立测试（<code>300元</code>、<code>1,299元</code>、<code>面议</code>、负数），所以抽出来后行为更容易锁定。改完跑 <code>pytest</code>，再跑 <code>mypy</code>；如果 <code>mypy</code> 报 <code>parse_price</code> 的参数类型不对，先看调用点传的是不是 <code>str | None</code>，不要直接 <code>cast</code>。</p>
+<p>图 18.2 把这个循环画出来。</p>
+<div id="fig-ch18-refactor-loop" class="quarto-float quarto-figure quarto-figure-center anchored" alt="横向流程图：跑测试（绿）→ 改一处 → 跑测试与 mypy → 看 diff → 下一处；如果输出或测试变了，回退这一步。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch18-refactor-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A["跑测试&lt;br/&gt;绿"] --&gt; B["改一处&lt;br/&gt;抽函数/去开关/换类型"]
+    B --&gt; C["跑测试 + mypy"]
+    C --&gt; D{"输出/测试&lt;br/&gt;都没变？"}
+    D -- 是 --&gt; E["看 diff&lt;br/&gt;下一处"]
+    E --&gt; B
+    D -- 否 --&gt; F["回退这一步&lt;br/&gt;缩小改动"]
+    F --&gt; B
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch18-refactor-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;18.2: 重构循环：先让测试绿，一次改一处，再用测试和 mypy 验证；红了就回退，不带着红灯继续。
+</figcaption>
+</figure>
+</div>
+<p>parity 的细节：正常 8 行与 <code>--verbose</code> 两种模式都要比；legacy 与 typed 的 JSON 逐字一致，verbose 的 8 行明细也一致。parity 测试显式给 <code>build_report</code> 传 <code>[]</code>，避免可变默认参数把上一次的行带进来；bug 测试单独一条，不混在 parity 里。</p>
+<p>parity 测试的写法是“同一份输入，两条路径，比较输出”，不是“把 legacy 的输出复制成期望值”。复制期望值会把 bug 一起固化；比较两条路径，至少能保证重构没有单方面改变结果。legacy 有 bug 的输入不放进 parity，放到单独的 bug 测试里，两者不要混。</p>
+<p>重构不是重写：重写可以换接口、换技术栈；重构尽量保持输入输出和调用方式。mypy 报错可以当导航：它告诉你哪个调用点的形状对不上，但你仍要判断“是类型写错了，还是代码真的传错了”。重构到“测试绿、mypy 绿、diff 可读”就停；不要为了更漂亮继续拆。</p>
+<p>哪些情况不该重构？没有测试、也来不及补测试时，先别动结构；需求还没稳定、接口明天就变时，先写能跑的版本；线上故障排查中，先修故障，再重构。重构的前提是“行为可验证”，没有验证手段的“整理代码”只是冒险。</p>
+<p>验收时要拿到这些证据（参考实现尚未在本机运行，下面是预期）：<code>python legacy_report.py</code> 与 <code>python main.py typed</code> 应输出同一行 JSON；<code>--verbose</code> 应输出同样的 8 行；<code>python -m pytest -q</code> 应覆盖解析、边界、parity、bug 记录；默认 <code>python -m mypy</code> 应只查 5 个生产模块并通过。具体数字以本机复跑为准。如果某一步的 diff 里同时出现重命名、搬文件和改逻辑，说明步子太大；拆开。</p>
+</section>
+<section id="交付ch18-的文件与验证" class="level2" data-number="18.8">
+<h2 data-number="18.8" class="anchored" data-anchor-id="交付ch18-的文件与验证"><span class="header-section-number">18.8</span> 交付：ch18 的文件与验证</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：读完能按 README 从零跑通；能说清默认 <code>python -m mypy</code> 只查哪 5 个模块；能说清本章的已知边界。</p>
+</blockquote>
+<p>文件树、命令、预期输出都已写在 <code>code/shiguang/ch18/README.md</code>；这里只列交付要点。README 是交付契约；命令和预期输出要能让别人从零复跑。</p>
+<pre class="text"><code>code/shiguang/ch18/
+├── legacy_report.py     # 坏味道基线，不参与 strict
+├── models.py            # RawRow/SummaryDict、Product/Summary、parse_price
+├── sources.py           # RowSource、CsvSource、ListSource、to_raw_row
+├── report.py            # load_products/summarize/print_rows/summary_to_json
+├── iterutils.py         # index_by[T]、first[T]（overload，L3）
+├── main.py              # typed / typed --verbose / demo
+├── practice.py          # 练习起点，不参与 strict
+├── products.csv         # 8 行主表，沿用第 17 章
+├── tests/               # 解析、边界、parity、bug 记录、泛型工具
+└── README.md            # 安装、命令、预期输出、边界</code></pre>
+<p>命令：<code>python legacy_report.py</code>、<code>python main.py typed</code>、<code>python main.py typed --verbose</code>、<code>python main.py demo</code>、<code>python -m pytest -q</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q ...</code>、<code>python -m mypy</code>。</p>
+<p>本参考实现未在本机执行 <code>pytest</code>、<code>ruff</code>、<code>mypy</code>；下面给的是验收命令与预期，不是已通过的结果。</p>
+<p><code>python -m mypy</code> 的预期是“5 个文件通过”；<code>python -m mypy --strict legacy_report.py</code> 的预期是“会报错”，具体条数与类别以本机输出为准；两类结果都不是“代码坏了”，而是“检查范围不同”。把这两个命令都写进 README，读者才不会以为 strict 失败等于整章失败。工具文档：mypy <a href="https://mypy.readthedocs.io/" class="uri">https://mypy.readthedocs.io/</a>；typing <a href="https://docs.python.org/3/library/typing.html" class="uri">https://docs.python.org/3/library/typing.html</a>。</p>
+<p>预期输出：正常 8 行 <code>{"average": 174.14285714285714, "count": 7, "max_price": 450.0, "total": 1219.0}</code>；<code>--verbose</code> 多 8 行明细；<code>demo</code> 输出 <code>300</code>。以本机为准。</p>
+<p>默认 <code>python -m mypy</code> 只查 <code>models.py</code>、<code>sources.py</code>、<code>report.py</code>、<code>iterutils.py</code>、<code>main.py</code>；显式传 <code>legacy_report.py</code> 时 strict 仍会检查它。章内 CI 加了 mypy step；第 13 章章内示例 CI 与本书仓库 CI 都没改；未进仓库 CI，review record 写“未进仓库 CI、本机未运行/待复跑”。</p>
+<p><code>review-record.md</code> 记录意图/改动/跑过什么/查过什么/发现/结论/残余风险；仓库级 <code>review-record/ch18.md</code> 另写。阶段项目 0 的 review record 另立，不混用。</p>
+<p>review record 的七项是：意图、改动、跑过什么、查过什么、发现、结论、残余风险。没有跑的命令要写“未运行”，不能写“通过”；读者交付只写三行“我跑了什么/哪些通过/哪些没验证”，不要照抄维护者记录。</p>
+<p>诚实边界：mypy 不能替代 pytest；TypedDict 不校验值；Protocol 不做运行时检查；overload 不保证非空；Windows 优先，macOS/Linux/CI 未验证。本节写作时的主流做法是用 mypy strict 检查核心模块、用 pytest 守行为；工具版本请查最新文档。</p>
+<p>写作时主流的做法是“mypy/pyright 选一个 + pytest + ruff”，不必同时上两个类型检查器；本章选 mypy，是因为它的 strict 模式和错误码文档适合教学。工具版本、默认值和 strict 的具体开关会变，遇到不一致时以官方文档和你锁定的版本为准。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<section id="练习起点l2-必做-35" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="练习起点l2-必做-35">练习起点（L2 必做 3–5）</h3>
+<p><code>practice.py</code> 留了三个 TODO；填空前先看函数的签名和测试意图：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch18/practice.py</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> parse_raw(row: <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span> <span class="op">|</span> <span class="va">None</span>]) <span class="op">-&gt;</span> RawRow:</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">raise</span> <span class="pp">NotImplementedError</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> JsonSource:</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> rows(<span class="va">self</span>) <span class="op">-&gt;</span> Iterable[RawRow]:</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">NotImplementedError</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> group_by_category(products: Iterable[Product]) <span class="op">-&gt;</span> <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">list</span>[Product]]:</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">raise</span> <span class="pp">NotImplementedError</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>先让 <code>test_practice.py</code> 从 skip 变成运行，再填实现；三个 TODO 都要求保留类型，不允许用 <code>Any</code> 绕过。</p>
+</section>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<p>必做 1–2 是 L1 的读/跑，3–7 是 L2 的写/改；8 是工程门，9 单列不计入验收。</p>
+<ol type="1">
+<li><strong>跑基线（L1）</strong>：按 README 建 venv、装依赖；跑 <code>python legacy_report.py</code>、<code>python main.py typed</code>、<code>python main.py demo</code>、<code>pytest</code>；记录输出；说明 <code>demo</code> 的 <code>cast</code> 绕过了哪条 mypy 报错（把同一份 dict 写成 <code>raw: RawRow = {...}</code> 时，<code>price</code> 是 <code>int</code> 不是 <code>str</code>），以及运行时为什么仍打印 <code>300</code>；再说明直接写 <code>raw["prices"]</code> 会被报未知键。</li>
+<li><strong>读 strict 报错（L1）</strong>：跑 <code>python -m mypy --strict legacy_report.py</code>，把报错按你实际看到的类别归类（通常以缺注解/未注解函数为主），不要硬凑数量；再在临时文件写 <code>raw: RawRow</code> 和 <code>raw["prices"]</code>，看 TypedDict 未知键；最后跑 <code>python -m mypy</code>，说明默认范围为什么只查 5 个生产模块。</li>
+<li><strong>TypedDict（L2）</strong>：在 <code>practice.py</code> 补全 <code>parse_raw</code>，返回 <code>RawRow</code>；读 <code>models.SummaryDict</code>，说明它描述的输出形状；在临时文件写 <code>raw["prices"]</code>，看 mypy 报未知键；加一条运行时测试，说明 TypedDict 不校验值。</li>
+<li><strong>Protocol（L2）</strong>：补全 <code>practice.py</code> 的 <code>JsonSource</code>；在 <code>tests</code> 里加 <code>FakeSource</code>，都不继承 <code>RowSource</code>；让 <code>load_products</code> 接受；加测试，证明不继承也能传。</li>
+<li><strong>泛型（L2）</strong>：写 <code>practice.py</code> 的 <code>group_by_category</code>；读 <code>iterutils.index_by</code> 作参考；用 <code>reveal_type</code> 看 <code>dict[str, Product]</code>；不用 <code>Any</code>；加重复键测试，写明“后值覆盖”的约定。</li>
+<li><strong>坏味道（L2）</strong>：在 <code>legacy_report.py</code> 标出 6 种坏味道；填表；选 3 种小步修；可变默认参数单独写红测试，不混进重构。</li>
+<li><strong>重构（L2）</strong>：把 <code>build_report</code> 拆成 <code>load_products</code>/<code>summarize</code>/<code>print_rows</code>；去掉核心函数的 <code>verbose</code> 开关；引入 <code>Product</code>/<code>Summary</code>；parity 用正常 8 行 + <code>--verbose</code>；bug 修复单独一步；<code>mypy</code> 绿；用 <code>git diff</code> 看改动。</li>
+<li><strong>工程门（L1/L2）</strong>：<code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q ...</code>、<code>python -m mypy</code>；README/CHECKLIST/review record；<code>git status</code> 无缓存/日志/大文件。</li>
+<li><strong>刷题延续（单列，不计入本章验收）</strong>：每周 2 题（慢速 1 题），至少 1 条四栏记录（题目来源/题号或任务名、模式、时间复杂度、卡点）；只查记录存在，不验题数/平台/正确率。</li>
+</ol>
+<p><code>practice.py</code> 不在默认 mypy 范围；要检查自己的实现，显式跑 <code>python -m mypy --strict practice.py</code>。TODO 未填时 mypy 仍可能通过，必须靠 pytest 或实现检查；<code>raise NotImplementedError</code> 是合法终止语句，不会被 mypy 当成错误。</p>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li>用 <code>Literal</code> 给 <code>condition</code>/<code>category</code> 收窄固定取值；故意写 <code>"九成"</code>，看 mypy 是否报。</li>
+<li>用 <code>NotRequired</code>/<code>total=False</code> 描述一个内部可选字段（不新增 CSV 字段）；说明运行时仍是 dict。</li>
+<li><code>@runtime_checkable</code> + <code>isinstance</code>：演示它只查方法存在、不查签名；说明为什么不能拿它做完整校验。</li>
+<li><code>cast</code> vs <code># type: ignore[code]</code>：各写一处，开 <code>warn_unused_ignores</code>，审计一条多余的 ignore。</li>
+<li>把 mypy 加进章内 CI（只查 ch18）；对比本地与 CI 的报错差异；不改本书仓库 CI。</li>
+<li><code>frozen=True</code> 的 <code>Product</code>：试字段赋值，看运行时和 mypy 各报什么；以实际输出为准。</li>
+<li>把第 13 章 <code>report.py</code> 复制到 ch18 的临时目录，重构一个函数并跑原测试；不改第 13 章。</li>
+<li>读 mypy <code>--strict</code> 文档，列出 3 个本章没用到的开关，说明各自防什么。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li><strong>overload</strong>：给 <code>first</code> 写两个签名 + 一个实现；跑一次空列表，说明“返回 <code>T</code>”是前置条件，不是运行时保证；用 <code>reveal_type</code> 看推断。</li>
+<li><strong>TypeVar 约束</strong>：写一个 <code>max_by</code>/<code>group_by</code>，用 <code>bound</code> 或约束 TypeVar；说明约束解决了什么、没解决什么。</li>
+<li><strong>PEP 695</strong>：用 <code>def first[T](...)</code> 重写挑战 1；核对本机 mypy 是否支持；不支持就记录版本边界。</li>
+<li><strong>Protocol 依赖注入</strong>：定义 <code>ReportWriter</code> Protocol，写 <code>JsonWriter</code>/<code>TextWriter</code>，用假实现测试；不用 monkeypatch。</li>
+<li><strong>跨模块重构</strong>：把 <code>legacy_report.py</code> 拆成 <code>parsing.py</code>/<code>aggregation.py</code>/<code>formatting.py</code>，保持 CLI 与输出不变；交一份 diff 审查记录。</li>
+<li><strong>类型检查 vs 运行时校验</strong>：给 <code>parse_price</code> 加“负价/未知成色”的值域校验，展示 mypy 全部通过、运行时仍然拒绝；说明为什么还需要 Pydantic/手动校验。</li>
+</ol>
+<blockquote class="blockquote">
+<p>必做与挑战不重复；L1 至少完成 1、2、8；L2 做 3–7 并完成 1、2、8；L3 可跳过，不影响第二部。项目 0 不依赖本章；项目 0 的 type 门用默认模式，不用 strict。刷题只记记录，不列题单；E5 是题单唯一来源。</p>
+</blockquote>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>本章验收是<strong>选读附加验收</strong>，不计入上册统一毕业验收；跳过本章不影响第二部与阶段项目 0 的最低要求。验收不按代码行数、覆盖率或测试条数；按“能跑、能改、能说清边界”。</p>
+<p><strong>L1</strong></p>
+<ol type="1">
+<li>能用自己的话解释注解、静态检查、测试、运行时校验各自抓什么，并各举本章一个例子。</li>
+<li>能按 README 从零跑通 ch18；legacy/typed 输出一致；<code>pytest</code> 通过。</li>
+<li>能读懂 <code>RawRow</code>/<code>Product</code>/<code>Summary</code>，说出 TypedDict 与 dataclass 各管什么。</li>
+<li>能读懂 <code>RowSource</code>/<code>CsvSource</code>/<code>ListSource</code>，说出 Protocol 为什么不需要继承。</li>
+<li>能跑 <code>python -m mypy</code>（默认范围 5 个模块）确认通过，并能跑 <code>python -m mypy --strict legacy_report.py</code> 按实际输出读懂报错（有几条读几条，不要求固定条数）；知道两个命令的范围不同，<code>--strict</code> 是检查模式。</li>
+</ol>
+<p><strong>L2</strong></p>
+<ol start="6" type="1">
+<li>能写 TypedDict，让错误 key 在 mypy 阶段暴露；知道运行时仍是 dict、值不会被校验。</li>
+<li>能写 Protocol，让 <code>CsvSource</code>/<code>ListSource</code>/<code>FakeSource</code> 都满足；不靠继承。</li>
+<li>能写泛型 <code>index_by</code>，返回值保留元素类型；不用 <code>Any</code> 兜底。</li>
+<li>能识别本章 6 种坏味道，并小步消除至少 3 种；每步测试通过。</li>
+<li>能完成一次行为不变的重构：抽函数、去布尔开关、引入 dataclass/TypedDict；legacy/typed 输出一致；mypy strict 绿。</li>
+<li>能写测试覆盖 parity、边界、失败；<code>ruff check</code>/<code>format --check</code>/<code>compileall</code> 通过。</li>
+<li><strong>诚实边界</strong>：mypy 不替代运行时校验；默认 <code>python -m mypy</code> 只查 5 个生产模块，显式传 legacy 时 strict 仍会检查它；Windows 优先；macOS/Linux/CI 未验证；未进仓库 CI 写“未进仓库 CI、本机是否复跑”；不承诺“类型全对 = 没 bug”。</li>
+</ol>
+<p><strong>L3（可选）</strong></p>
+<ol start="13" type="1">
+<li>能说清 overload 的运行时行为，以及“空列表返回 <code>T</code>”只是前置条件。</li>
+<li>能说清 <code>runtime_checkable</code>/<code>isinstance</code> 的限制，以及 <code>cast</code>/<code># type: ignore</code> 的审计方式。</li>
+<li>能对照 PEP 695 与经典 <code>TypeVar</code>，并核对本机 mypy 的版本支持。</li>
+<li>能用 Protocol 做依赖注入/测试替身；能设计一次跨模块重构并保持输出不变。</li>
+</ol>
+<p>验收只看能否独立完成，不按行数、覆盖率或测试条数；L3 不作硬门槛。</p>
+<p><strong>方向 A 读者建议</strong>：完成 1–5、6–8、12；9–11 按项目需要选做；13–16 可跳过。A 册不重复教本章语法，只在 Pydantic 请求模型/测试替身里再次遇到。</p>
+<p><strong>阶段项目 0</strong>：另立非章任务书/状态，验收为 CLI + 3 个 pytest + review record，并按内容规范 §2.5 的六项工程门；type 用默认模式 mypy 或等价检查，strict 不作门槛；项目 0 不依赖本章 L2/L3。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>合上本章之前，试着回答：</p>
+<ol type="1">
+<li>注解写了 <code>int</code>，为什么传 <code>"3"</code> 还能跑？mypy 什么时候报？</li>
+<li>Protocol 和继承有什么不同？为什么 <code>CsvSource</code> 不用 <code>class CsvSource(RowSource)</code> 也能传？</li>
+<li>重构前为什么要先跑测试？类型检查能替代测试吗？</li>
+</ol>
+<p>如果三问答不上，回 §1（注解不改变运行时）、§3（结构化子类型）、§7（测试 + mypy 双护栏）看对应例子；不要只背结论。</p>
+<p>动手：把 <code>parse_price</code> 的返回类型改成 <code>float</code>（去掉 <code>None</code>），跑 <code>python -m mypy</code>，看哪些调用点报错；改回。再把 <code>legacy_report.build_report</code> 的 <code>rows=[]</code> 改成 <code>rows=None</code>，把 bug 测试的断言改成 <code>first["count"] == second["count"]</code>，跑测试；这一步是修 bug，不是重构。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 6–8 小时；只读 L1（§1、§2 读懂、§3–§4 读懂、§8）约 3–4 小时。写 TypedDict/Protocol/泛型与跑 mypy 约 2–3 小时；重构、parity、测试与 review record 约 2 小时。无 GPU；不需要 AI 账号或 API key；不联网也能运行，只有装 mypy 需要联网一次。</p>
+<p>L1 读者只要求读懂和跑通；L2 才要求自己写。不要为了“跟上”跳过测试和 parity；本章的验收看行为，不看代码行数。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- 全书通用脚本：不依赖章号或具体章节文件。 -->
+<script>
+/* 移动端表格横向滚动：只加滚动容器，不改表格内容。 */
+(() => {
+  const wrapTables = () => {
+    document.querySelectorAll("#quarto-document-content table.table").forEach((table) => {
+      if (table.parentElement && table.parentElement.classList.contains("table-scroll")) {
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  };
+
+  wrapTables();
+
+  /* 代码块语言标签：用 data-lang 交给 CSS，避免依赖 :has()。
+     同时标记带文件名的代码块，避免语言栏和文件名栏重复。 */
+  const decorateCodeBlocks = () => {
+    const labels = {
+      python: "Python",
+      bash: "Shell",
+      sh: "Shell",
+      powershell: "PowerShell",
+      text: "Text",
+      json: "JSON",
+      yaml: "YAML",
+      sql: "SQL",
+    };
+
+    document.querySelectorAll(".code-copy-outer-scaffold").forEach((wrap) => {
+      const pre = wrap.querySelector("pre.sourceCode");
+      if (!pre) return;
+
+      const lang = Array.from(pre.classList).find(
+        (cls) => !["sourceCode", "code-with-copy", "numberLines"].includes(cls)
+      );
+      wrap.dataset.lang = labels[lang] || (lang ? lang.toUpperCase() : "Code");
+
+      if (wrap.closest(".code-with-filename")) {
+        wrap.classList.add("has-code-filename");
+      }
+    });
+  };
+
+  decorateCodeBlocks();
+
+  /* 浏览器标签页标题也统一成“第 N 章 …”，与页面内章标题一致。 */
+  const syncDocumentTitle = () => {
+    const chapterNumber = document
+      .querySelector("#title-block-header h1.title .chapter-number")
+      ?.textContent.trim();
+
+    if (!chapterNumber || !/^\d+$/.test(chapterNumber)) return;
+    document.title = document.title.replace(/^\d+\s+/, `第 ${chapterNumber} 章 `);
+  };
+
+  syncDocumentTitle();
+})();
+</script>
+
+<script>
+/* 全书图片放大：悬停显示放大按钮；弹窗内可缩放、拖拽平移。 */
+(() => {
+  const MODAL_ID = "figure-zoom-modal";
+  if (document.getElementById(MODAL_ID)) return;
+
+  const modal = document.createElement("div");
+  modal.className = "figure-zoom-modal";
+  modal.id = MODAL_ID;
+  modal.hidden = true;
+  modal.innerHTML = `
+    <div class="figure-zoom-panel" role="dialog" aria-modal="true" aria-label="放大查看图片">
+      <div class="figure-zoom-toolbar" role="group" aria-label="缩放">
+        <button class="figure-zoom-out" type="button" aria-label="缩小">−</button>
+        <span class="figure-zoom-level">100%</span>
+        <button class="figure-zoom-in" type="button" aria-label="放大">+</button>
+        <button class="figure-zoom-reset" type="button" aria-label="适应窗口">适应</button>
+      </div>
+      <button class="figure-zoom-close" type="button" aria-label="关闭放大视图" title="关闭">×</button>
+      <div class="figure-zoom-body">
+        <div class="figure-zoom-viewport">
+          <div class="figure-zoom-stage"></div>
+        </div>
+        <p class="figure-zoom-caption"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const viewport = modal.querySelector(".figure-zoom-viewport");
+  const stage = modal.querySelector(".figure-zoom-stage");
+  const captionEl = modal.querySelector(".figure-zoom-caption");
+  const closeBtn = modal.querySelector(".figure-zoom-close");
+  const levelEl = modal.querySelector(".figure-zoom-level");
+  const zoomInBtn = modal.querySelector(".figure-zoom-in");
+  const zoomOutBtn = modal.querySelector(".figure-zoom-out");
+  const resetBtn = modal.querySelector(".figure-zoom-reset");
+
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 4;
+  const ZOOM_STEP = 0.25;
+
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+  let lastButton = null;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const maxPan = () => {
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    return {
+      x: Math.max(0, (w * zoom - w) / 2),
+      y: Math.max(0, (h * zoom - h) / 2),
+    };
+  };
+
+  const applyTransform = () => {
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    levelEl.textContent = `${Math.round(zoom * 100)}%`;
+    viewport.classList.toggle("can-pan", zoom > 1);
+  };
+
+  const clampPan = () => {
+    const max = maxPan();
+    panX = clamp(panX, -max.x, max.x);
+    panY = clamp(panY, -max.y, max.y);
+    if (zoom <= 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+  };
+
+  const setZoom = (next) => {
+    zoom = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    clampPan();
+  };
+
+  zoomInBtn.addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
+  zoomOutBtn.addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
+  resetBtn.addEventListener("click", () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  });
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (zoom <= 1) return;
+    event.preventDefault();
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragStartPanX = panX;
+    dragStartPanY = panY;
+    if (viewport.setPointerCapture) {
+      viewport.setPointerCapture(event.pointerId);
+    }
+    viewport.classList.add("dragging");
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const max = maxPan();
+    panX = clamp(dragStartPanX + (event.clientX - dragStartX), -max.x, max.x);
+    panY = clamp(dragStartPanY + (event.clientY - dragStartY), -max.y, max.y);
+    applyTransform();
+  });
+
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("dragging");
+    if (
+      viewport.hasPointerCapture &&
+      viewport.hasPointerCapture(event.pointerId) &&
+      viewport.releasePointerCapture
+    ) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (!modal.hidden) clampPan();
+    });
+    resizeObserver.observe(viewport);
+  }
+
+  const findMedia = (fig) =>
+    Array.from(fig.querySelectorAll("svg, img")).find(
+      (el) => !el.closest(".figure-zoom-btn")
+    );
+
+  const open = (fig, button) => {
+    const media = findMedia(fig);
+    if (!media) return;
+
+    stage.innerHTML = "";
+    const clone = media.cloneNode(true);
+    clone.removeAttribute("style");
+    if (clone.tagName.toLowerCase() === "svg") {
+      // 保留 SVG 的 id：Mermaid 的内部 <style> 以 id 为作用域。
+      clone.setAttribute("width", "100%");
+      clone.setAttribute("height", "100%");
+    } else {
+      clone.setAttribute("draggable", "false");
+    }
+    stage.appendChild(clone);
+
+    const caption =
+      fig.querySelector("figcaption") ||
+      fig.closest(".tippy-content, .quarto-xref-preview")?.querySelector("figcaption");
+    captionEl.textContent = caption ? caption.textContent.trim() : "";
+
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    lastButton = button;
+    modal.hidden = false;
+    document.body.classList.add("figure-zoom-open");
+    applyTransform();
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    stage.innerHTML = "";
+    document.body.classList.remove("figure-zoom-open");
+    if (lastButton) lastButton.focus();
+  };
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) close();
+  });
+
+  // 事件委托：正文图和交叉引用预览里的克隆按钮都能触发。
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".figure-zoom-btn");
+    if (!btn) return;
+    const fig = btn.closest(".quarto-figure, figure.figure");
+    if (!fig) return;
+    event.preventDefault();
+    open(fig, btn);
+  }, true);
+
+  const icon = `
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+      <path d="M11 8v6"></path>
+      <path d="M8 11h6"></path>
+    </svg>
+  `;
+
+  const addButtons = () => {
+    const containers = new Set();
+    document.querySelectorAll(".quarto-figure").forEach((el) => containers.add(el));
+    document.querySelectorAll("figure.figure").forEach((el) => {
+      if (!el.closest(".quarto-figure")) containers.add(el);
+    });
+
+    containers.forEach((fig) => {
+      const existing = Array.from(fig.querySelectorAll(".figure-zoom-btn"));
+
+      if (existing.length > 1) {
+        // 悬浮预览/旧构建可能克隆出多个按钮，只保留一个。
+        existing.slice(1).forEach((btn) => btn.remove());
+      }
+
+      if (existing.length === 0) {
+        if (!findMedia(fig)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "figure-zoom-btn";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "放大查看图片");
+        btn.title = "放大查看";
+        btn.innerHTML = icon;
+        fig.appendChild(btn);
+      }
+
+      fig.classList.add("has-figure-zoom");
+    });
+
+    // 预览容器内再兜底一次：不管按钮在哪个子容器，只留一个。
+    document
+      .querySelectorAll(".tippy-box, .tippy-content, [role='tooltip'], .quarto-xref-preview")
+      .forEach((preview) => {
+        preview.classList.add("figure-zoom-preview");
+        const content = preview.classList.contains("tippy-content")
+          ? preview
+          : preview.querySelector(".tippy-content");
+        if (content) content.classList.add("figure-zoom-preview-content");
+
+        const buttons = Array.from(preview.querySelectorAll(".figure-zoom-btn"));
+        buttons.slice(1).forEach((btn) => btn.remove());
+      });
+  };
+
+  addButtons();
+
+  if (window.MutationObserver) {
+    let addButtonsTimer = null;
+
+    const scheduleAddButtons = () => {
+      if (addButtonsTimer) return;
+      addButtonsTimer = window.setTimeout(() => {
+        addButtonsTimer = null;
+        addButtons();
+      }, 50);
+    };
+
+    const observer = new MutationObserver(scheduleAddButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/shizimiao\.github\.io\/ai-engineering-path-site\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundation-upper/17-concurrency-async.html" class="pagination-link" aria-label="并发与异步">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../foundation-upper/19-numpy.html" class="pagination-link" aria-label="NumPy">
+        <span class="nav-page-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

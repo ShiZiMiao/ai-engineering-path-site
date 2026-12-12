@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>17&nbsp; 并发与异步 – AI 工程之路</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../foundation-upper/18-advanced-typing-refactor.html" rel="next">
+<link href="../foundation-upper/16-generators-decorators.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d193556ccd3e51dbd72d5e27f80cb02a.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-37c5315e57f2f9babaf335172e191012.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundation-upper/17-concurrency-async.html"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI 工程之路</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI 工程之路：从零到上岗</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/01-welcome.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">欢迎来到 AI 工程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/02-command-line.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">命令行与文件（Windows 优先）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/03-python-syntax.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Python 语法核心</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/04-data-structures-and-strings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/05-files-exceptions-modules.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/06-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/07-classes-and-objects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">类与对象（核心）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/08-algorithms-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">算法基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/09-advanced-data-structures.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据结构进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/10-git.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Git 与版本控制</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/11-linux-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Linux 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/12-linux-advanced-remote.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linux 进阶与远程开发</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/13-engineering-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">企业级工程规范</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/14-ai-pair-programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">用 AI 结对编程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/15-reviewing-ai-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/16-generators-decorators.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/17-concurrency-async.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/18-advanced-typing-refactor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/19-numpy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/20-pandas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/21-sql-and-databases.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/22-visualization-eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/23-linear-algebra-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">线性代数直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/24-probability-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">概率统计直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/25-statistical-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">统计推断与实验基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/26-derivatives-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">导数与梯度下降</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/27-what-is-machine-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">机器学习是什么</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/28-feature-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">特征工程与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/29-model-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">模型评估</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/30-linear-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">线性回归与逻辑回归</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/31-tree-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">树模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/32-unsupervised-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">无监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/33-ai-ethics-privacy-security.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">AI 伦理、隐私与安全基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/34-p1-charter-pricing-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">P1 立项：定价与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/35-p1-implementation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">P1 实现：特征、模型与实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/36-p1-delivery-retrospective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">P1 交付与复盘</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/employment-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录：就业竞争力地图</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#八个查询为什么排队" id="toc-八个查询为什么排队" class="nav-link active" data-scroll-target="#八个查询为什么排队"><span class="header-section-number">17.1</span> 八个查询为什么排队</a></li>
+  <li><a href="#线程把等待叠起来" id="toc-线程把等待叠起来" class="nav-link" data-scroll-target="#线程把等待叠起来"><span class="header-section-number">17.2</span> 线程：把等待叠起来</a></li>
+  <li><a href="#进程cpu-密集时换一条路" id="toc-进程cpu-密集时换一条路" class="nav-link" data-scroll-target="#进程cpu-密集时换一条路"><span class="header-section-number">17.3</span> 进程：CPU 密集时换一条路</a></li>
+  <li><a href="#async单线程里的协作" id="toc-async单线程里的协作" class="nav-link" data-scroll-target="#async单线程里的协作"><span class="header-section-number">17.4</span> async：单线程里的协作</a></li>
+  <li><a href="#async-的边界别堵住事件循环" id="toc-async-的边界别堵住事件循环" class="nav-link" data-scroll-target="#async-的边界别堵住事件循环"><span class="header-section-number">17.5</span> async 的边界：别堵住事件循环</a></li>
+  <li><a href="#怎么选哪里会坏" id="toc-怎么选哪里会坏" class="nav-link" data-scroll-target="#怎么选哪里会坏"><span class="header-section-number">17.6</span> 怎么选，哪里会坏</a></li>
+  <li><a href="#交付ch17-的文件与验证" id="toc-交付ch17-的文件与验证" class="nav-link" data-scroll-target="#交付ch17-的文件与验证"><span class="header-section-number">17.7</span> 交付：ch17 的文件与验证</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#练习起点必做-25" id="toc-练习起点必做-25" class="nav-link" data-scroll-target="#练习起点必做-25">练习起点（必做 2–5）</a></li>
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：第 1 章（Python 3.12、VS Code）、第 2 章（终端、路径、venv、pip）、第 3 章（函数、返回值）、第 4 章（list/dict、CSV）、第 5 章（模块、异常、<code>with</code>）、第 6 章（pytest、traceback、<code>timeit</code>/<code>perf_counter</code>）、第 7 章（类、ruff）、第 11 章（程序→进程/线程/内存）、第 13 章（logging、类型注解、ruff/format、README）。第 16 章选读，不读也能学本章；第 9、12、14、15 章不要求。<br>
+<strong>设备</strong>：普通 CPU 笔记本，Windows 优先；无 GPU、无 API key、无外网；模拟查询用 <code>sleep</code>。进程池最多 4–8 个进程，4 GB 内存可跑。<br>
+<strong>读法</strong>：🟡 选读章；L1 = §1、§2 的“读懂并调用”、§4 的“读懂并调用”、§7；L2 = §2 的“自己写”、§3、§4 的“自己写”、§5–§6；L3 标 🔴，可跳过，不影响第 18 章与第二部。方向 A 读者必读 §4–§5 的 async 部分；§2–§3 线程/进程可选。本章是选读附加验收，不进上册统一毕业验收。<br>
+<strong>本章目标</strong>：能说清并发不是“让 CPU 变快”，而是让等待重叠；能写最小线程池/进程池/async 版本；能按任务选型；能说清共享状态、阻塞、超时、取消的边界。<br>
+<strong>产出物</strong>：<code>code/shiguang/ch17/</code> 的 <code>fetch.py</code>、<code>runners.py</code>、<code>cpu_task.py</code>、<code>async_patterns.py</code>、<code>thread_safety.py</code>、<code>main.py</code>、<code>tests/</code>、<code>README.md</code>；8 次模拟查询的串行/线程/async 时间表；CPU 任务的线程/进程对比；pytest/ruff/compileall 结果（以本机为准）。<br>
+<strong>本章问题</strong>：生成器一次只给一个结果，装饰器只能包住一次调用，<code>with</code> 只能管一段代码；如果同时有十个网络请求在等，怎么让等待重叠？<br>
+<strong>下一章问题</strong>：并发把“等”重叠了，但函数参数、返回值、数据结构越来越多，类型靠注释和记忆；能不能让工具在运行前发现“传错了”？第 18 章（🟡 选读）讲类型系统进阶与重构。</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：并发/并行、I/O/CPU 密集、线程/进程、GIL、事件循环是原理层（5–10 年稳定）；<code>concurrent.futures</code>、<code>asyncio</code> 的具体 API 是工具层（2–3 年一变），对应处给官方链接。</li>
+<li><strong>分册</strong>：本章是《基础·上》第一部第 17 章，🟡 选读；第 16 章讲生成器/装饰器/<code>with</code>，第 18 章讲类型进阶。方向 A 第 5 章用 async 写 FastAPI/SSE/任务队列；本章只给最小必要知识。</li>
+<li><strong>概念预算</strong>：核心概念簇 3 个——C17-1 并发与等待重叠（§1）、C17-2 线程、进程与共享状态（§2–§3）、C17-3 异步与事件循环（§4–§5）；术语首次给定义，不单独验收。</li>
+<li><strong>层级</strong>：L1 = §1、§2 读懂/调用、§4 读懂/调用、§7；L2 = §2 自己写、§3、§4 自己写、§5–§6；L3 = §5 深水区、§6 深水区、挑战 1–6，标 🔴 可跳过。</li>
+<li><strong>写法</strong>：默认 Windows + PowerShell，Linux/macOS 命令标 <code>bash</code>；数据沿用第 4 章以来的 8 行商品表；查询与失败是构造示例；时间数字标“本机复现”。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="八个查询为什么排队" class="level2" data-number="17.1">
+<h2 data-number="17.1" class="anchored" data-anchor-id="八个查询为什么排队"><span class="header-section-number">17.1</span> 八个查询为什么排队</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：读完能说清串行为什么慢、并发在等什么；能分清 I/O 密集与 CPU 密集；能跑出 8 次模拟查询的串行基线。</p>
+</blockquote>
+<p>晚上九点，运营要把 8 件商品的详情逐个核对一遍。每核对一件，都要等一个远程查询返回；假设每次固定等 0.2 秒。串行跑完是 8 × 0.2 = 1.6 秒。这个数字不大，但它揭示了一个常见浪费：程序大部分时间不在算，而在等。上一章用“十个请求”作引子；本章用 8 件商品做实验，数量不影响原理。</p>
+<p>本章所有“查询”都是<strong>模拟</strong>：<code>time.sleep(0.2)</code> 代表一次远程等待，<code>asyncio.sleep(0.2)</code> 代表异步版等待。第 23 章才讲真实 HTTP、状态码与 JSON；方向 A 第 5 章才把 async 接到 FastAPI 与 SSE。这里不引入 <code>requests</code>/<code>httpx</code>，也不访问网络。</p>
+<p>先看串行版本：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/fetch.py（片段）</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fetch_detail(</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    item_id: <span class="bu">str</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    delay: <span class="bu">float</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    fail_ids: <span class="bu">frozenset</span>[<span class="bu">str</span>] <span class="op">=</span> <span class="bu">frozenset</span>(),</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span>]:</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    time.sleep(delay)  <span class="co"># 模拟网络等待；真实 HTTP 见第 23 章</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> item_id <span class="kw">in</span> fail_ids:</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">TimeoutError</span>(<span class="ss">f"</span><span class="sc">{</span>item_id<span class="sc">}</span><span class="ss"> 查询超时（构造示例）"</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"item_id"</span>: item_id, <span class="st">"status"</span>: <span class="st">"ok"</span>}</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/runners.py（片段）</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_sequential(ids, delay, fail_ids<span class="op">=</span><span class="bu">frozenset</span>()):</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [fetch_detail(item_id, delay, fail_ids) <span class="cf">for</span> item_id <span class="kw">in</span> ids]</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>time.sleep</code> 是<strong>阻塞（blocking）</strong>：调用它的线程停在这里，直到时间到了才往下走。串行的 8 次调用首尾相接，时间线像 8 段排队。图 17.1 只回答一个问题：等待有没有重叠。</p>
+<div id="fig-ch17-timeline" class="quarto-float quarto-figure quarto-figure-center anchored" alt="甘特图：串行 8 段依次排列；线程池 8 段从同一时刻开始；asyncio 8 段也从同一时刻开始。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch17-timeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">gantt
+    title 8 次查询：串行 vs 线程池 vs asyncio（示意）
+    dateFormat X
+    axisFormat %s
+    todayMarker off
+    section 串行
+    SP001 :s1, 0, 1
+    SP002 :s2, 1, 2
+    SP003 :s3, 2, 3
+    SP004 :s4, 3, 4
+    SP005 :s5, 4, 5
+    SP006 :s6, 5, 6
+    SP007 :s7, 6, 7
+    SP008 :s8, 7, 8
+    section 线程池
+    SP001 :t1, 0, 1
+    SP002 :t2, 0, 1
+    SP003 :t3, 0, 1
+    SP004 :t4, 0, 1
+    SP005 :t5, 0, 1
+    SP006 :t6, 0, 1
+    SP007 :t7, 0, 1
+    SP008 :t8, 0, 1
+    section asyncio
+    SP001 :a1, 0, 1
+    SP002 :a2, 0, 1
+    SP003 :a3, 0, 1
+    SP004 :a4, 0, 1
+    SP005 :a5, 0, 1
+    SP006 :a6, 0, 1
+    SP007 :a7, 0, 1
+    SP008 :a8, 0, 1
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch17-timeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;17.1: 8 次模拟查询的等待时间线：串行首尾相接；线程池与 asyncio 让等待重叠。示意图，不是真实耗时或性能承诺
+</figcaption>
+</figure>
+</div>
+<div class="callout callout-style-default callout-concept callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Concept</span>核心概念 C17-1：并发与等待重叠
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>并发（concurrency）</strong> 是让多个任务在同一段时间里推进，等待可以重叠；<strong>并行（parallelism）</strong> 是多个任务在同一时刻真正同时执行。类比：一个人烧水时去切菜，是并发；两个灶眼同时烧，是并行。并发不要求多个 CPU 核，也不等于“程序变快”；它只是把“等”的时间利用起来。</p>
+</div>
+</div>
+<p>把任务按“时间花在哪”分两类。<strong>I/O 密集（I/O-bound）</strong> 是大部分时间在等网络、磁盘或数据库；<strong>CPU 密集（CPU-bound）</strong> 是大部分时间在算。8 次模拟查询是 I/O 密集：等待占了大头，适合把等待重叠。把 8 个商品标题做复杂的相似度计算是 CPU 密集：需要真正的同时计算，线程不一定帮得上忙。</p>
+<p>表 17.1 是本章的工具地图。</p>
+<p><strong>表 17.1 三种并发方式与串行</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>方式</th>
+<th>怎么让任务推进</th>
+<th>最适合</th>
+<th>主要代价</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>串行</td>
+<td>一个做完再做下一个</td>
+<td>任务少、依赖强、调试优先</td>
+<td>等待不重叠</td>
+</tr>
+<tr class="even">
+<td>线程池</td>
+<td>多个线程，等待时切换</td>
+<td>I/O 密集</td>
+<td>共享状态要加锁；线程太多会切换</td>
+</tr>
+<tr class="odd">
+<td>进程池</td>
+<td>多个进程，各自解释器</td>
+<td>CPU 密集</td>
+<td>启动、序列化、内存开销</td>
+</tr>
+<tr class="even">
+<td>asyncio</td>
+<td>单线程事件循环，<code>await</code> 让出</td>
+<td>大量 I/O 等待</td>
+<td>阻塞调用会堵住整个循环</td>
+</tr>
+</tbody>
+</table>
+<p>先跑串行基线：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cd</span> code\shiguang\ch17</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> sequential</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>模式=sequential 成功=8 失败=0 总耗时=&lt;本机数值&gt;s</code></pre>
+<p>8 × 0.2 秒，本机应接近 1.6 秒；具体数字以本机为准。先记住这个基线，后面每换一种方式都和它比。</p>
+<p>这里比的是<strong>墙钟时间（wall-clock time）</strong>：从第一件开始到最后一件结束，现实中过了多久。它和 CPU 时间不是一回事：串行版大部分墙钟时间在 <code>sleep</code>，CPU 几乎没干活；并发版把这段等待重叠，墙钟时间缩短，但 CPU 时间不一定减少。另一个词是<strong>吞吐量（throughput）</strong>：单位时间完成多少任务。并发通常先改善墙钟时间和吞吐量，不会把单个任务的计算变快。</p>
+<p>为什么不能直接开 8 个线程就完事？因为线程共享进程内存，两个线程同时改一个计数器可能互相覆盖；线程数也不是越多越好。为什么不能所有任务都用进程？因为进程启动和传数据有成本，8 个 0.2 秒的等待用进程是杀鸡用牛刀。先把三种方式都跑一遍，再谈选型。</p>
+<p>这也是第 6 章“先测量再优化”的延续：不要凭感觉说“并发一定快”。先量串行基线，再量一种并发方式，最后看差异是否值得多出来的复杂度。8 次查询的差异很容易看出来；真实业务里还要看失败率、下游限流、日志和调试成本，不能只看一个毫秒数。</p>
+<p>下一节先看线程池：它最容易理解，也最容易踩共享状态的坑。</p>
+</section>
+<section id="线程把等待叠起来" class="level2" data-number="17.2">
+<h2 data-number="17.2" class="anchored" data-anchor-id="线程把等待叠起来"><span class="header-section-number">17.2</span> 线程：把等待叠起来</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能读懂并调用 <code>ThreadPoolExecutor</code>；能自己写 <code>as_completed</code> 收集结果、处理单个失败；能说清 <code>Future</code>、<code>max_workers</code> 和排序。</p>
+</blockquote>
+<div class="callout callout-style-default callout-concept callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Concept</span>核心概念 C17-2：线程、进程与共享状态
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>线程（thread）</strong> 是进程里的执行单元，同一进程的线程共享内存、打开的文件和用户；<strong>进程（process）</strong> 是程序的一次运行，拥有独立内存。<strong>线程池（thread pool）</strong> 是预先创建一组线程、复用它们执行任务的池子；<strong>进程池（process pool）</strong> 同理，只是执行单元换成进程。<strong>GIL（Global Interpreter Lock）</strong> 是 CPython 解释器的一把全局锁：同一时刻只允许一个线程执行 Python 字节码；线程在 I/O 等待时会释放它。</p>
+</div>
+</div>
+<p>第 11 章已经建立“进程是资源容器、线程共享内存”的直觉；本章把它变成可运行的代码。不用线程池也能并发，但手写 <code>threading.Thread</code> 要自己管理启动、回收、结果和异常。<code>concurrent.futures</code> 把“提交任务、等结果、取异常”收进 <code>ThreadPoolExecutor</code> 和 <code>Future</code>。<strong>Future</strong> 是一个“尚未完成的结果句柄”：提交任务时立刻拿到它，之后用 <code>result()</code> 等结果；任务抛异常时，<code>result()</code> 会把异常重新抛出来。</p>
+<p>先看最小线程池版本：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/runners.py（片段）</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_threads(ids, delay, workers<span class="op">=</span><span class="dv">8</span>, fail_ids<span class="op">=</span><span class="bu">frozenset</span>()):</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    results <span class="op">=</span> []</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> ThreadPoolExecutor(max_workers<span class="op">=</span>workers) <span class="im">as</span> executor:</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        futures <span class="op">=</span> [</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            executor.submit(_safe_fetch, item_id, delay, fail_ids)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> item_id <span class="kw">in</span> ids</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        ]</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> future <span class="kw">in</span> as_completed(futures):</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            results.append(future.result())</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sorted</span>(results, key<span class="op">=</span><span class="kw">lambda</span> item: item[<span class="st">"item_id"</span>])</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>submit</code> 把一个调用排进池子，立刻返回 <code>Future</code>；<code>as_completed(futures)</code> 按“谁先完成”的顺序产出 Future，而不是按提交顺序。所以最后要按 <code>item_id</code> 排序；否则每次运行的输出顺序都可能不同。<code>with ThreadPoolExecutor(...)</code> 退出时会等池子里的任务结束，并回收线程。</p>
+<p><code>Future</code> 可以想成取餐号：提交时拿到号，任务在后台做；<code>result()</code> 是“站到柜台前等”，任务没完成就阻塞，完成了就返回结果，失败了就把异常抛给你。先 <code>submit</code> 完 8 个再逐个 <code>result()</code>，等待就重叠了；如果 <code>submit</code> 一个就立刻 <code>result()</code>，又退回串行。<code>as_completed</code> 则是“谁先做好谁先叫号”，适合边完成边处理；代价是顺序不稳定，需要自己排序或记录输入位置。</p>
+<p>单个任务失败怎么办？<code>future.result()</code> 会抛异常；如果直接让异常冒出去，其他已经完成的结果也可能丢在循环里。本章用一个安全包装，把失败转成一条 <code>status="error"</code> 的结果：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/runners.py（片段）</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> _safe_fetch(item_id, delay, fail_ids):</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> fetch_detail(item_id, delay, fail_ids)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">Exception</span> <span class="im">as</span> exc:</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> error_detail(item_id, exc)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>except Exception</code> 在这里是故意的：每个查询互相独立，一个失败不应该拖垮整批；但不要用它吞掉 <code>KeyboardInterrupt</code> 这类 <code>BaseException</code>。失败结果保留 <code>item_id</code> 和错误信息，调用方可以逐条展示，也可以决定重试。第 16 章的 <code>@retry</code> 可以套在单个查询上，但本章不引入，避免把并发和重试混在一起。</p>
+<p>跑线程版：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> threads</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>模式=threads 成功=8 失败=0 总耗时=&lt;本机数值&gt;s</code></pre>
+<p>8 个 worker、8 个任务，等待几乎完全重叠，本机应接近 0.2 秒。把 <code>SHIGUANG_WORKERS</code> 改成 4，8 个任务分两批，时间会接近 0.4 秒；说明线程池的并发度受 worker 数限制，不是“提交了就无限并行”。</p>
+<p><code>max_workers</code> 不是越大越好。I/O 密集时可以比 CPU 核数多一些，因为线程大部分时间在等；但下游连接池、文件句柄、内存和日志都有上限，开 1000 个线程不会让 1000 个请求同时成功，只会把压力推给下游或让切换成本上升。真实项目里通常从一个小值开始，压测后再调；本章固定 8，只是为了让 8 个任务一轮跑完。</p>
+<p>线程里的异常不会自动消失，它会藏在 <code>Future</code> 里，等 <code>result()</code> 时才抛出来；如果永远不 <code>result()</code>，这个异常就被静默丢掉了，Python 3.12 的 <code>concurrent.futures.Future</code> 不会在垃圾回收时替你报警（<code>asyncio.Task</code> 才有“Task exception was never retrieved”这一类提示）。所以提交了任务就要有人收结果，或者明确记录“这个任务失败了”。这也是 <code>_safe_fetch</code> 存在的理由：它把异常变成可展示的结果，让每个 <code>item_id</code> 都有一条记录。</p>
+<p>注入一个失败：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="va">$env</span><span class="op">:</span><span class="va">SHIGUANG_FAIL_IDS</span> <span class="op">=</span> <span class="st">"SP007"</span><span class="op">;</span> python main<span class="op">.</span><span class="fu">py</span> threads<span class="op">;</span> <span class="fu">Remove-Item</span> Env<span class="op">:</span>SHIGUANG_FAIL_IDS</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>PowerShell 的 <code>$env:</code> 会留在当前会话；这条命令在同一行清掉。bash 用 <code>SHIGUANG_FAIL_IDS=SP007 python main.py threads</code> 的前缀写法，不会污染后续命令。</p>
+<pre class="text"><code>模式=threads 成功=7 失败=1 总耗时=&lt;本机数值&gt;s
+失败：SP007（SP007 查询超时（构造示例））</code></pre>
+<p>其他 7 条结果仍在，顺序仍按 <code>item_id</code>。这就是“单个失败不丢其他结果”。</p>
+<p><strong>表 17.2 线程池的四个要点</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>要点</th>
+<th>说明</th>
+<th>常见错误</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>max_workers</code></td>
+<td>同时干活的线程上限</td>
+<td>以为越大越快；线程太多增加切换和内存</td>
+</tr>
+<tr class="even">
+<td><code>submit</code>/<code>Future</code></td>
+<td>提交后立刻拿到结果句柄</td>
+<td>提交完不等 <code>result()</code>，任务异常没人接</td>
+</tr>
+<tr class="odd">
+<td><code>as_completed</code></td>
+<td>按完成顺序产出</td>
+<td>以为它按提交顺序；输出顺序不稳定</td>
+</tr>
+<tr class="even">
+<td><code>map</code></td>
+<td>按输入顺序返回结果</td>
+<td>一个任务失败时，迭代到它就抛异常，后续结果不易处理</td>
+</tr>
+</tbody>
+</table>
+<p><code>executor.map</code> 更短，适合“每个输入都要成功、按顺序拿结果”的场景；要逐条处理失败，<code>as_completed</code> 更清楚。两者都不是“更高级”，看你要顺序还是要逐条错误。</p>
+<p>线程池解决的是“等待重叠”，不是“算得更快”。如果任务是纯 Python 计算，多个线程会争同一把 GIL，速度通常不会提升，甚至因为切换变慢。下一节用进程池处理这类任务。</p>
+</section>
+<section id="进程cpu-密集时换一条路" class="level2" data-number="17.3">
+<h2 data-number="17.3" class="anchored" data-anchor-id="进程cpu-密集时换一条路"><span class="header-section-number">17.3</span> 进程：CPU 密集时换一条路</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：读完能解释 GIL 为什么让线程帮不上 CPU 密集任务；能写 <code>ProcessPoolExecutor</code> 版本；能说清 Windows spawn、入口守卫和进程启动开销。</p>
+</blockquote>
+<p><code>cpu_task</code> 是一个纯 Python 循环，故意不调用会释放 GIL 的库函数：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/cpu_task.py</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cpu_task(item_id: <span class="bu">str</span>, rounds: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="bu">int</span>:</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    seed <span class="op">=</span> <span class="bu">sum</span>(<span class="bu">ord</span>(ch) <span class="cf">for</span> ch <span class="kw">in</span> item_id)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> index <span class="kw">in</span> <span class="bu">range</span>(rounds):</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>        total <span class="op">=</span> (total <span class="op">+</span> index <span class="op">*</span> seed) <span class="op">%</span> <span class="dv">1_000_003</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> total</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>每个任务算 150 万次循环，8 个任务。串行跑完要几秒；开 4 个线程，时间通常和串行差不多，因为它们轮流拿 GIL；开 4 个进程，才可能真正同时算。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/runners.py（片段）</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_processes(ids, rounds, workers<span class="op">=</span><span class="dv">4</span>):</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    item_ids <span class="op">=</span> <span class="bu">list</span>(ids)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> ProcessPoolExecutor(max_workers<span class="op">=</span>workers) <span class="im">as</span> executor:</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="bu">list</span>(executor.<span class="bu">map</span>(cpu_task, item_ids, itertools.repeat(rounds)))</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>GIL 不是“所有操作都串行”。线程执行 <code>time.sleep</code>、文件读写、网络等待时，通常会释放 GIL，让别的线程跑；所以线程池对 I/O 密集有效。真正被卡住的是纯 Python 字节码的并行执行：两个线程都在算 <code>total = (total + index * seed) % 1_000_003</code>，同一时刻只有一个能持有 GIL。C 扩展如果显式释放 GIL（例如部分数值库），线程也可能并行；本章不展开，只记住“纯 Python 计算用进程”。</p>
+<p><code>ProcessPoolExecutor</code> 的接口和线程池很像，但每个任务要跨进程传递：函数和参数必须能 <strong>pickle</strong>（序列化成字节），所以 <code>cpu_task</code> 要放在模块顶层，不能是 lambda 或嵌套函数。Windows 默认用 <strong>spawn</strong> 启动子进程：子进程重新导入主模块，所以入口必须放在 <code>if __name__ == "__main__":</code> 下，否则会递归启动。<code>main.py</code> 已经这样写：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">raise</span> <span class="pp">SystemExit</span>(main())</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>跑 CPU 对比：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> cpu</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>CPU 任务：8 个，rounds=&lt;本机数值&gt;
+sequential=&lt;本机数值&gt;s
+threads(4)=&lt;本机数值&gt;s
+processes(4)=&lt;本机数值&gt;s</code></pre>
+<p>本机上 <code>threads(4)</code> 通常接近 <code>sequential</code>，<code>processes(4)</code> 在 4 核以上机器上更快；如果 CPU 核少、任务太小，进程池可能因为启动和序列化反而更慢。这不是 bug，是并行的成本。时间数字以本机为准，不要拿一台机器的结果推断所有机器。</p>
+<p>进程池的启动成本在 Windows 上尤其明显：每个子进程要重新启动解释器、导入模块、反序列化任务；如果单个任务只有几毫秒，启动成本可能比计算还长。判断方法是把任务规模调大再比：规模很小时进程池慢，不代表进程池没用；规模大时仍然不加速，才要检查是不是 I/O、锁或数据复制占了大头。<code>cpu_task</code> 的 <code>rounds</code> 就是给你调规模的旋钮。</p>
+<p><code>executor.map</code> 按输入顺序返回结果，看起来比 <code>as_completed</code> 省心；但它把“顺序”和“异常”绑在一起：迭代到某个失败任务时才抛异常，后面的结果不容易逐条处理。本章 CPU 对比用 <code>map</code>，是因为 8 个任务都成功、只看结果是否一致；真实业务里要逐条记录失败，还是用 <code>as_completed</code> 或 <code>submit</code> 更清楚。</p>
+<p><strong>表 17.3 线程 vs 进程</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>维度</th>
+<th>线程</th>
+<th>进程</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>内存</td>
+<td>共享进程内存</td>
+<td>各自独立</td>
+</tr>
+<tr class="even">
+<td>适合</td>
+<td>I/O 等待</td>
+<td>CPU 计算</td>
+</tr>
+<tr class="odd">
+<td>GIL</td>
+<td>受同一把 GIL 限制</td>
+<td>每个进程有自己的解释器/GIL</td>
+</tr>
+<tr class="even">
+<td>启动成本</td>
+<td>低</td>
+<td>高（Windows spawn 更明显）</td>
+</tr>
+<tr class="odd">
+<td>数据传递</td>
+<td>直接读写共享对象</td>
+<td>要 pickle，跨进程复制</td>
+</tr>
+<tr class="even">
+<td>共享状态</td>
+<td>要锁</td>
+<td>默认不共享，通信要显式做</td>
+</tr>
+</tbody>
+</table>
+<p>进程池不是“线程池的升级版”。任务小、数据大、需要频繁共享状态时，进程池的序列化和复制成本会吃掉收益；这时串行或线程更合适。本章只讲最小用法，进程间通信、共享内存、<code>multiprocessing</code> 原语留到 L3/方向册。</p>
+<p>还有三个常见坑：</p>
+<ul>
+<li>在 Jupyter/交互式窗口里直接跑进程池，子进程可能重新导入 notebook，报错或递归；用 <code>python main.py cpu</code> 这样的脚本运行。</li>
+<li>在 Windows 上忘了 <code>if __name__ == "__main__"</code>，子进程会再次执行入口，可能出现“不断开进程”。</li>
+<li>以为进程池能直接改主进程的列表；子进程改的是自己的副本，主进程看不到。</li>
+</ul>
+<p>线程适合“等”，进程适合“算”。如果一个任务既有等待又有计算，先拆开：等待部分用线程/async，计算部分用进程；不要把所有东西塞进一个池子。</p>
+</section>
+<section id="async单线程里的协作" class="level2" data-number="17.4">
+<h2 data-number="17.4" class="anchored" data-anchor-id="async单线程里的协作"><span class="header-section-number">17.4</span> async：单线程里的协作</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能写最小 <code>async def</code>/<code>await</code>；能用 <code>asyncio.gather</code> 并发多个查询；能说清事件循环、协程和线程的区别。</p>
+</blockquote>
+<div class="callout callout-style-default callout-concept callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Concept</span>核心概念 C17-3：异步与事件循环
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>协程（coroutine）</strong> 是用 <code>async def</code> 定义、能在 <code>await</code> 处暂停和恢复的函数；<strong>事件循环（event loop）</strong> 是单线程里调度多个协程的循环；<strong>任务（task）</strong> 是事件循环调度的协程包装。类比：一个服务员在等一桌下单时去另一桌，不是多雇几个服务员。单线程也能同时等很多桌，但服务员不能停下来做一件不放手的事。</p>
+</div>
+</div>
+<p>线程版靠操作系统切换线程；async 版靠协程在 <code>await</code> 处主动让出。先看异步查询：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/fetch.py（片段）</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> fetch_detail_async(item_id, delay, fail_ids<span class="op">=</span><span class="bu">frozenset</span>()):</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">await</span> asyncio.sleep(delay)  <span class="co"># 让出事件循环；不是 time.sleep</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> item_id <span class="kw">in</span> fail_ids:</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">TimeoutError</span>(<span class="ss">f"</span><span class="sc">{</span>item_id<span class="sc">}</span><span class="ss"> 查询超时（构造示例）"</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"item_id"</span>: item_id, <span class="st">"status"</span>: <span class="st">"ok"</span>}</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>await asyncio.sleep(delay)</code> 和 <code>time.sleep(delay)</code> 看起来像，行为完全不同：前者把控制权交回事件循环，循环可以去跑别的任务；后者把整个线程停住，循环也停了。把 <code>time.sleep</code> 写进 <code>async def</code>，所有任务都会一起卡住；这是下一节的重点。</p>
+<p>调用 <code>fetch_detail_async("SP001", 0.2)</code> 不会立刻执行函数体，而是返回一个<strong>协程对象</strong>；只有 <code>await</code> 它、交给 <code>gather</code>，或者用 <code>create_task</code> 包成任务，事件循环才会调度它。只创建不 await，通常会看到“coroutine was never awaited”的警告，任务根本没跑。<code>asyncio.create_task</code> 把协程包装成任务并立即排进循环，适合“先启动、稍后收结果”的场景；本章的 <code>gather</code> 已经够用。</p>
+<p>用 <code>asyncio.gather</code> 同时启动 8 个查询：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/runners.py（片段）</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> _run_async(ids, delay, fail_ids):</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    details <span class="op">=</span> <span class="cf">await</span> asyncio.gather(</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">*</span>(_fetch_safe_async(item_id, delay, fail_ids) <span class="cf">for</span> item_id <span class="kw">in</span> ids)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sorted</span>(details, key<span class="op">=</span><span class="kw">lambda</span> item: item[<span class="st">"item_id"</span>])</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_async(ids, delay, fail_ids<span class="op">=</span><span class="bu">frozenset</span>()):</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> asyncio.run(_run_async(<span class="bu">list</span>(ids), delay, fail_ids))</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>asyncio.run</code> 创建一个事件循环，跑完协程后关闭它；它不能在已经有事件循环的环境里再调用（比如 Jupyter 里直接 <code>asyncio.run</code> 会报错，应该用 <code>await</code> 或脚本）。<code>gather</code> 把多个 awaitable 一起跑，结果按输入顺序返回；本章的 <code>_fetch_safe_async</code> 已经把单个失败转成 error 结果，所以 <code>gather</code> 不会因为一个失败丢掉整批。</p>
+<p>如果不用安全包装，<code>gather</code> 默认在第一个异常处把异常抛给调用方；其他任务不一定被取消，可能继续在后台跑，最后留下“Task exception was never retrieved”的 warning。<code>gather(return_exceptions=True)</code> 会把异常当成结果返回，适合“要收齐所有结果再统一处理”的场景；<code>TaskGroup</code> 则相反，它把一组任务当成一个结构，一个失败时会取消兄弟任务。三种策略没有绝对好坏，取决于你要“全部收齐”还是“快速失败”。</p>
+<p>跑 async 版：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> async</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>模式=async 成功=8 失败=0 总耗时=&lt;本机数值&gt;s</code></pre>
+<p>8 个 <code>asyncio.sleep(0.2)</code> 在单线程里重叠，本机应接近 0.2 秒。线程版和 async 版的墙钟时间接近，但机制不同：线程由操作系统抢占式切换，async 由协程在 <code>await</code> 处协作式让出。线程适合“阻塞库改不动”的场景；async 适合“大量连接、每个都在等”的场景。</p>
+<p>线程和 async 不是互斥的。一个常见组合是：用 async 处理大量连接，把阻塞的文件/数据库调用用 <code>to_thread</code> 丢到线程池；或者用线程池跑阻塞库，再在主线程里用队列收结果。选择的关键不是“哪个更快”，而是“哪一层能改、哪一层不能改”：老库只给同步接口，就用线程/<code>to_thread</code>；新代码全链路可 async，就用 async。</p>
+<p>图 17.2 只回答一个问题：一个线程怎么同时等多个任务。</p>
+<div id="fig-ch17-loop" class="quarto-float quarto-figure quarto-figure-center anchored" alt="流程图：asyncio.run 启动事件循环；循环运行任务 A，A 在 await 处让出；循环运行任务 B；B 也让出；循环恢复 A。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch17-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    RUN["asyncio.run"] --&gt; LOOP["事件循环&lt;br/&gt;单线程"]
+    LOOP --&gt; A["任务 A&lt;br/&gt;await sleep"]
+    A -. "让出" .-&gt; LOOP
+    LOOP --&gt; B["任务 B&lt;br/&gt;await sleep"]
+    B -. "让出" .-&gt; LOOP
+    LOOP --&gt; C["恢复任务 A&lt;br/&gt;继续执行"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch17-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;17.2: 事件循环：任务 A 在 await 处让出，循环去跑任务 B；等 A 的等待完成后再恢复。单线程，不是多线程
+</figcaption>
+</figure>
+</div>
+<p>async 不是“更快的线程”。它省的是线程创建/切换的成本，适合大量 I/O 等待；如果任务是 CPU 计算，协程仍然在同一个线程里跑，不会变快。把 CPU 任务放进 <code>async def</code> 还会堵住事件循环，比线程版更糟。</p>
+<p>下一节看 async 最容易犯的错：把阻塞调用放进协程。</p>
+</section>
+<section id="async-的边界别堵住事件循环" class="level2" data-number="17.5">
+<h2 data-number="17.5" class="anchored" data-anchor-id="async-的边界别堵住事件循环"><span class="header-section-number">17.5</span> async 的边界：别堵住事件循环</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2→L3）</strong>：读完能说出 <code>time.sleep</code> 为什么会堵住事件循环；能用 <code>asyncio.to_thread</code> 包装阻塞调用；能用 <code>async with</code> 清理资源；能读懂 async generator，并知道它在方向 A SSE 中的位置。</p>
+</blockquote>
+<p>先做一个实验：一个 heartbeat 协程每 0.02 秒加一次计数，同时主协程执行 0.3 秒的阻塞 <code>time.sleep</code>。如果事件循环被堵住，heartbeat 在这 0.3 秒里不会增加。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/async_patterns.py（片段）</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> heartbeat(stop, interval<span class="op">=</span><span class="fl">0.05</span>):</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    count <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> <span class="kw">not</span> stop.is_set():</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">await</span> asyncio.sleep(interval)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>        count <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> count</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/main.py（片段）</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> _heartbeat_demo():</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">async</span> <span class="kw">def</span> count_ticks(use_to_thread):</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>        stop <span class="op">=</span> asyncio.Event()</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>        task <span class="op">=</span> asyncio.create_task(heartbeat(stop, interval<span class="op">=</span><span class="fl">0.02</span>))</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">await</span> asyncio.sleep(<span class="fl">0.1</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> use_to_thread:</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>            <span class="cf">await</span> asyncio.to_thread(time.sleep, <span class="fl">0.3</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>            time.sleep(<span class="fl">0.3</span>)</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>        stop.<span class="bu">set</span>()</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="cf">await</span> task</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>    blocked <span class="op">=</span> <span class="cf">await</span> count_ticks(use_to_thread<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>    offloaded <span class="op">=</span> <span class="cf">await</span> count_ticks(use_to_thread<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> blocked, offloaded</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> heartbeat</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>heartbeat：阻塞版 ticks=&lt;本机数值&gt;，to_thread 版 ticks=&lt;本机数值&gt;</code></pre>
+<p>阻塞版的 ticks 明显更少：<code>time.sleep</code> 期间事件循环停摆，heartbeat 没机会跑。<code>asyncio.to_thread</code> 把阻塞函数放到线程池里执行，事件循环继续调度其他协程；ticks 就恢复正常。<code>to_thread</code> 不是让阻塞函数变成异步，它只是把“堵”挪到另一个线程。</p>
+<p><code>to_thread</code> 也有边界：它默认用解释器的线程池，线程数有上限；大量阻塞调用同时扔进去，仍会排队。它适合“少量、偶发”的阻塞库调用，不适合把整个 CPU 密集任务塞进去。另一个选择是 <code>loop.run_in_executor</code>，<code>to_thread</code> 是它的便捷包装；本章只用 <code>to_thread</code>，知道底层是线程池即可。</p>
+<p>异步资源也要清理。第 5 章学过用 <code>with</code> 管文件；async 版用 <code>async with</code>，<code>@asynccontextmanager</code> 是最小写法：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/async_patterns.py（片段）</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="at">@asynccontextmanager</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> async_timer(name):</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    state <span class="op">=</span> {}</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    started <span class="op">=</span> time.perf_counter()</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> state</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">finally</span>:</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>        state[<span class="st">"elapsed"</span>] <span class="op">=</span> time.perf_counter() <span class="op">-</span> started</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>        logger.info(<span class="st">"</span><span class="sc">%s</span><span class="st"> 用时 </span><span class="sc">%.1f</span><span class="st"> ms"</span>, name, state[<span class="st">"elapsed"</span>] <span class="op">*</span> <span class="dv">1000</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>yield</code> 之前是进入，<code>yield</code> 之后是退出；即使 <code>async with</code> 块里抛异常，<code>finally</code> 也会执行，异常继续向外抛。它对应类版的 <code>__aenter__</code>/<code>__aexit__</code>；本章主线用装饰器版，类版作为选做。不要把 <code>__aexit__</code> 写成 <code>return True</code>，那会吞掉异常。</p>
+<p><code>async with</code> 的清理顺序和同步 <code>with</code> 一样：先进入、后退出；多个异步资源嵌套时，内层先退出。区别是 <code>__aenter__</code>/<code>__aexit__</code> 返回 awaitable，进入和退出本身也要等。写异步连接、异步文件、异步锁时，优先用 <code>async with</code>，不要手写 <code>try/finally</code> 再忘记 <code>await</code> 关闭。</p>
+<p>async generator 负责“边等边产出”。同步生成器用 <code>yield</code> 一次给一个值（第 16 章展开）；async generator 用 <code>async def</code> + <code>yield</code>，消费端用 <code>async for</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/async_patterns.py（片段）</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> stream_details(ids, delay, fail_ids<span class="op">=</span><span class="bu">frozenset</span>()):</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> item_id <span class="kw">in</span> ids:</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span>:</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>            <span class="cf">yield</span> <span class="cf">await</span> fetch_detail_async(item_id, delay, fail_ids)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">except</span> <span class="pp">Exception</span> <span class="im">as</span> exc:</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>            <span class="cf">yield</span> error_detail(item_id, exc)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> stream</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>[&lt;本机数值&gt;s] SP001 ok
+[&lt;本机数值&gt;s] SP002 ok
+...
+模式=stream 总耗时=&lt;本机数值&gt;s</code></pre>
+<p>每查完一个就输出一个，不必等 8 个全完成。方向 A 第 5 章的 SSE 就是这种形状：服务器一边等模型/工具，一边把片段推给浏览器。本章只做本地模拟，不展开 SSE 协议。</p>
+<p>async generator 也有“单次消费”和“提前关闭”的边界：消费端 <code>break</code> 退出 <code>async for</code> 时，不要假设生成器已经立刻关闭；需要显式 <code>aclose()</code> 或依赖事件循环的清理机制。它是拉式的：消费端不请求 <code>__anext__</code>，生成器停在 <code>yield</code>，不会自己继续产出；本章的 <code>stream_details</code> 不会因为消费慢而无限堆积。会堆积的是“生产端有独立任务或上游缓冲”的管道；那种系统才需要<strong>背压（backpressure）</strong>（有界队列/信号量）。挑战 4 做的是后者，不是 async generator 本身的性质。</p>
+<p>超时和取消是 L3 的边界，先知道名字：<code>asyncio.timeout</code>/<code>wait_for</code> 给等待设上限；<code>Task.cancel</code> 请求取消；<code>asyncio.TaskGroup</code> 把一组任务当成一个结构，一个失败时可以取消兄弟任务。取消不是“立刻杀死”，协程要在 <code>await</code> 点或 <code>finally</code> 里清理；这部分在挑战里练，不纳入 L2 验收。</p>
+<p>为什么超时重要？因为并发把多个等待叠在一起，只要有一个下游不返回，整个批次可能永远不结束。给每个查询设上限，失败就记录并继续，才能让“部分成功”变成可交付的结果；这和线程版的 <code>_safe_fetch</code> 是同一个思路，只是换成异步的取消/超时机制。</p>
+<p><strong>表 17.4 async 常见坑</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>现象</th>
+<th>原因</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>所有任务一起卡住</td>
+<td>在协程里调用 <code>time.sleep</code>/阻塞库</td>
+<td>用 <code>asyncio.sleep</code> 或 <code>asyncio.to_thread</code></td>
+</tr>
+<tr class="even">
+<td><code>asyncio.run</code> 报“already running”</td>
+<td>Jupyter/已有事件循环</td>
+<td>用 <code>await</code> 或脚本运行</td>
+</tr>
+<tr class="odd">
+<td>只创建协程，没执行</td>
+<td>调用 <code>async def</code> 只得到协程对象</td>
+<td><code>await</code>、<code>gather</code> 或 <code>create_task</code></td>
+</tr>
+<tr class="even">
+<td>一个失败，其他结果没了</td>
+<td>异常直接冒出 <code>gather</code></td>
+<td>每个任务包装错误，或 <code>return_exceptions=True</code></td>
+</tr>
+<tr class="odd">
+<td>异步文件/连接没关</td>
+<td>没用 <code>async with</code>/<code>finally</code></td>
+<td>异步上下文管理器</td>
+</tr>
+<tr class="even">
+<td>任务取消后资源泄漏</td>
+<td>没在 <code>finally</code> 清理</td>
+<td>取消也要走清理路径</td>
+</tr>
+</tbody>
+</table>
+<p>async 的边界一句话：单线程协作式，适合大量等待；任何“不放手”的阻塞或计算都会拖住所有人。</p>
+</section>
+<section id="怎么选哪里会坏" class="level2" data-number="17.6">
+<h2 data-number="17.6" class="anchored" data-anchor-id="怎么选哪里会坏"><span class="header-section-number">17.6</span> 怎么选，哪里会坏</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2→L3）</strong>：读完能按 I/O/CPU、任务数、共享状态选串行/线程/进程/async；能说清竞态和锁；知道什么时候不该用并发。</p>
+</blockquote>
+<p>先给选型表。不要从“哪个技术新”出发，从“任务在等还是在算、有多少个、要不要共享状态”出发。</p>
+<p><strong>表 17.5 选型表</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>场景</th>
+<th>首选</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>8 行数据、任务有先后依赖</td>
+<td>串行</td>
+<td>并发增加调试成本，收益小</td>
+</tr>
+<tr class="even">
+<td>多个网络/磁盘等待，阻塞库改不动</td>
+<td>线程池</td>
+<td>线程在 I/O 时释放 GIL</td>
+</tr>
+<tr class="odd">
+<td>大量连接，代码可改成 async</td>
+<td>asyncio</td>
+<td>单线程调度大量等待，开销小</td>
+</tr>
+<tr class="even">
+<td>纯 Python CPU 计算，多核可用</td>
+<td>进程池</td>
+<td>绕过 GIL，真正并行</td>
+</tr>
+<tr class="odd">
+<td>任务很小、数据很大、频繁共享</td>
+<td>串行/线程</td>
+<td>进程启动与序列化成本可能吃掉收益</td>
+</tr>
+<tr class="even">
+<td>只有一个调用点</td>
+<td>普通函数/循环</td>
+<td>不必引入池子和 Future</td>
+</tr>
+</tbody>
+</table>
+<p>并发不是默认正确。第 15 章讲过过度工程：为 8 行数据加缓存、加类层次是过度工程；为一个重复三次的等待模式加线程池，也要先看收益。判断标准是“等待占比 + 任务数 + 失败影响”，不是“别人都在用”。</p>
+<p>选型前先问三个问题：第一，任务是“等”还是“算”？等得多，线程/async 才有空间；算得多，才考虑进程。第二，任务之间要不要共享状态？要频繁共享，线程加锁或串行更简单；进程默认不共享，反而要显式通信。第三，失败一个任务要不要影响整批？要部分成功，就得像 <code>_safe_fetch</code> 一样逐条收结果；要快速失败，就让它早抛。三个答案组合起来，通常只剩一个合理选项。</p>
+<p>线程共享内存，所以共享可变状态要加锁。下面是一个构造示例：4 个线程各加 2000 次，故意在“读”和“写”之间 <code>time.sleep(0)</code> 让出 GIL，放大竞态；另一个计数器用 <code>Lock</code> 包住读改写。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch17/thread_safety.py（片段）</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> unsafe_work():</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(iterations):</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> unsafe[<span class="dv">0</span>]</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="dv">0</span>)          <span class="co"># 构造手段：主动让出 GIL</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>        unsafe[<span class="dv">0</span>] <span class="op">=</span> value <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> safe_work():</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(iterations):</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> lock:</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>            value <span class="op">=</span> safe[<span class="dv">0</span>]</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>            time.sleep(<span class="dv">0</span>)      <span class="co"># 真实代码不要在锁里 sleep</span></span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>            safe[<span class="dv">0</span>] <span class="op">=</span> value <span class="op">+</span> <span class="dv">1</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>c <span class="st">"from thread_safety import compare_counter; print(compare_counter())"</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>(&lt;期望值&gt;, &lt;无锁结果，通常小于期望值&gt;, &lt;加锁结果，等于期望值&gt;)</code></pre>
+<p><code>counter += 1</code> 不是原子操作：它至少包含“读、加、写”三步；线程可能在两步之间被切换，另一个线程读到旧值，最后两次加只生效一次。GIL 只保证同一时刻一个线程执行 Python 字节码，不保证这三步不被穿插。锁把临界区变成“同一时刻只有一个线程进入”，代价是其他线程等待；锁的范围要小，别把整个循环包进去。</p>
+<p><strong>竞态条件（race condition）</strong> 就是“结果取决于谁先谁后”的 bug；它不一定每次都出现，所以最难查。上面的 <code>time.sleep(0)</code> 是人为放大，让丢失更新稳定出现；真实代码里，网络延迟、日志、GC 都可能充当“让出”的点。判断一段代码有没有竞态，看它是否“多个线程读写同一块可变状态，且没有同步”；只看代码行数或运行一次的结果不够。</p>
+<p>死锁是锁的极端情况：两个线程各持一把锁，又等对方那把。L3 挑战会构造并修复；L2 只需要记住“固定获取顺序、尽量只持一把锁、给等待设上限”。超时/取消同理：不要让程序无限等一个不会回来的任务。</p>
+<p>什么时候不该用并发：</p>
+<ul>
+<li>任务有强顺序依赖：后一步要用前一步的结果，并发没有重叠空间。</li>
+<li>共享状态复杂：锁、队列、状态机带来的 bug 比省下的时间更贵。</li>
+<li>任务太小：线程/进程启动成本超过等待。</li>
+<li>调试优先：串行栈最清楚；先跑通，再并发。</li>
+</ul>
+<p>并发代码的测试要覆盖“失败”和“顺序”，不能只测全成功。至少测：一个任务失败时其他结果还在；输出顺序稳定；异步资源在异常时清理；进程池入口在 Windows 下不会递归。时间断言只做量级/趋势，不做“必须小于 0.2 秒”这种硬断言，否则 CI 机器一忙就红。测试替身用 <code>delay=0.001</code> 和 <code>fail_ids</code>，不要真的等 0.2 秒。</p>
+<p>生产侧的地图：Web 服务器通常用线程/async 处理多个请求；FastAPI/uvicorn 的事件循环、不要阻塞、async generator 用于 SSE 在方向 A 第 5 章；异步任务队列（长任务、重试、幂等、webhook）也在那里。本章只给最小必要知识，不展开框架。</p>
+</section>
+<section id="交付ch17-的文件与验证" class="level2" data-number="17.7">
+<h2 data-number="17.7" class="anchored" data-anchor-id="交付ch17-的文件与验证"><span class="header-section-number">17.7</span> 交付：ch17 的文件与验证</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：读完能整理 ch17 的文件、按命令复跑，并说清哪些结果以本机为准、哪些没有验证。</p>
+</blockquote>
+<pre class="text"><code>code/shiguang/ch17/
+├── main.py              # sequential / threads / async / stream / cpu / heartbeat
+├── fetch.py             # 模拟同步/异步查询；不访问网络
+├── runners.py           # 串行、线程、async、进程池运行器
+├── cpu_task.py          # 纯 Python CPU 任务
+├── async_patterns.py    # async with、async generator、heartbeat
+├── thread_safety.py     # 竞态 + Lock
+├── settings.py          # 环境变量
+├── products.csv         # 8 行教学合成表，沿用 ch16
+├── requirements.txt     # 只锁 pytest/ruff
+├── pyproject.toml
+├── README.md
+├── CHECKLIST.md         # 工程清单与状态
+├── review-record.md     # 维护者 G8 审查记录
+└── tests/
+    ├── test_runners.py
+    ├── test_async_patterns.py
+    └── test_cli.py</code></pre>
+<p>这个目录不是平台功能，而是四个最小实验：I/O 等待的串行/线程/async 对比、CPU 计算的线程/进程对比、异步清理、共享状态加锁。<code>fetch.py</code> 只负责“等和返回”，<code>runners.py</code> 只负责“怎么调度”，<code>main.py</code> 只负责“跑哪个模式并打印”，三者分开才能替换其中一层而不影响其他层。<code>products.csv</code> 只提供 8 个 <code>item_id</code>，查询不读价格字段。</p>
+<p>README 至少写清五件事：环境与安装命令、六种运行模式、环境变量默认值、预期输出形态、未验证边界（macOS/Linux、真实 HTTP）。写 README 时不要把本机时间写成“标准答案”；读者机器不同，输出不同是正常的。遇到激活策略、进程池守卫、<code>asyncio.run</code> 报错，README 要给排查入口，而不是只写“应该能跑”。</p>
+<p>至少跑这四条：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> sequential</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> threads</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> async</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> cpu</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>再跑测试与检查：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pytest <span class="op">-</span>q</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>ruff check <span class="op">.</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>ruff format <span class="op">--</span>check <span class="op">.</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m compileall <span class="op">-</span>q main<span class="op">.</span><span class="fu">py</span> settings<span class="op">.</span><span class="fu">py</span> fetch<span class="op">.</span><span class="fu">py</span> runners<span class="op">.</span><span class="fu">py</span> cpu_task<span class="op">.</span><span class="fu">py</span> async_patterns<span class="op">.</span><span class="fu">py</span> thread_safety<span class="op">.</span><span class="fu">py</span> tests</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>交付时写三段：我跑了什么、哪些通过、哪些没验证。本章参考实现未在本机执行，正文不写“已通过”；时间/测试数以本机为准。命令以 Windows 为主；macOS/Linux 未验证。</p>
+<p>每条命令都要在 <code>ch17</code> 目录下跑；换目录后 <code>products.csv</code> 的 <code>Path(__file__).with_name(...)</code> 仍能找到文件，但 <code>pytest</code> 的 <code>pythonpath</code> 和相对导入依赖当前目录。复制到书外练习目录时，整目录一起复制；不要把 <code>.venv</code>、<code>logs</code>、<code>__pycache__</code> 带进 Git。复跑顺序建议先行为命令（sequential/threads/async/cpu），再 pytest；先跑测试会出现“测试绿但 CLI 输出坏了”的假安全感。</p>
+<p>不要做这些：把 <code>ch16</code> 改掉；把模拟查询说成真实 HTTP；把一次运行的时间说成“加速比”；把进程池测试的耗时写进断言。</p>
+<p>本章写作时的主流做法是 Python 3.12 + 标准库（<code>concurrent.futures</code>、<code>asyncio</code>、<code>threading</code>）+ pytest；并发模型、GIL、事件循环是原理层，<code>ThreadPoolExecutor</code>/<code>asyncio</code> 的具体 API 是工具层，请查最新文档：<a href="https://docs.python.org/3/library/concurrent.futures.html">concurrent.futures</a>、<a href="https://docs.python.org/3/library/asyncio.html">asyncio</a>、<a href="https://docs.python.org/3/library/asyncio-task.html">asyncio-task</a>、<a href="https://docs.python.org/3/library/threading.html">threading</a>、<a href="https://docs.python.org/3/library/multiprocessing.html">multiprocessing</a>、<a href="https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager">contextlib.asynccontextmanager</a>。</p>
+<p>并发把“等”重叠了，但类型仍然靠注释和记忆；下一章的问题是：能不能让工具在运行前发现“传错了”？第 18 章（🟡 选读）讲类型系统进阶与重构。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先练习，再验收，后自检。</p>
+<section id="练习起点必做-25" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="练习起点必做-25">练习起点（必做 2–5）</h3>
+<p>不要改参考实现；把 <code>ch17</code> 复制到书外，在副本里从下面四个空壳开始。先写一个会失败的测试，再填函数体。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 练习起点：函数体先留空；对照 code/shiguang/ch17/ 的参考实现</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> asyncio</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> concurrent.futures <span class="im">import</span> ProcessPoolExecutor, ThreadPoolExecutor, as_completed</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> contextlib <span class="im">import</span> asynccontextmanager</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_threads(ids, delay, workers<span class="op">=</span><span class="dv">8</span>, fail_ids<span class="op">=</span><span class="bu">frozenset</span>()):</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_processes(ids, rounds, workers<span class="op">=</span><span class="dv">4</span>):</span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-14"><a href="#cb34-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-15"><a href="#cb34-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_async(ids, delay, fail_ids<span class="op">=</span><span class="bu">frozenset</span>()):</span>
+<span id="cb34-16"><a href="#cb34-16" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb34-17"><a href="#cb34-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-18"><a href="#cb34-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-19"><a href="#cb34-19" aria-hidden="true" tabindex="-1"></a><span class="at">@asynccontextmanager</span></span>
+<span id="cb34-20"><a href="#cb34-20" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> async_timer(name):</span>
+<span id="cb34-21"><a href="#cb34-21" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb34-22"><a href="#cb34-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">yield</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>跑基线</strong>：按 README 建环境；跑 <code>python main.py sequential</code>、<code>threads</code>、<code>async</code> 各 3 次；记录总耗时，填一张 3×3 小表；说明“等待重叠”不是“CPU 变快”。</li>
+<li><strong>写线程池</strong>：在 <code>runners.py</code> 写 <code>run_threads</code>，用 <code>as_completed</code> 收集结果、按 <code>item_id</code> 排序；用 <code>$env:SHIGUANG_FAIL_IDS = "SP007"; python main.py threads; Remove-Item Env:SHIGUANG_FAIL_IDS</code> 跑一次（跑完清空），确认 7 成功 + 1 失败，其他结果不丢；补测试。</li>
+<li><strong>写进程池</strong>：在 <code>runners.py</code> 写 <code>run_processes</code>，用 <code>cpu_task</code> 比较 sequential/threads/processes；解释 GIL；确认 Windows 入口守卫；记录进程启动开销。</li>
+<li><strong>写 async</strong>：在 <code>runners.py</code> 写 <code>run_async</code>，用 <code>asyncio.gather</code> 并发 8 个查询；对比串行；用 <code>asyncio.to_thread</code> 包装阻塞版 <code>time.sleep</code>；用 <code>python main.py heartbeat</code> 观察阻塞版/<code>to_thread</code> 版 ticks 差异。</li>
+<li><strong>写 <code>async with</code></strong>：用 <code>@asynccontextmanager</code> 写 <code>async_timer</code>；在 <code>async with</code> 里故意 <code>raise RuntimeError</code>，确认清理执行、异常继续抛、没有被吞。</li>
+<li><strong>运行/读懂 async generator</strong>：跑 <code>python main.py stream</code>，用 <code>async for</code> 消费 <code>stream_details</code>；说明它用 <code>async def</code> + <code>yield</code>、消费端用 <code>async for</code>（不要求先读第 16 章）；指出方向 A SSE 的落点，但不展开 SSE。</li>
+<li><strong>测试与工程</strong>：跑 <code>python -m pytest -q</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q ...</code>；按 README 核对安装/运行命令；<code>git status</code> 无大文件/日志/缓存。</li>
+<li><strong>刷题延续（单列，不计入本章验收）</strong>：每周 2 题（慢速 1 题），至少 1 条四栏记录（题目来源/题号或任务名、模式、时间复杂度、卡点）；只查记录存在，不验题数/平台/正确率。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li>线程数扫描：<code>SHIGUANG_WORKERS=1/2/4/8</code>，记录时间，说明“不是越多越好”和收益递减。</li>
+<li>用 <code>asyncio.Semaphore</code> 限制并发数，比较 2/4/8 的差异；说明背压的直觉。</li>
+<li>用 <code>asyncio.timeout</code>/<code>wait_for</code> 给查询设上限；取消后清理；对比“无限等”。</li>
+<li><code>Future.cancel</code>/<code>executor.shutdown</code>；<code>as_completed</code> 加超时；说明任务已经开始时取消不一定生效。</li>
+<li><code>ProcessPoolExecutor</code> 的 <code>chunksize</code>/pickling 约束；小任务为什么进程池反而慢。</li>
+<li>读 <code>pytest-asyncio</code>/<code>anyio</code> 官方文档或示例，说明它们和 <code>asyncio.run</code> 的差异；不安装、不纳入验收。</li>
+<li>运行 <code>thread_safety.compare_counter</code>，量化丢失更新；用 <code>Lock</code> 修复，缩小临界区再测。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li><strong>竞态与锁</strong>：自己构造一个丢失更新，用 <code>Lock</code> 修复；解释为什么 GIL 不保证 <code>+=</code> 原子。</li>
+<li><strong>死锁</strong>：两个锁、相反获取顺序，复现死锁；用固定顺序/超时修复；说明排查思路。</li>
+<li><strong><code>TaskGroup</code> 与取消</strong>：用 <code>TaskGroup</code> 管理一组任务；一个失败时观察兄弟任务取消；对比 <code>gather(return_exceptions=True)</code>。</li>
+<li><strong>写 async generator + 背压</strong>：生产者/消费者 + 有界 <code>asyncio.Queue</code>；消费者慢时生产者怎么被限速。</li>
+<li><strong>进程间共享状态</strong>：演示进程池里修改全局变量不生效/不可 pickle 的对象报错；说明何时该用 <code>multiprocessing</code> 原语，何时该避免共享。</li>
+<li><strong>基准设计</strong>：设计一个不被噪声误导的对比：预热、3 次取中位数、分离进程启动时间、固定 CPU 规模；说明为什么不能拿一次运行下结论。</li>
+</ol>
+<blockquote class="blockquote">
+<p>必做与挑战不重复；L1 只做 1、7（运行/读懂，不要求自己写）；L2 做 2–6 并补测试；L3 可跳过。刷题只记记录，不列题单；E5 是题单唯一来源。</p>
+</blockquote>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>本章验收是<strong>选读附加验收</strong>，不计入上册统一毕业验收；跳过本章不影响第 18 章与第二部。验收不按代码行数、覆盖率或测试条数；按“能跑、能选、能说清边界”。能独立完成以下事项：</p>
+<p><strong>L1</strong></p>
+<ol type="1">
+<li>能解释并发 vs 并行、I/O 密集 vs CPU 密集，并各举本章一个例子。</li>
+<li>能跑通串行/线程/async 三种模式，记录 3 次墙钟时间，说明“等待重叠”不等于“CPU 变快”。</li>
+<li>能读懂线程池示例，说出 <code>max_workers</code>、<code>as_completed</code>、<code>Future.result()</code> 各做什么。</li>
+<li>能读懂 <code>async def</code>/<code>await</code>/<code>asyncio.run</code>/<code>gather</code> 示例，说出事件循环在等什么。</li>
+<li>能按 README 从零跑通 <code>ch17</code>；知道时间数字以本机为准。</li>
+</ol>
+<p><strong>L2</strong></p>
+<ol start="6" type="1">
+<li>能自己写线程池版本：<code>as_completed</code> 收集结果、单个任务异常不丢其他结果、输出按 <code>item_id</code> 排序。</li>
+<li>能自己写进程池版本处理 CPU 任务，并用数据说明线程 vs 进程的差异；能解释 GIL 的适用边界。</li>
+<li>能自己写 async 版本：<code>gather</code> 并发、<code>to_thread</code> 包装阻塞调用、<code>async with</code> 清理；能解释 <code>time.sleep</code> 为什么会堵住事件循环。</li>
+<li>能读懂/运行 async generator，用 <code>async for</code> 消费；能说出它用 <code>async def</code> + <code>yield</code>、消费端用 <code>async for</code>，不要求先读第 16 章；L3 能自己写/做背压。</li>
+<li>能按任务选型：I/O 等待多 → 线程/async；CPU 计算多 → 进程；任务少/依赖强 → 串行；能说出线程共享状态的风险和锁的作用。</li>
+<li>能写测试：用 <code>asyncio.run</code> 在普通 pytest 里测 async 函数；覆盖成功/异常/清理；ruff/format/compileall 通过。</li>
+<li><strong>诚实边界</strong>：时间数字标“本机复现”；Windows 进程池 spawn/guard 说明；macOS/Linux 未验证；不承诺加速比；不把模拟查询说成真实 HTTP。</li>
+</ol>
+<p><strong>L3（可选）</strong></p>
+<ol start="13" type="1">
+<li>能复现竞态并用 <code>Lock</code> 修复；能解释 GIL 不保证 <code>+=</code> 原子。</li>
+<li>能用 <code>TaskGroup</code>/<code>asyncio.timeout</code>/取消；能说清取消时的清理。</li>
+<li>能构造死锁并修复；能说清基准测试的噪声、进程启动开销、线程数边界。</li>
+<li>能查官方文档确认 API 版本差异；不把未验证的行为写进正文。</li>
+</ol>
+<p><strong>A 册读者附加要求</strong>：至少完成验收 1、4、5、8、9；验收 2 只要求串行+async；3、6、7 标“A 册可选”。A 册验收另列，不改变本章“选读附加验收”的定位。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>合上本章之前，试着回答：</p>
+<ol type="1">
+<li>串行 8×0.2 秒为什么约 1.6 秒，线程池 8 个 worker 为什么约 0.2 秒？如果只有 4 个 worker 呢？</li>
+<li>进程池能真正并行；线程池在纯 Python CPU 任务上只能并发（受 GIL 限制）。为什么 CPU 任务用线程不加速？GIL 在这里做了什么？</li>
+<li><code>time.sleep</code> 放进 <code>async def</code> 会发生什么？<code>asyncio.to_thread</code> 改变了什么？</li>
+</ol>
+<p>如果三问答不上，回 §1（并发/等待）、§3（GIL/进程）、§5（事件循环边界）看对应例子；不要只背结论。</p>
+<p>动手：把 <code>SHIGUANG_DELAY</code> 改成 0.05，重跑三种模式；把 <code>SHIGUANG_WORKERS</code> 改成 2/4/8，记录时间；用 <code>$env:SHIGUANG_FAIL_IDS = "SP007"; python main.py threads; Remove-Item Env:SHIGUANG_FAIL_IDS</code>（PowerShell，跑完清空）确认其他结果不丢；把 <code>time.sleep</code> 换进一个 <code>async def</code>，用 <code>heartbeat</code> 看 ticks 变化，再换回 <code>to_thread</code>。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 6–8 小时；只读 L1（§1、§2 读懂/调用、§4 读懂/调用）约 3–4 小时。写线程池/进程池/async 与跑对比约 2–3 小时；补测试、回归和交付约 1–2 小时。无 GPU；不需要 AI 账号或 API key；模拟查询不需要外网；CPU 对比在普通笔记本上可跑，核数少时进程池收益更小。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- 全书通用脚本：不依赖章号或具体章节文件。 -->
+<script>
+/* 移动端表格横向滚动：只加滚动容器，不改表格内容。 */
+(() => {
+  const wrapTables = () => {
+    document.querySelectorAll("#quarto-document-content table.table").forEach((table) => {
+      if (table.parentElement && table.parentElement.classList.contains("table-scroll")) {
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  };
+
+  wrapTables();
+
+  /* 代码块语言标签：用 data-lang 交给 CSS，避免依赖 :has()。
+     同时标记带文件名的代码块，避免语言栏和文件名栏重复。 */
+  const decorateCodeBlocks = () => {
+    const labels = {
+      python: "Python",
+      bash: "Shell",
+      sh: "Shell",
+      powershell: "PowerShell",
+      text: "Text",
+      json: "JSON",
+      yaml: "YAML",
+      sql: "SQL",
+    };
+
+    document.querySelectorAll(".code-copy-outer-scaffold").forEach((wrap) => {
+      const pre = wrap.querySelector("pre.sourceCode");
+      if (!pre) return;
+
+      const lang = Array.from(pre.classList).find(
+        (cls) => !["sourceCode", "code-with-copy", "numberLines"].includes(cls)
+      );
+      wrap.dataset.lang = labels[lang] || (lang ? lang.toUpperCase() : "Code");
+
+      if (wrap.closest(".code-with-filename")) {
+        wrap.classList.add("has-code-filename");
+      }
+    });
+  };
+
+  decorateCodeBlocks();
+
+  /* 浏览器标签页标题也统一成“第 N 章 …”，与页面内章标题一致。 */
+  const syncDocumentTitle = () => {
+    const chapterNumber = document
+      .querySelector("#title-block-header h1.title .chapter-number")
+      ?.textContent.trim();
+
+    if (!chapterNumber || !/^\d+$/.test(chapterNumber)) return;
+    document.title = document.title.replace(/^\d+\s+/, `第 ${chapterNumber} 章 `);
+  };
+
+  syncDocumentTitle();
+})();
+</script>
+
+<script>
+/* 全书图片放大：悬停显示放大按钮；弹窗内可缩放、拖拽平移。 */
+(() => {
+  const MODAL_ID = "figure-zoom-modal";
+  if (document.getElementById(MODAL_ID)) return;
+
+  const modal = document.createElement("div");
+  modal.className = "figure-zoom-modal";
+  modal.id = MODAL_ID;
+  modal.hidden = true;
+  modal.innerHTML = `
+    <div class="figure-zoom-panel" role="dialog" aria-modal="true" aria-label="放大查看图片">
+      <div class="figure-zoom-toolbar" role="group" aria-label="缩放">
+        <button class="figure-zoom-out" type="button" aria-label="缩小">−</button>
+        <span class="figure-zoom-level">100%</span>
+        <button class="figure-zoom-in" type="button" aria-label="放大">+</button>
+        <button class="figure-zoom-reset" type="button" aria-label="适应窗口">适应</button>
+      </div>
+      <button class="figure-zoom-close" type="button" aria-label="关闭放大视图" title="关闭">×</button>
+      <div class="figure-zoom-body">
+        <div class="figure-zoom-viewport">
+          <div class="figure-zoom-stage"></div>
+        </div>
+        <p class="figure-zoom-caption"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const viewport = modal.querySelector(".figure-zoom-viewport");
+  const stage = modal.querySelector(".figure-zoom-stage");
+  const captionEl = modal.querySelector(".figure-zoom-caption");
+  const closeBtn = modal.querySelector(".figure-zoom-close");
+  const levelEl = modal.querySelector(".figure-zoom-level");
+  const zoomInBtn = modal.querySelector(".figure-zoom-in");
+  const zoomOutBtn = modal.querySelector(".figure-zoom-out");
+  const resetBtn = modal.querySelector(".figure-zoom-reset");
+
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 4;
+  const ZOOM_STEP = 0.25;
+
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+  let lastButton = null;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const maxPan = () => {
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    return {
+      x: Math.max(0, (w * zoom - w) / 2),
+      y: Math.max(0, (h * zoom - h) / 2),
+    };
+  };
+
+  const applyTransform = () => {
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    levelEl.textContent = `${Math.round(zoom * 100)}%`;
+    viewport.classList.toggle("can-pan", zoom > 1);
+  };
+
+  const clampPan = () => {
+    const max = maxPan();
+    panX = clamp(panX, -max.x, max.x);
+    panY = clamp(panY, -max.y, max.y);
+    if (zoom <= 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+  };
+
+  const setZoom = (next) => {
+    zoom = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    clampPan();
+  };
+
+  zoomInBtn.addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
+  zoomOutBtn.addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
+  resetBtn.addEventListener("click", () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  });
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (zoom <= 1) return;
+    event.preventDefault();
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragStartPanX = panX;
+    dragStartPanY = panY;
+    if (viewport.setPointerCapture) {
+      viewport.setPointerCapture(event.pointerId);
+    }
+    viewport.classList.add("dragging");
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const max = maxPan();
+    panX = clamp(dragStartPanX + (event.clientX - dragStartX), -max.x, max.x);
+    panY = clamp(dragStartPanY + (event.clientY - dragStartY), -max.y, max.y);
+    applyTransform();
+  });
+
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("dragging");
+    if (
+      viewport.hasPointerCapture &&
+      viewport.hasPointerCapture(event.pointerId) &&
+      viewport.releasePointerCapture
+    ) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (!modal.hidden) clampPan();
+    });
+    resizeObserver.observe(viewport);
+  }
+
+  const findMedia = (fig) =>
+    Array.from(fig.querySelectorAll("svg, img")).find(
+      (el) => !el.closest(".figure-zoom-btn")
+    );
+
+  const open = (fig, button) => {
+    const media = findMedia(fig);
+    if (!media) return;
+
+    stage.innerHTML = "";
+    const clone = media.cloneNode(true);
+    clone.removeAttribute("style");
+    if (clone.tagName.toLowerCase() === "svg") {
+      // 保留 SVG 的 id：Mermaid 的内部 <style> 以 id 为作用域。
+      clone.setAttribute("width", "100%");
+      clone.setAttribute("height", "100%");
+    } else {
+      clone.setAttribute("draggable", "false");
+    }
+    stage.appendChild(clone);
+
+    const caption =
+      fig.querySelector("figcaption") ||
+      fig.closest(".tippy-content, .quarto-xref-preview")?.querySelector("figcaption");
+    captionEl.textContent = caption ? caption.textContent.trim() : "";
+
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    lastButton = button;
+    modal.hidden = false;
+    document.body.classList.add("figure-zoom-open");
+    applyTransform();
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    stage.innerHTML = "";
+    document.body.classList.remove("figure-zoom-open");
+    if (lastButton) lastButton.focus();
+  };
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) close();
+  });
+
+  // 事件委托：正文图和交叉引用预览里的克隆按钮都能触发。
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".figure-zoom-btn");
+    if (!btn) return;
+    const fig = btn.closest(".quarto-figure, figure.figure");
+    if (!fig) return;
+    event.preventDefault();
+    open(fig, btn);
+  }, true);
+
+  const icon = `
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+      <path d="M11 8v6"></path>
+      <path d="M8 11h6"></path>
+    </svg>
+  `;
+
+  const addButtons = () => {
+    const containers = new Set();
+    document.querySelectorAll(".quarto-figure").forEach((el) => containers.add(el));
+    document.querySelectorAll("figure.figure").forEach((el) => {
+      if (!el.closest(".quarto-figure")) containers.add(el);
+    });
+
+    containers.forEach((fig) => {
+      const existing = Array.from(fig.querySelectorAll(".figure-zoom-btn"));
+
+      if (existing.length > 1) {
+        // 悬浮预览/旧构建可能克隆出多个按钮，只保留一个。
+        existing.slice(1).forEach((btn) => btn.remove());
+      }
+
+      if (existing.length === 0) {
+        if (!findMedia(fig)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "figure-zoom-btn";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "放大查看图片");
+        btn.title = "放大查看";
+        btn.innerHTML = icon;
+        fig.appendChild(btn);
+      }
+
+      fig.classList.add("has-figure-zoom");
+    });
+
+    // 预览容器内再兜底一次：不管按钮在哪个子容器，只留一个。
+    document
+      .querySelectorAll(".tippy-box, .tippy-content, [role='tooltip'], .quarto-xref-preview")
+      .forEach((preview) => {
+        preview.classList.add("figure-zoom-preview");
+        const content = preview.classList.contains("tippy-content")
+          ? preview
+          : preview.querySelector(".tippy-content");
+        if (content) content.classList.add("figure-zoom-preview-content");
+
+        const buttons = Array.from(preview.querySelectorAll(".figure-zoom-btn"));
+        buttons.slice(1).forEach((btn) => btn.remove());
+      });
+  };
+
+  addButtons();
+
+  if (window.MutationObserver) {
+    let addButtonsTimer = null;
+
+    const scheduleAddButtons = () => {
+      if (addButtonsTimer) return;
+      addButtonsTimer = window.setTimeout(() => {
+        addButtonsTimer = null;
+        addButtons();
+      }, 50);
+    };
+
+    const observer = new MutationObserver(scheduleAddButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/shizimiao\.github\.io\/ai-engineering-path-site\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundation-upper/16-generators-decorators.html" class="pagination-link" aria-label="生成器、装饰器与上下文管理器">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../foundation-upper/18-advanced-typing-refactor.html" class="pagination-link" aria-label="类型系统进阶与重构">
+        <span class="nav-page-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

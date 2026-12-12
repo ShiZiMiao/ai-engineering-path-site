@@ -1,0 +1,2437 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>16&nbsp; 生成器、装饰器与上下文管理器 – AI 工程之路</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../foundation-upper/17-concurrency-async.html" rel="next">
+<link href="../foundation-upper/15-reviewing-ai-code.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d193556ccd3e51dbd72d5e27f80cb02a.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-37c5315e57f2f9babaf335172e191012.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-1ed251be79263d95dcf2852e3e7c33ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundation-upper/16-generators-decorators.html"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI 工程之路</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI 工程之路：从零到上岗</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/01-welcome.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">欢迎来到 AI 工程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/02-command-line.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">命令行与文件（Windows 优先）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/03-python-syntax.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Python 语法核心</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/04-data-structures-and-strings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/05-files-exceptions-modules.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/06-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/07-classes-and-objects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">类与对象（核心）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/08-algorithms-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">算法基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/09-advanced-data-structures.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据结构进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/10-git.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Git 与版本控制</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/11-linux-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Linux 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/12-linux-advanced-remote.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linux 进阶与远程开发</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/13-engineering-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">企业级工程规范</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/14-ai-pair-programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">用 AI 结对编程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/15-reviewing-ai-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/16-generators-decorators.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/17-concurrency-async.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/18-advanced-typing-refactor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/19-numpy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/20-pandas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/21-sql-and-databases.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/22-visualization-eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/23-linear-algebra-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">线性代数直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/24-probability-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">概率统计直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/25-statistical-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">统计推断与实验基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/26-derivatives-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">导数与梯度下降</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/27-what-is-machine-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">机器学习是什么</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/28-feature-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">特征工程与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/29-model-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">模型评估</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/30-linear-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">线性回归与逻辑回归</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/31-tree-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">树模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/32-unsupervised-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">无监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/33-ai-ethics-privacy-security.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">AI 伦理、隐私与安全基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/34-p1-charter-pricing-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">P1 立项：定价与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/35-p1-implementation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">P1 实现：特征、模型与实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/36-p1-delivery-retrospective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">P1 交付与复盘</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/employment-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录：就业竞争力地图</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#三个还在复制的模式" id="toc-三个还在复制的模式" class="nav-link active" data-scroll-target="#三个还在复制的模式"><span class="header-section-number">16.1</span> 三个还在复制的模式</a></li>
+  <li><a href="#生成器一次只给一行" id="toc-生成器一次只给一行" class="nav-link" data-scroll-target="#生成器一次只给一行"><span class="header-section-number">16.2</span> 生成器：一次只给一行</a></li>
+  <li><a href="#装饰器把重试和计时包起来" id="toc-装饰器把重试和计时包起来" class="nav-link" data-scroll-target="#装饰器把重试和计时包起来"><span class="header-section-number">16.3</span> 装饰器：把重试和计时包起来</a></li>
+  <li><a href="#上下文管理器进出都有人管" id="toc-上下文管理器进出都有人管" class="nav-link" data-scroll-target="#上下文管理器进出都有人管"><span class="header-section-number">16.4</span> 上下文管理器：进出都有人管</a></li>
+  <li><a href="#组合把-ch15-改成-ch16" id="toc-组合把-ch15-改成-ch16" class="nav-link" data-scroll-target="#组合把-ch15-改成-ch16"><span class="header-section-number">16.5</span> 组合：把 ch15 改成 ch16</a></li>
+  <li><a href="#边界什么时候别用" id="toc-边界什么时候别用" class="nav-link" data-scroll-target="#边界什么时候别用"><span class="header-section-number">16.6</span> 边界：什么时候别用</a></li>
+  <li><a href="#交付ch16-的文件与验证" id="toc-交付ch16-的文件与验证" class="nav-link" data-scroll-target="#交付ch16-的文件与验证"><span class="header-section-number">16.7</span> 交付：ch16 的文件与验证</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入验收" id="toc-挑战l3可跳过不纳入验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入验收">挑战（L3，可跳过，不纳入验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：第 1 章（Python 3.12、VS Code、§7 用 AI 学习与提问）、第 2 章（终端、路径、venv、pip）、第 3 章（函数、返回值）、第 4 章（list/dict、CSV 文本）、第 5 章（模块、CSV、<code>with open</code>、<code>DictReader</code> 是迭代器）、第 6 章（pytest、traceback、<code>timeit</code>/<code>tracemalloc</code> 地图）、第 7 章（类、<code>@dataclass</code>、<code>@property</code>、ruff）、第 8 章（Big-O、<code>perf_counter</code>）、第 10 章（<code>git status</code>、<code>.gitignore</code>）、第 13 章（logging、类型注解、ruff/format、README）、第 15 章（<code>ch15</code> CLI、审查、过度工程）。第 9、11、12、14 章不要求；跳过不影响本章。<br>
+<strong>设备</strong>：普通笔记本，CPU 即可；无 GPU；本章主路径不新增第三方依赖，不需要 AI 账号或 API key；10 万行对比在 4 GB 内存上可跑，内存紧张时用 <code>python bench_stream.py 10000</code>。<br>
+<strong>读法</strong>：🟡 选读章；L1 = §1–§2、§3/§4 的“读懂并调用”、§5、§7；L2 = §3/§4 的“自己写”、§5–§6；L3 标 🔴，可跳过。本章是选读附加验收，不进上册统一毕业验收。节号按 H2 顺序。<br>
+<strong>本章目标</strong>：能说清生成器、装饰器、上下文管理器各接管哪种重复；能写最小生成器、带参数的 <code>@retry</code>/<code>@timed</code>、<code>@contextmanager</code> 的 <code>csv_writer</code>；能把 <code>ch15</code> 的 CLI 改造成 <code>ch16</code> 且默认输出/导出不变；能说清单次使用、重试幂等、异常传播的边界。<br>
+<strong>产出物</strong>：<code>code/shiguang/ch16/</code> 的 <code>patterns.py</code>、<code>report.py</code>、<code>export.py</code>、<code>main.py</code>、<code>bench_stream.py</code>、<code>tests/test_patterns.py</code>、<code>README.md</code>；默认三行 + 导出 5 行 + 品类 1 行/空表头；<code>bench_stream.py</code> 的 10 万行对比输出；pytest/ruff/format/compileall 结果（以本机为准）。<br>
+<strong>本章问题</strong>：审查能挡住一次改动，但重试、计时、打开/关闭文件这些模式还在每个脚本里重复——Python 能不能把这些“前后都要做的事”抽出来，只写中间那一段？<br>
+<strong>下一章问题</strong>：生成器一次只给一个结果，装饰器只能包住一次调用，<code>with</code> 只能管一段代码；如果同时有十个网络请求在等，怎么让等待重叠？第 17 章（🟡 选读）讲线程、进程与 <code>async</code>/<code>await</code>；不读不影响第二部，方向 A 的读者要补 <code>async</code> 小节。</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：生成器、装饰器、<code>with</code> 协议是原理层（Python 语言层，5–10 年稳定）；<code>functools.wraps</code>、<code>contextlib.contextmanager</code>、<code>tracemalloc</code>、pytest 用法是工具层（2–3 年一变），对应处给官方链接。</li>
+<li><strong>分册</strong>：本章是《基础·上》第一部第 16 章，🟡 选读；第 17 章讲并发/异步，第 18 章讲类型进阶；方向 A 建议补读第 16/18 章，第 17 章 async 小节必读。本章不是第 17 章或第二部的硬前置。</li>
+<li><strong>概念预算</strong>：核心概念簇 3 个——C16-1 生成器与惰性求值（§2）、C16-2 装饰器与包装（§3）、C16-3 上下文管理器与 <code>with</code> 协议（§4）；迭代器、可迭代对象、闭包、高阶函数、包装器、<code>functools.wraps</code>、重试、幂等是术语，不单独验收。</li>
+<li><strong>层级</strong>：L1 = §1–§2、§3/§4 的“读懂并调用”、§5、§7；L2 = §3/§4 的“自己写”、§5–§6；L3 = 挑战 1–5，标 🔴 可跳过。节号按 H2 顺序。</li>
+<li><strong>写法</strong>：默认 Windows + PowerShell，Linux/macOS 命令标 <code>bash</code>；数据沿用第 4 章以来的 8 行商品表；10 万行是临时合成数据，标“本机复现”；失败函数是构造示例。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="三个还在复制的模式" class="level2" data-number="16.1">
+<h2 data-number="16.1" class="anchored" data-anchor-id="三个还在复制的模式"><span class="header-section-number">16.1</span> 三个还在复制的模式</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：读完能说出本章要接管的三段重复代码，以及它们各自带来的问题；能说出为什么 8 行数据上“能跑”不等于可以照抄到每个脚本。</p>
+</blockquote>
+<p>周五下午，运营把 <code>export.csv</code> 开在 Excel 里核对数字。你设了导出开关再跑：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="va">$env</span><span class="op">:</span><span class="va">SHIGUANG_MAX_PRICE</span> <span class="op">=</span> <span class="st">"200"</span><span class="op">;</span> <span class="va">$env</span><span class="op">:</span><span class="va">SHIGUANG_CATEGORY</span> <span class="op">=</span> <span class="st">""</span><span class="op">;</span> <span class="va">$env</span><span class="op">:</span><span class="va">SHIGUANG_EXPORT</span> <span class="op">=</span> <span class="st">"1"</span><span class="op">;</span> python main<span class="op">.</span><span class="fu">py</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>程序在导出函数里抛 <code>PermissionError</code>：文件被另一个程序占用。这是构造示例；如果你在本机复现，具体 <code>Errno</code> 与文案以本机为准，不是某个模型的真实输出。你在调用点加了一个循环：失败就等 0.05 秒再试，最多三次。下周另一个脚本要写日志，你把同一段重试又抄了一遍。</p>
+<p>第 15 章的代码在 8 行数据上没有问题；问题是这些“前后都要做的事”会在每个脚本里重复，而且数据一大就露出另一面。先看三段代码。</p>
+<p>第一段，读表：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch15/report.py（片段）</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> load_rows(DATA_PATH)            <span class="co"># 整表进列表</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>valid <span class="op">=</span> [row <span class="cf">for</span> row <span class="kw">in</span> rows <span class="cf">if</span> parse_price(row[<span class="st">"price"</span>]) <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>]</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>picked <span class="op">=</span> filter_rows(rows, limit)      <span class="co"># 再扫一遍</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>count, average <span class="op">=</span> summarize(picked)     <span class="co"># 再扫一遍</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>8 行时这是最清楚的写法；10 万行时，<code>rows</code>、<code>valid</code>、<code>picked</code> 三个列表同时在内存里，而它们大多只是中间结果。</p>
+<p>第二段，导出：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch15/main.py（片段）</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> export_enabled():</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    exported <span class="op">=</span> picked_category <span class="cf">if</span> wanted <span class="cf">else</span> picked</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    target <span class="op">=</span> export_path()</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    written <span class="op">=</span> export_rows(exported, target)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>这里没有重试，也没有计时。导出失败时，调用方只知道“失败了”；导出很慢时，你也说不清时间花在读表、筛选还是写盘。</p>
+<p>第三段，打开/关闭文件：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch15/export.py（片段）</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>path.parent.mkdir(parents<span class="op">=</span><span class="va">True</span>, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> path.<span class="bu">open</span>(<span class="st">"w"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">""</span>) <span class="im">as</span> handle:</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    writer <span class="op">=</span> csv.DictWriter(handle, fieldnames<span class="op">=</span>FIELDS,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>                            extrasaction<span class="op">=</span><span class="st">"ignore"</span>, lineterminator<span class="op">=</span><span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    writer.writeheader()</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    writer.writerows(rows)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>第 5 章已经教过 <code>with open</code> 会关文件；这里的问题是：为什么 <code>with</code> 能保证关闭？如果要在关闭前后各做一件事，怎么写自己的 <code>with</code>？遇到两个资源时，嵌套 <code>with</code> 和 <code>try/finally</code> 又该怎么选？</p>
+<p>三个问题对应三个工具：</p>
+<p><strong>表 16.1 三个重复模式与三个工具</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>重复的代码</th>
+<th>现在的问题</th>
+<th>本章工具</th>
+<th>最小产出</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>整表读入，再多次遍历</td>
+<td>大数据内存高；中间列表多</td>
+<td>生成器：一次产出一行</td>
+<td><code>iter_rows()</code>、<code>iter_filtered()</code>、<code>summarize()</code></td>
+</tr>
+<tr class="even">
+<td>每个调用点抄重试/计时</td>
+<td>重复、容易漏、日志不一致</td>
+<td>装饰器：把函数包起来</td>
+<td><code>@timed</code>、带参数的 <code>@retry</code></td>
+</tr>
+<tr class="odd">
+<td>手动 <code>open</code>/<code>close</code></td>
+<td>异常时容易漏关；多资源难写</td>
+<td>上下文管理器：管住进出</td>
+<td><code>Timer</code>、<code>csv_writer()</code></td>
+</tr>
+</tbody>
+</table>
+<p>三个工具都在回答同一个问题：哪些事每次都要在前后做？生成器把“读下一行”的前后藏进 <code>yield</code>；装饰器把“调用前/调用后”藏进 <code>wrapper</code>；上下文管理器把“进入/退出”藏进 <code>__enter__</code>/<code>__exit__</code>。它们不是为了炫技，而是把重复的控制流收进一个地方。</p>
+<p>把三个工具放在一章，不是因为它们语法相似，而是因为它们经常一起出现：读大文件时用生成器，读失败时用重试，打开文件时用 <code>with</code>。分开学也能用，但合起来才能把 <code>ch15</code> 的 CLI 改成一个可复用的小管道。</p>
+<p>先把边界说清楚：本章是 🟡 选读，不读不影响第 17 章；不要求你写框架或库；先会读、会改，再自己写。三个工具都不是“更高级所以更好”：8 行数据用 list 完全没问题；是否需要生成器，看数据量和遍历次数，不看流行程度。本章的验收也不是“能背定义”，而是能把 <code>ch15</code> 改造成 <code>ch16</code>，并让默认输出不变。</p>
+<p>岗位镜头一句：应用开发读框架源码、写中间件/依赖时会反复遇到装饰器和上下文管理器；算法工程写数据管道时会用生成器逐批读。本章只讲机制，框架用法在方向册。</p>
+<p>本章代码都在 <code>ch16</code>；先跑默认输出，再按节改，一次只改一处。</p>
+<p>下一节先解决第一个问题：数据能不能来一行、处理一行。</p>
+</section>
+<section id="生成器一次只给一行" class="level2" data-number="16.2">
+<h2 data-number="16.2" class="anchored" data-anchor-id="生成器一次只给一行"><span class="header-section-number">16.2</span> 生成器：一次只给一行</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能写一个最小生成器，用 <code>next()</code> 取一行；能说出生成器为什么省内存、为什么只能消费一次；能把“读表→筛选→汇总”改成逐行流水线。</p>
+</blockquote>
+<div class="callout callout-style-default callout-concept callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Concept</span>核心概念 C16-1：生成器与惰性求值
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>生成器（generator）</strong> 是用 <code>yield</code> 一次产出一个值的函数；调用它不会立刻算完，而是返回一个可以逐个取值的对象。<strong>惰性求值（lazy evaluation）</strong> 是用到才计算，不提前把全部结果放进内存。类比：自动售货机投币出一瓶，不是把整箱搬回家。</p>
+</div>
+</div>
+<p>先分清两个词：<strong>可迭代对象（iterable）</strong> 能交给 <code>for</code>，像一箱可以逐个拿的东西；<strong>迭代器（iterator）</strong> 能用 <code>next()</code> 一次取一个，像传送带上的下一个箱子，取完抛 <code>StopIteration</code>。生成器是迭代器的一种，所以 <code>iter_rows()</code> 只能消费一次。</p>
+<p>先写最小版本：把 <code>load_rows()</code> 拆成“逐行读”的底层。下面“片段”只显示关键部分，完整文件在 <code>code/shiguang/ch16/</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch16/report.py（片段）</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> csv</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections.abc <span class="im">import</span> Iterator</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>FIELDS <span class="op">=</span> (<span class="st">"item_id"</span>, <span class="st">"title"</span>, <span class="st">"price"</span>, <span class="st">"condition"</span>, <span class="st">"category"</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>Row <span class="op">=</span> <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span>]</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> iter_rows(path: Path) <span class="op">-&gt;</span> Iterator[Row]:</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""逐行读取商品表；生成器未消费完时，文件保持打开。"""</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> path.<span class="bu">open</span>(encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">""</span>) <span class="im">as</span> handle:</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        reader <span class="op">=</span> csv.DictReader(handle)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> raw <span class="kw">in</span> reader:</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>            <span class="cf">yield</span> {field: (raw.get(field) <span class="kw">or</span> <span class="st">""</span>).strip() <span class="cf">for</span> field <span class="kw">in</span> FIELDS}</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>yield</code> 和 <code>return</code> 不一样：<code>return</code> 把值交出去并结束函数；<code>yield</code> 把当前这一行交出去，函数暂停，等下一次要值时从暂停处继续。调用 <code>iter_rows(path)</code> 时，函数体一行都还没执行；只有 <code>next()</code> 或 <code>for</code> 来要值时，才打开文件、读第一行。把一次 <code>next()</code> 想成三步：恢复函数、执行到下一个 <code>yield</code>、把值交出来并暂停。文件在 <code>with</code> 里，所以只有生成器结束或 <code>close()</code> 时才确定关闭，不管的话要等垃圾回收。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 在 Python 交互环境或脚本里</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> report <span class="im">import</span> iter_rows</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>gen <span class="op">=</span> iter_rows(Path(<span class="st">"products.csv"</span>))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">next</span>(gen)[<span class="st">"item_id"</span>])   <span class="co"># SP001</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">next</span>(gen)[<span class="st">"item_id"</span>])   <span class="co"># SP002</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>gen.close()                   <span class="co"># 不再要了，提前关闭</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>取完所有行后，再取会抛 <code>StopIteration</code>；<code>for</code> 循环会自己接住这个异常，所以平时看不到。生成器只能消费一次：<code>list(gen)</code> 把剩下的全取走；再 <code>next(gen)</code> 会抛 <code>StopIteration</code>，不是返回“空值”。需要再看一遍，就重新 <code>iter_rows(path)</code>，或者一开始就把结果存成列表。</p>
+<p>有了逐行读取，筛选和汇总也可以改成“边读边算”：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch16/report.py（片段）</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections.abc <span class="im">import</span> Iterable, Iterator</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> iter_filtered(rows: Iterable[Row], max_price: <span class="bu">float</span>) <span class="op">-&gt;</span> Iterator[Row]:</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""保留价格可解析且不超过上限的行。"""</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> row <span class="kw">in</span> rows:</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        price <span class="op">=</span> parse_price(row[<span class="st">"price"</span>])</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> price <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span> <span class="kw">and</span> price <span class="op">&lt;=</span> max_price:</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>            <span class="cf">yield</span> row</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> summarize(rows: Iterable[Row]) <span class="op">-&gt;</span> <span class="bu">tuple</span>[<span class="bu">int</span>, <span class="bu">float</span>]:</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""返回 (件数, 均价)；空输入返回 (0, 0.0)。"""</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    count <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> row <span class="kw">in</span> rows:</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        price <span class="op">=</span> parse_price(row[<span class="st">"price"</span>])</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> price <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>            count <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>            total <span class="op">+=</span> price</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> count <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="dv">0</span>, <span class="fl">0.0</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> count, <span class="bu">round</span>(total <span class="op">/</span> count, <span class="dv">2</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>summarize(iter_filtered(iter_rows(path), 200))</code> 只保留当前行：读一行、解析、判断、累加，然后丢掉；中间不建三个列表。</p>
+<p>品类筛选也写成生成器：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch16/report.py（片段）</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> iter_by_category(rows: Iterable[Row], category: <span class="bu">str</span>) <span class="op">-&gt;</span> Iterator[Row]:</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""按品类精确匹配；category 为空时原样产出所有行。"""</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> row <span class="kw">in</span> rows:</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="kw">not</span> category <span class="kw">or</span> row[<span class="st">"category"</span>] <span class="op">==</span> category:</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>            <span class="cf">yield</span> row</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>iter_by_category</code> 接收可迭代对象；空字符串原样产出，否则按品类精确匹配。它不会自动按价格筛选——价格筛选不能省；两个筛选都应用时，先后顺序结果相同，只影响解析量。</p>
+<p>图 16.1 只回答一个问题：数据怎么一行行流过，而不是整表进内存。</p>
+<div id="fig-ch16-stream" class="quarto-float quarto-figure quarto-figure-center anchored" alt="流程图：products.csv 到 iter_rows，到 iter_filtered，到 summarize，到 stdout；每个节点只传一行。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch16-stream-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    CSV["products.csv&lt;br/&gt;8 行 / 10 万行"] --&gt; ITER["iter_rows&lt;br/&gt;一次 yield 一行"]
+    ITER --&gt; FILTER["iter_filtered&lt;br/&gt;价格 ≤ 上限"]
+    FILTER --&gt; SUM["summarize&lt;br/&gt;边读边累加"]
+    SUM --&gt; OUT["stdout&lt;br/&gt;报告"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch16-stream-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;16.1: 逐行流水线：CSV 经 iter_rows 一次产出一行，再经 iter_filtered 与 summarize，边读边累加，不把整表放进内存
+</figcaption>
+</figure>
+</div>
+<p>省多少内存？<code>bench_stream.py</code> 在临时目录生成 10 万行合成数据，比较“整表列表”和“逐行生成器”：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>python bench_stream<span class="op">.</span><span class="fu">py</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>摘要可以精确复现：</p>
+<pre class="text"><code>行数：100000
+列表版：40000 件，均价 100.50 元；峰值 &lt;本机数值&gt; MB；耗时 &lt;本机数值&gt; ms
+流式版：40000 件，均价 100.50 元；峰值 &lt;本机数值&gt; MB；耗时 &lt;本机数值&gt; ms</code></pre>
+<p>MB 和 ms 没有写死，必须在本机跑后填写；只看同一台机器上的相对差异。耗时是在 <code>tracemalloc</code> 开启时测的，含额外开销，只作量级参考。生成器省的是峰值内存，不是 CPU 总时间：逐行解析的总工作量没有变，甚至可能因为 Python 逐行调度稍慢。首行延迟只在逐条消费时看得见；<code>bench_stream.py</code> 两边都以 <code>summarize</code> 结束，不打印中间行，所以这个基准只比较峰值内存和总耗时，不测首行延迟。10 万行是合成基准，不混 8 行主表。</p>
+<p>表 16.2 把两种写法放在一起。</p>
+<p><strong>表 16.2 list vs 生成器</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>维度</th>
+<th><code>load_rows()</code> 列表</th>
+<th><code>iter_rows()</code> 生成器</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>内存</td>
+<td>一次装下所有行</td>
+<td>只保留当前行</td>
+</tr>
+<tr class="even">
+<td>能否重复遍历</td>
+<td>可以，随便遍历</td>
+<td>只能消费一次</td>
+</tr>
+<tr class="odd">
+<td><code>len()</code>/索引</td>
+<td>支持</td>
+<td>不支持</td>
+</tr>
+<tr class="even">
+<td>调试</td>
+<td>直接看列表，方便</td>
+<td>要 <code>list()</code> 才能看全貌</td>
+</tr>
+<tr class="odd">
+<td>适用</td>
+<td>小文件、多次遍历</td>
+<td>大文件、一次流水线</td>
+</tr>
+</tbody>
+</table>
+<p>常见坑：</p>
+<ul>
+<li><code>list(gen)</code> 之后生成器耗尽；再取会抛 <code>StopIteration</code>；想再看一遍，重新打开文件。</li>
+<li>生成器没消费完，文件句柄还开着：<code>yield</code> 暂停在 <code>with</code> 内部；要么消费完，要么 <code>gen.close()</code>。生成器不是上下文管理器，不能直接 <code>with iter_rows(path)</code>；要包住消费端，用 <code>contextlib.closing</code> 或 <code>try/finally</code>。</li>
+<li><code>return</code> 在生成器里表示结束，不是“返回一行”；要产出一行用 <code>yield</code>。</li>
+<li>生成器表达式只是写法更短，不改变“单次使用”的规则。</li>
+<li>需要多次遍历时，重新打开文件或用 <code>itertools.tee</code>（工具层，只点名）；<code>tee</code> 会缓存，内存不一定省。</li>
+</ul>
+<p>文件句柄是打开文件后的引用，不关会占资源；垃圾回收是 Python 自动回收不再使用的对象。生成器被 <code>close()</code> 或回收时会收到 <code>GeneratorExit</code>，让内部 <code>with</code> 退出并关闭文件。</p>
+<p>文件句柄最容易漏。<code>iter_rows</code> 在 <code>with</code> 里 <code>yield</code>；只取一行就丢掉生成器，文件要等垃圾回收才关。显式 <code>gen.close()</code> 会触发 <code>GeneratorExit</code>，让 <code>with</code> 退出。要包住消费端，用 <code>contextlib.closing</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 片段/示意：在 ch16 目录下运行</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> contextlib <span class="im">import</span> closing</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> report <span class="im">import</span> iter_rows</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>path <span class="op">=</span> Path(<span class="st">"products.csv"</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> closing(iter_rows(path)) <span class="im">as</span> rows:</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> row <span class="kw">in</span> rows:</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(row[<span class="st">"item_id"</span>])</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>closing</code> 只负责退出时调用 <code>rows.close()</code>，不吞异常；等价写法是 <code>try/finally</code> 里的 <code>gen.close()</code>。直接 <code>with iter_rows(path)</code> 会抛 <code>TypeError</code>，因为生成器没有 <code>__enter__</code>/<code>__exit__</code>。</p>
+<p>需要多次遍历时，重新打开文件或存列表；8 行选列表，10 万行且只算一个摘要选生成器。</p>
+<p>第 5 章 L3 的逐行练习就是 <code>iter_rows()</code> 的来源。</p>
+</section>
+<section id="装饰器把重试和计时包起来" class="level2" data-number="16.3">
+<h2 data-number="16.3" class="anchored" data-anchor-id="装饰器把重试和计时包起来"><span class="header-section-number">16.3</span> 装饰器：把重试和计时包起来</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能读懂 <code>@timed</code> 和带参数的 <code>@retry</code>，能照模板写出自己的版本；能说清装饰器包了什么、<code>@timed</code> 和 <code>@retry</code> 谁先包谁、重试什么时候不该用。</p>
+</blockquote>
+<div class="callout callout-style-default callout-concept callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Concept</span>核心概念 C16-2：装饰器与包装
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>装饰器（decorator）</strong> 是接收一个函数、返回一个新函数的可调用对象；<code>@</code> 只是语法糖。新函数通常叫<strong>包装器（wrapper）</strong>，它在原函数调用前后插入公共逻辑。类比：给礼物包一层包装纸，礼物还是那个礼物，外面多一层。</p>
+</div>
+</div>
+<p>上一节的重试如果复制到每个调用点，迟早会出现三种版本：有的重试 3 次，有的 5 次；有的只捕获 <code>OSError</code>，有的捕获 <code>Exception</code>；有的失败后返回 <code>None</code>，有的直接崩。装饰器把这些差异收进一个地方。</p>
+<p>不用装饰器也能计时：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>started <span class="op">=</span> time.perf_counter()</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    written <span class="op">=</span> export_rows(exported, target)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="cf">finally</span>:</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    elapsed_ms <span class="op">=</span> (time.perf_counter() <span class="op">-</span> started) <span class="op">*</span> <span class="dv">1000</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"export_rows 用时 </span><span class="sc">{</span>elapsed_ms<span class="sc">:.1f}</span><span class="ss"> ms"</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>这段代码只服务一个调用点；复制到第二个调用点，就要同步改变量名、日志格式和异常处理。装饰器把“开始/结束”收进一个函数，调用点只留 <code>export_rows(...)</code>。</p>
+<p>先看最简单的计时器：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch16/patterns.py（片段）</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> functools</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> logging</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections.abc <span class="im">import</span> Callable</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>logger <span class="op">=</span> logging.getLogger(<span class="va">__name__</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> timed(func: Callable[..., <span class="bu">object</span>]) <span class="op">-&gt;</span> Callable[..., <span class="bu">object</span>]:</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""记录函数耗时；异常时也记录，再把异常抛出去。"""</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">@functools.wraps</span>(func)</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> wrapper(<span class="op">*</span>args: <span class="bu">object</span>, <span class="op">**</span>kwargs: <span class="bu">object</span>) <span class="op">-&gt;</span> <span class="bu">object</span>:</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>        started <span class="op">=</span> time.perf_counter()</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span>:</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> func(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">finally</span>:</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>            elapsed_ms <span class="op">=</span> (time.perf_counter() <span class="op">-</span> started) <span class="op">*</span> <span class="dv">1000</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>            logger.info(<span class="st">"</span><span class="sc">%s</span><span class="st"> 用时 </span><span class="sc">%.1f</span><span class="st"> ms"</span>, func.<span class="va">__name__</span>, elapsed_ms)</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> wrapper</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>@timed</code> 等价于 <code>func = timed(func)</code>。<code>wrapper</code> 里的 <code>func</code> 是外层传进来的原函数；内层函数记住了外层变量，这就是<strong>闭包（closure）</strong>。本章只要求会读这句话，不要求推导闭包规则；也不讲 LEGB、<code>nonlocal</code>、晚绑定。</p>
+<p><code>*args</code> 把位置参数收成元组，<code>**kwargs</code> 把关键字参数收成字典；<code>func(*args, **kwargs)</code> 再原样传回去。这样不管原函数有几个参数，包装器都能接住。<code>functools.wraps(func)</code> 把原函数的 <code>__name__</code>、docstring 等元数据复制到 <code>wrapper</code>，否则日志里所有函数都叫 <code>wrapper</code>。</p>
+<p><code>logger.info</code> 可能被 root 的 WARNING 级别挡住；脚本里先 <code>logging.basicConfig(level=logging.INFO)</code>，或调用第 13 章的 <code>setup_logging()</code>，才能看到这行日志。</p>
+<p>计时器没有参数；重试需要“几次、等多久、捕哪些异常”，所以多一层：<code>retry(times=3)</code> 先返回一个装饰器，装饰器再接收函数。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch16/patterns.py（片段）</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> retry(</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    times: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    delay: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    exceptions: <span class="bu">tuple</span>[<span class="bu">type</span>[<span class="pp">Exception</span>], ...] <span class="op">=</span> (<span class="pp">OSError</span>,),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> Callable[[Callable[..., <span class="bu">object</span>]], Callable[..., <span class="bu">object</span>]]:</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""失败后重试；只捕获 exceptions 里的异常，最后一次直接抛出。"""</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> times <span class="op">&lt;</span> <span class="dv">1</span>:</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"times 必须 &gt;= 1"</span>)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> delay <span class="op">&lt;</span> <span class="dv">0</span>:</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"delay 必须 &gt;= 0"</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> decorator(func: Callable[..., <span class="bu">object</span>]) <span class="op">-&gt;</span> Callable[..., <span class="bu">object</span>]:</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">@functools.wraps</span>(func)</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> wrapper(<span class="op">*</span>args: <span class="bu">object</span>, <span class="op">**</span>kwargs: <span class="bu">object</span>) <span class="op">-&gt;</span> <span class="bu">object</span>:</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> attempt <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, times <span class="op">+</span> <span class="dv">1</span>):</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>                <span class="cf">try</span>:</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">return</span> func(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>                <span class="cf">except</span> exceptions <span class="im">as</span> exc:</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> attempt <span class="op">==</span> times:</span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>                        <span class="cf">raise</span></span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>                    logger.warning(</span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"</span><span class="sc">%s</span><span class="st"> 第 </span><span class="sc">%d</span><span class="st">/</span><span class="sc">%d</span><span class="st"> 次失败：</span><span class="sc">%s</span><span class="st">"</span>,</span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a>                        func.<span class="va">__name__</span>,</span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a>                        attempt,</span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>                        times,</span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a>                        exc,</span>
+<span id="cb14-28"><a href="#cb14-28" aria-hidden="true" tabindex="-1"></a>                    )</span>
+<span id="cb14-29"><a href="#cb14-29" aria-hidden="true" tabindex="-1"></a>                    time.sleep(delay)</span>
+<span id="cb14-30"><a href="#cb14-30" aria-hidden="true" tabindex="-1"></a>            <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="st">"重试循环意外结束"</span>)</span>
+<span id="cb14-31"><a href="#cb14-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-32"><a href="#cb14-32" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> wrapper</span>
+<span id="cb14-33"><a href="#cb14-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-34"><a href="#cb14-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> decorator</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>三层结构对应三件事：<code>retry(times, delay, exceptions)</code> 记住配置；<code>decorator(func)</code> 记住原函数；<code>wrapper</code> 负责每次调用。照写模板时，先把 <code>times</code>/<code>delay</code>/<code>exceptions</code> 换成你要的值，再改日志文案；不需要从零推导。最后一行 <code>raise RuntimeError</code> 是防御性写法，正常的 <code>for</code> 循环不会走到。</p>
+<p>接到导出函数上：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch16/export.py</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections.abc <span class="im">import</span> Sequence</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> patterns <span class="im">import</span> csv_writer, retry, timed</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> report <span class="im">import</span> FIELDS, Row</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="at">@timed</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="at">@retry</span>(times<span class="op">=</span><span class="dv">3</span>, delay<span class="op">=</span><span class="fl">0.05</span>, exceptions<span class="op">=</span>(<span class="pp">OSError</span>,))</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> export_rows(rows: Sequence[Row], path: Path) <span class="op">-&gt;</span> <span class="bu">int</span>:</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""把 rows 写成 UTF-8 CSV，返回写出条数；只写 FIELDS 五个字段。"""</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> csv_writer(path, FIELDS) <span class="im">as</span> writer:</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>        writer.writerows(rows)</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">len</span>(rows)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>从上往下读，从下往上包：<code>@retry</code> 先包住原函数，<code>@timed</code> 再包住“会重试的函数”。所以计时包含所有重试和 <code>sleep</code>；如果想看每次尝试各花多久，把两个装饰器换顺序。表 16.3 对照两种写法。</p>
+<p><strong>表 16.3 装饰器叠加顺序</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>写法</th>
+<th>等价于</th>
+<th>计时范围</th>
+<th>日志表现</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>@timed</code> 在上，<code>@retry</code> 在下</td>
+<td><code>timed(retry(...)(f))</code></td>
+<td>含所有重试与等待</td>
+<td>一条总耗时，失败时夹 warning</td>
+</tr>
+<tr class="even">
+<td><code>@retry</code> 在上，<code>@timed</code> 在下</td>
+<td><code>retry(...)(timed(f))</code></td>
+<td>每次尝试单独计时</td>
+<td>每次尝试一条耗时，再决定是否重试</td>
+</tr>
+</tbody>
+</table>
+<p>顺序不是风格问题：<code>@timed</code> 在外，日志回答“这次导出总共花了多久”；<code>@retry</code> 在外，日志回答“每次尝试各花了多久”。选哪个取决于你要回答的问题，不是哪个更高级。包装器也不是越多越好：一个装饰器只做一件横切事；把重试、计时、日志、权限全塞进一层，出错时很难判断是哪一层。</p>
+<p>图 16.2 只回答一个问题：<code>@timed</code> 和 <code>@retry</code> 谁先包谁。</p>
+<div id="fig-ch16-decorator" class="quarto-float quarto-figure quarto-figure-center anchored" alt="流程图：export_rows 调用到 timed wrapper，到 retry wrapper，到原 export_rows；retry 失败分支到 sleep 再回到 retry。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch16-decorator-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    CALL["export_rows(rows, path)"] --&gt; TIMED["timed 的 wrapper&lt;br/&gt;记开始/结束"]
+    TIMED --&gt; RETRY["retry 的 wrapper&lt;br/&gt;最多 3 次"]
+    RETRY --&gt; FUNC["原 export_rows&lt;br/&gt;csv_writer 写文件"]
+    RETRY -. "OSError 且未到上限" .-&gt; SLEEP["sleep(delay)"] --&gt; RETRY
+    FUNC --&gt; RESULT["返回值 / 异常"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch16-decorator-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;16.2: 装饰器三层：调用先进入 timed 的 wrapper，再进入 retry 的 wrapper；retry 失败且未到上限时 sleep 后重试，成功或最后一次失败后返回
+</figcaption>
+</figure>
+</div>
+<p>怎么测重试？不要真的等，也不要真的制造文件锁。用一个假函数：前两次抛 <code>OSError</code>，第三次返回结果；<code>delay=0</code>，测试不会变慢。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># tests/test_patterns.py（片段）</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_retry_succeeds_after_two_failures() <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    calls: <span class="bu">list</span>[<span class="bu">int</span>] <span class="op">=</span> []</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> flaky() <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>        calls.append(<span class="dv">1</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">len</span>(calls) <span class="op">&lt;</span> <span class="dv">3</span>:</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>            <span class="cf">raise</span> <span class="pp">OSError</span>(<span class="st">"busy"</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">"ok"</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    wrapped <span class="op">=</span> retry(times<span class="op">=</span><span class="dv">3</span>, delay<span class="op">=</span><span class="dv">0</span>)(flaky)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> wrapped() <span class="op">==</span> <span class="st">"ok"</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="bu">len</span>(calls) <span class="op">==</span> <span class="dv">3</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>除了成功路径，还要测放弃路径：一直失败时，调用次数等于 <code>times</code>，最后抛出的仍是原异常，不是包装器的 <code>RuntimeError</code>。再测一个不在 <code>exceptions</code> 里的 <code>ValueError</code>，确认调用次数是 1。</p>
+<p>正文的 <code>@retry</code> 只捕获 <code>OSError</code>，不捕获 <code>Exception</code>。参数错误、<code>KeyError</code>、校验失败不会因为“再试一次”变好；重试它们只会拖慢失败。重试还要满足<strong>幂等（idempotent）</strong>：同一操作执行多次，结果和执行一次一样。导出用 <code>"w"</code> 覆盖写，失败后从头重写，是幂等的；如果改成 <code>"a"</code> 追加，重试会产生重复行。</p>
+<p>重试的次数和间隔不是越大越好。3 次、0.05 秒适合短暂的文件占用；如果文件一直被人打开，第三次失败后仍要报错，并告诉用户检查占用。无数次的循环会把一个明确的错误变成挂起。</p>
+<p>判断标准只有一句：这个错误下一次会不会自己消失？会，才重试；不会，就把错误信息写清楚。重试不是“多试几次总没坏处”，它会把同一个错误重复三遍，还多等几段延迟。</p>
+<p>常见坑：</p>
+<ul>
+<li><code>wrapper</code> 忘了 <code>return func(...)</code>，被装饰的函数全变成返回 <code>None</code>。</li>
+<li>没加 <code>functools.wraps</code>，日志里函数名全是 <code>wrapper</code>。</li>
+<li><code>except Exception</code> 把参数错误也重试；只捕获你确认“再试一次可能成功”的异常。</li>
+<li>重试非幂等操作（追加、扣款、发消息），失败一次就可能重复。</li>
+<li>测试里真的 <code>sleep</code>，或者依赖真实文件锁；用假函数和 <code>delay=0</code>。</li>
+</ul>
+<p>第 7 章的 <code>@dataclass</code>、<code>@property</code> 也用 <code>@</code>，但装饰对象不同：前者接类，后者把方法变成属性描述符；本章只讲函数装饰器，不展开这两种。</p>
+</section>
+<section id="上下文管理器进出都有人管" class="level2" data-number="16.4">
+<h2 data-number="16.4" class="anchored" data-anchor-id="上下文管理器进出都有人管"><span class="header-section-number">16.4</span> 上下文管理器：进出都有人管</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：读完能说出 <code>with</code> 进入/退出各调用什么；能写 <code>Timer</code> 类；能用 <code>@contextmanager</code> 写 <code>csv_writer</code>，并说清异常时文件为什么关闭、异常为什么继续抛。</p>
+</blockquote>
+<div class="callout callout-style-default callout-concept callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Concept</span>核心概念 C16-3：上下文管理器与 with 协议
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>上下文管理器（context manager）</strong> 是实现 <code>__enter__</code>/<code>__exit__</code>、能用 <code>with</code> 的对象；进入时准备，离开时清理，异常时也清理。类比：自动门，进来自动开，离开自动关。</p>
+</div>
+</div>
+<p>第 5 章已经用过 <code>with path.open(...)</code>；现在看它背后发生了什么。<code>with</code> 先调用对象的 <code>__enter__()</code>，把返回值交给 <code>as</code> 后面的变量；代码块结束或抛异常时，调用 <code>__exit__()</code>。<code>__exit__</code> 默认返回 <code>None</code>，异常继续向外抛。</p>
+<p>把它展开成 <code>try/finally</code>，就是第 5 章手工写法：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>handle <span class="op">=</span> path.<span class="bu">open</span>(<span class="st">"w"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">""</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    writer <span class="op">=</span> csv.DictWriter(handle, fieldnames<span class="op">=</span>FIELDS,</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>                            extrasaction<span class="op">=</span><span class="st">"ignore"</span>, lineterminator<span class="op">=</span><span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    writer.writeheader()</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    writer.writerows(rows)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="cf">finally</span>:</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    handle.close()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>两者都保证关闭；区别是 <code>__exit__</code> 能拿到异常信息，并决定是否吞掉。自己写管理器时，先想清楚进入失败怎么办、退出时要不要吞异常。<code>with</code> 也不等于 <code>try/except</code>：它不负责把异常变成默认值，只负责退出清理；要处理错误，仍在 <code>with</code> 外面或里面写 <code>except</code>。把两者混在一起，容易出现“文件关了，但错误被吞了”。</p>
+<p>先写一个只计时的 <code>Timer</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch16/patterns.py（片段）</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Timer:</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""用 with 计一段代码的耗时；异常时也计时，但不吞异常。"""</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.elapsed <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._started <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__enter__</span>(<span class="va">self</span>) <span class="op">-&gt;</span> <span class="st">"Timer"</span>:</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._started <span class="op">=</span> time.perf_counter()</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__exit__</span>(<span class="va">self</span>, exc_type, exc, tb) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.elapsed <span class="op">=</span> time.perf_counter() <span class="op">-</span> <span class="va">self</span>._started</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> Timer() <span class="im">as</span> timer:</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">sum</span>(<span class="bu">range</span>(<span class="dv">1000</span>))</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>timer<span class="sc">.</span>elapsed<span class="sc">:.3f}</span><span class="ss"> s"</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>Timer</code> 不持有文件，只记两个时间点；它适合用来解释协议，不承担资源清理。它也只适合测一段代码，不适合跨函数累计；跨函数用 <code>@timed</code>，或者把开始时间显式传进去。因为它不持有资源，所以不会遇到 <code>__enter__</code> 失败泄漏的问题。</p>
+<p><code>__exit__</code> 的返回值决定异常的去向。表 16.4 是三种情况。</p>
+<p><strong>表 16.4 <code>__exit__</code> 返回值与异常</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th><code>__exit__</code> 返回</th>
+<th>代码块有异常</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>None</code> / <code>False</code></td>
+<td>有</td>
+<td>异常继续向外抛</td>
+</tr>
+<tr class="even">
+<td><code>True</code></td>
+<td>有</td>
+<td>异常被吞掉，<code>with</code> 之后的代码继续</td>
+</tr>
+<tr class="odd">
+<td>任意</td>
+<td>无</td>
+<td>无影响</td>
+</tr>
+</tbody>
+</table>
+<p>下面是一个失败例子：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 错误写法：把异常吞掉</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="fu">__exit__</span>(<span class="va">self</span>, exc_type, exc, tb) <span class="op">-&gt;</span> <span class="bu">bool</span>:</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>._handle.close()</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">True</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>如果 <code>with</code> 块里写文件失败，<code>__exit__</code> 返回 <code>True</code>，调用方看不到异常，以为导出成功；文件可能只写了一半。正确的写法是返回 <code>None</code>（或 <code>False</code>），关闭文件后让异常继续抛。清理不等于错误处理：<code>with</code> 负责“关”，不负责“假装没发生”。</p>
+<p>现在写真正的 CSV 管理器。它要建父目录、打开文件、写表头、交出 <code>DictWriter</code>，离开时关闭。用 <code>@contextmanager</code> 可以把这些步骤写成一个生成器：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/ch16/patterns.py（片段）</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> csv</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections.abc <span class="im">import</span> Iterator, Sequence</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> contextlib <span class="im">import</span> contextmanager</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="at">@contextmanager</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> csv_writer(path: Path, fieldnames: Sequence[<span class="bu">str</span>]) <span class="op">-&gt;</span> Iterator[csv.DictWriter]:</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""打开 CSV 写出器；离开 with 时关闭文件，异常继续向外抛。"""</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>    path.parent.mkdir(parents<span class="op">=</span><span class="va">True</span>, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> path.<span class="bu">open</span>(<span class="st">"w"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>, newline<span class="op">=</span><span class="st">""</span>) <span class="im">as</span> handle:</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>        writer <span class="op">=</span> csv.DictWriter(</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>            handle,</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>            fieldnames<span class="op">=</span>fieldnames,</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>            extrasaction<span class="op">=</span><span class="st">"ignore"</span>,</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>            lineterminator<span class="op">=</span><span class="st">"</span><span class="ch">\n</span><span class="st">"</span>,</span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>        writer.writeheader()</span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> writer</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>yield</code> 之前是“进入”：建目录、打开文件、写表头；<code>yield</code> 把 <code>writer</code> 交给 <code>with ... as writer</code>；<code>yield</code> 之后是“退出”。如果 <code>with</code> 块里抛异常，异常会被抛回 <code>yield</code> 处，内层 <code>with path.open</code> 先关闭文件，再把异常继续向外抛。清理放在内层 <code>with</code> 或 <code>finally</code> 里；<code>yield</code> 后面的普通代码在异常时不会执行。</p>
+<p>类版 <code>CsvWriter</code> 也能做同样的事：<code>__init__</code> 存路径和字段，<code>__enter__</code> 打开文件并返回 writer，<code>__exit__</code> 关闭。它比 <code>@contextmanager</code> 多一个风险：如果 <code>__enter__</code> 在打开文件后、返回前抛异常，<code>__exit__</code> 不会被调用，文件就漏了；所以类版要在 <code>__enter__</code> 里自己 <code>try/except</code> 关闭。这也是本章主线选 <code>@contextmanager</code> 的原因；类版留到 L3 挑战。</p>
+<p><code>export.py</code> 因此可以写成：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> csv_writer(path, FIELDS) <span class="im">as</span> writer:</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    writer.writerows(rows)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>表 16.5 把四种写法放在一起。</p>
+<p><strong>表 16.5 四种资源管理写法</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>写法</th>
+<th>代码量</th>
+<th>异常时关闭</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>try/finally</code></td>
+<td>多</td>
+<td>要自己记得</td>
+<td>老代码、非 <code>with</code> 对象</td>
+</tr>
+<tr class="even">
+<td><code>with path.open</code></td>
+<td>少</td>
+<td>标准库保证</td>
+<td>单个文件、简单读写</td>
+</tr>
+<tr class="odd">
+<td>类版 <code>__enter__</code>/<code>__exit__</code></td>
+<td>中</td>
+<td>要自己写</td>
+<td>需要保存状态/多个资源</td>
+</tr>
+<tr class="even">
+<td><code>@contextmanager</code></td>
+<td>少</td>
+<td>内层 <code>with</code>/<code>finally</code> 保证</td>
+<td>生成器能写清楚的资源</td>
+</tr>
+</tbody>
+</table>
+<p>两个资源可以用嵌套 <code>with</code>：外层先进入、后退出，内层先退出。资源数量不定时，<code>ExitStack</code> 更合适（L3 挑战）。本章主线只需要一个 CSV 文件，不用提前引入。</p>
+<p>常见坑：</p>
+<ul>
+<li><code>__enter__</code> 里打开资源后抛异常，<code>__exit__</code> 不会被调用；类版要在 <code>__enter__</code> 里 <code>try/except</code> 关闭。<code>@contextmanager</code> 版的内层 <code>with</code> 会处理这种情况。</li>
+<li>同一个上下文管理器对象用两次；多数管理器是一次性的。</li>
+<li>把 <code>with</code> 当 <code>try/except</code> 用；它默认不处理异常，只保证清理。</li>
+<li><code>__exit__</code> 返回 <code>True</code> 吞异常；这几乎总是错的。</li>
+</ul>
+<p>第 5 章教的是“用 <code>with</code> 打开文件”；本节教的是“自己写一个”。<code>async with</code> 属于异步资源，留给第 17 章，本章不展开。</p>
+</section>
+<section id="组合把-ch15-改成-ch16" class="level2" data-number="16.5">
+<h2 data-number="16.5" class="anchored" data-anchor-id="组合把-ch15-改成-ch16"><span class="header-section-number">16.5</span> 组合：把 ch15 改成 ch16</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：读完能把三个模式接进 <code>ch15</code> 的 CLI，保持默认输出、导出内容和品类筛选不变；能解释为什么 <code>main.py</code> 不改成流式。</p>
+</blockquote>
+<p><code>ch16</code> 从 <code>ch15</code> 复制，改动集中在四个文件；<code>main.py</code> 只改章节 docstring。</p>
+<p><strong>表 16.6 ch16 文件职责</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>文件</th>
+<th>职责</th>
+<th>相对 ch15</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>patterns.py</code></td>
+<td><code>retry()</code>、<code>timed()</code>、<code>Timer</code>、<code>csv_writer()</code></td>
+<td>新增</td>
+</tr>
+<tr class="even">
+<td><code>report.py</code></td>
+<td><code>iter_rows()</code>、<code>iter_filtered()</code>、<code>iter_by_category()</code>、<code>summarize(Iterable)</code>；<code>load_rows()</code>/<code>filter_*</code> 保留列表包装</td>
+<td>读表底层改生成器；对外行为不变</td>
+</tr>
+<tr class="odd">
+<td><code>export.py</code></td>
+<td><code>export_rows()</code> 加 <code>@timed</code> 外层、<code>@retry</code> 内层；用 <code>csv_writer</code></td>
+<td>重试/计时/资源管理；CSV 内容不变</td>
+</tr>
+<tr class="even">
+<td><code>main.py</code></td>
+<td>CLI 入口</td>
+<td>只改章节 docstring</td>
+</tr>
+<tr class="odd">
+<td><code>bench_stream.py</code></td>
+<td>10 万行列表版/流式版对比</td>
+<td>新增</td>
+</tr>
+</tbody>
+</table>
+<p>改动最大的不是代码量，而是位置：读表从 <code>load_rows</code> 下沉到 <code>iter_rows</code>；重试/计时从调用点收进 <code>export.py</code> 的装饰器；文件开关从 <code>export.py</code> 的手写 <code>with</code> 收进 <code>patterns.csv_writer</code>。<code>main.py</code> 的调用关系没变，所以回归面很小。</p>
+<p>改造顺序建议：先写 <code>iter_rows</code>，跑一遍默认三行；再加 <code>patterns.timed</code>，只观察日志；再加 <code>retry</code>，用假函数测；最后把 <code>export.py</code> 的手写 <code>with</code> 换成 <code>csv_writer</code>。每步都跑回归，出错时容易定位是哪一步引入的。</p>
+<p><code>report.py</code> 的兼容写法是关键：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> load_rows(path: Path) <span class="op">-&gt;</span> <span class="bu">list</span>[Row]:</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""小文件用列表版；内部复用 iter_rows，输出与第 15 章一致。"""</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">list</span>(iter_rows(path))</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>load_rows()</code> 仍是列表，<code>filter_rows()</code>/<code>filter_by_category()</code> 仍是列表；<code>main.py</code> 的调用方式不变。默认输出因此可以逐字不变：</p>
+<pre class="text"><code>读取 8 行，7 件有有效价格
+价格上限 200 元：5 件，均价 93.80 元
+跳过：SP007（面议）</code></pre>
+<p>为什么不让 <code>main.py</code> 也流式？因为 8 行 CLI 要多次遍历：价格行、品类行、跳过行都需要数据；生成器只能消费一次。强行改成一趟遍历，就要引入一个累加器对象，记住件数、总价、品类、跳过行——这是第 15 章所说过度工程的一个例子。生成器的收益放在 <code>bench_stream.py</code> 的大文件里验证，不为了“用上生成器”把简单 CLI 改复杂。</p>
+<p>导出开启时，stdout 不变，<code>export.csv</code> 仍是表头 + 5 行：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="va">$env</span><span class="op">:</span><span class="va">SHIGUANG_MAX_PRICE</span> <span class="op">=</span> <span class="st">"200"</span><span class="op">;</span> <span class="va">$env</span><span class="op">:</span><span class="va">SHIGUANG_CATEGORY</span> <span class="op">=</span> <span class="st">""</span><span class="op">;</span> <span class="va">$env</span><span class="op">:</span><span class="va">SHIGUANG_EXPORT</span> <span class="op">=</span> <span class="st">"1"</span><span class="op">;</span> python main<span class="op">.</span><span class="fu">py</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>item_id,title,price,condition,category
+SP002,家用厨具 非管制刀具,80元,九成新,生活用品
+SP004,高等数学教材,25元,八成新,图书
+SP005,护眼台灯,45元,全新,生活用品
+SP006,折叠书桌,120元,八成新,家具
+SP008,蓝牙耳机,199元,全新,数码</code></pre>
+<p>日志里多一条 <code>export_rows 用时 ... ms</code>（stderr/<code>logs/app.log</code>，不影响 stdout）。<code>SHIGUANG_CATEGORY=数码</code> 时导出表头 + SP008；<code>家电</code> 时只有表头。</p>
+<p><code>bench_stream.py</code> 的摘要：</p>
+<pre class="text"><code>行数：100000
+列表版：40000 件，均价 100.50 元；峰值 &lt;本机数值&gt; MB；耗时 &lt;本机数值&gt; ms
+流式版：40000 件，均价 100.50 元；峰值 &lt;本机数值&gt; MB；耗时 &lt;本机数值&gt; ms</code></pre>
+<p>摘要相同，峰值不同；MB/ms 以本机为准。</p>
+<p>组合完成后，先跑默认三行，再跑导出和品类；顺序不要反。先跑测试会出现“测试绿但默认输出坏了”的假安全感；先跑行为命令，能立刻看到 stdout 是否逐字一致。</p>
+</section>
+<section id="边界什么时候别用" class="level2" data-number="16.6">
+<h2 data-number="16.6" class="anchored" data-anchor-id="边界什么时候别用"><span class="header-section-number">16.6</span> 边界：什么时候别用</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：读完能判断什么时候该用生成器、装饰器和上下文管理器，什么时候用普通函数/列表更清楚；能说清重试、异常和单次使用的边界。</p>
+</blockquote>
+<p>三个工具都有代价。表 16.7 是常见场景的取舍。</p>
+<p><strong>表 16.7 用/不用场景</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>场景</th>
+<th>建议</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>8 行数据、要多次遍历</td>
+<td>用 list</td>
+<td>生成器单次使用，反而要重开文件</td>
+</tr>
+<tr class="even">
+<td>10 万行、一次流水线</td>
+<td>用生成器</td>
+<td>峰值内存低；逐条消费时首行更快（本章基准不测）</td>
+</tr>
+<tr class="odd">
+<td>一个调用点要重试</td>
+<td>普通函数/循环</td>
+<td>装饰器增加一层跳转，收益小</td>
+</tr>
+<tr class="even">
+<td>多个调用点同样重试</td>
+<td>装饰器</td>
+<td>逻辑集中，参数一致</td>
+</tr>
+<tr class="odd">
+<td>单个文件读写</td>
+<td><code>with path.open</code></td>
+<td>标准库已经够用</td>
+</tr>
+<tr class="even">
+<td>多个资源、要统一清理</td>
+<td>类版或 <code>ExitStack</code></td>
+<td>自己写清楚进入/退出顺序</td>
+</tr>
+</tbody>
+</table>
+<p>生成器的边界：</p>
+<ul>
+<li>只能消费一次；需要重复遍历时重新打开文件，或用 <code>itertools.tee</code>（会缓存，内存不一定省）。</li>
+<li>文件句柄跟着生成器走；不消费完就 <code>close()</code>，或者用 <code>contextlib.closing</code> 包住消费端；直接 <code>with</code> 生成器会 <code>TypeError</code>。</li>
+<li>省内存不省 CPU；逐行调度甚至可能稍慢。</li>
+<li>调试时 <code>list()</code> 方便，但别在大数据上这么做。</li>
+</ul>
+<p>装饰器的边界：</p>
+<ul>
+<li>只放日志、计时、重试、权限等横切逻辑；业务规则留在函数体。</li>
+<li>会隐藏调用链和签名；调试时看 <code>__wrapped__</code>（工具层，只点名）。</li>
+<li>重试只对瞬时、幂等错误；参数错误、校验失败不要重试。</li>
+<li>只有一个调用点时，普通循环可能更清楚。</li>
+</ul>
+<p>上下文管理器的边界：</p>
+<ul>
+<li>负责清理，不负责错误处理；<code>__exit__</code> 返回 <code>True</code> 吞异常几乎总是错的。</li>
+<li><code>__enter__</code> 失败时 <code>__exit__</code> 不会调用；类版要自己清理。</li>
+<li>异步资源用 <code>async with</code>，第 17 章再讲。</li>
+</ul>
+<p><strong>表 16.8 本章常见坑</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>现象</th>
+<th>原因</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>list(gen)</code> 后再取抛 <code>StopIteration</code></td>
+<td>生成器单次使用</td>
+<td>重新 <code>iter_rows()</code> 或先存列表</td>
+</tr>
+<tr class="even">
+<td>生成器没消费完，文件删不掉</td>
+<td>文件句柄还开着</td>
+<td><code>close()</code> 或消费完</td>
+</tr>
+<tr class="odd">
+<td>日志里函数名全是 <code>wrapper</code></td>
+<td>没加 <code>functools.wraps</code></td>
+<td>加 <code>@functools.wraps(func)</code></td>
+</tr>
+<tr class="even">
+<td>重试把参数错误也重试</td>
+<td><code>exceptions</code> 太宽</td>
+<td>只捕获瞬时、可重复的错误</td>
+</tr>
+<tr class="odd">
+<td><code>with</code> 里异常消失</td>
+<td><code>__exit__</code> 返回 <code>True</code></td>
+<td>返回 <code>None</code>/<code>False</code>，让异常传播</td>
+</tr>
+<tr class="even">
+<td>重试后出现重复行</td>
+<td>用了追加模式</td>
+<td>用覆盖写，保证幂等</td>
+</tr>
+</tbody>
+</table>
+<p>拿不准时问三句：这段代码要重复几次？数据有多大？出错时谁负责清理？三个答案指向不同工具；答不上来，先用最直白的写法。</p>
+<p>选择顺序可以反过来用：先看数据量（大不大）、再看重复次数（一个还是多个调用点）、最后看资源（一个还是多个）。数据小、调用点少、资源单一，最直白的写法就是对的；三个条件都变大，再引入工具。</p>
+<p>回到第 15 章的“过度工程”：为 8 行数据加缓存、加类层次是过度工程；为一个重复三次的重试模式写 20 行装饰器不是。判断标准是“重复次数 + 改动面 + 未来调用点”，不是“代码行数”。</p>
+</section>
+<section id="交付ch16-的文件与验证" class="level2" data-number="16.7">
+<h2 data-number="16.7" class="anchored" data-anchor-id="交付ch16-的文件与验证"><span class="header-section-number">16.7</span> 交付：ch16 的文件与验证</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：读完能整理 ch16 的文件、按命令复跑，并说清哪些结果以本机为准。</p>
+</blockquote>
+<pre class="text"><code>code/shiguang/ch16/
+├── main.py           # 默认输出不变
+├── report.py         # iter_rows / iter_filtered / iter_by_category / summarize
+├── patterns.py       # retry / timed / Timer / csv_writer
+├── export.py         # @timed + @retry + csv_writer
+├── bench_stream.py   # 10 万行对比
+├── tests/test_patterns.py
+├── README.md
+└── ...               # settings/logging/models/products.csv 沿用 ch15</code></pre>
+<p>交付时写三段：我跑了什么、哪些通过、哪些没验证。至少贴默认三行、导出 5 行、<code>bench_stream.py</code> 摘要，以及四条检查：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pytest <span class="op">-</span>q</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>ruff check <span class="op">.</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>ruff format <span class="op">--</span>check <span class="op">.</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m compileall <span class="op">-</span>q main<span class="op">.</span><span class="fu">py</span> settings<span class="op">.</span><span class="fu">py</span> logging_setup<span class="op">.</span><span class="fu">py</span> report<span class="op">.</span><span class="fu">py</span> models<span class="op">.</span><span class="fu">py</span> export<span class="op">.</span><span class="fu">py</span> patterns<span class="op">.</span><span class="fu">py</span> bench_stream<span class="op">.</span><span class="fu">py</span> tests</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>测试条数、ruff/format 输出、MB/ms 都标“以本机为准”。与 <code>code/shiguang/ch16/</code> 对照；不回改 <code>ch15</code>；不在本书仓库 <code>git add/commit</code>；<code>git status</code> 里没有 <code>products_big.csv</code>、<code>logs</code>、<code>export.csv</code>、<code>.venv</code>、<code>.env</code>。</p>
+<p>交付前自查三件事：默认三行不变；导出内容与 README 一致；<code>git status</code> 里没有大文件、日志、导出。做不到就写进剩余风险，不要写“已完成”。如果某一项做不到，就把命令、输出和原因写进交付说明；不要用“应该没问题”代替。读者复跑时看到的差异，比你事后解释更有用。</p>
+<p>本章不要求你写框架；<code>patterns.py</code> 只是三个最小实现，换成你自己的写法也可以，只要边界说清。只读 L1 的话，记住三句话：生成器一次一行，装饰器包住函数，<code>with</code> 管住进出。</p>
+<p>审查能挡住一次改动，但十个网络请求同时等待时，生成器、装饰器、<code>with</code> 都只能管一段代码；下一章的问题是：怎么让等待重叠？第 17 章（🟡 选读）讲线程、进程与 <code>async</code>/<code>await</code>。</p>
+<p>本章写作时的主流做法是 Python 3.12 + 标准库（<code>csv</code>、<code>functools</code>、<code>contextlib</code>、<code>time</code>、<code>tracemalloc</code>）+ pytest；生成器、装饰器、<code>with</code> 协议是原理层，<code>contextmanager</code>/<code>wraps</code>/<code>tracemalloc</code> 的 API 是工具层，请查最新文档：<a href="https://docs.python.org/3/tutorial/classes.html#generators">generators</a>、<a href="https://docs.python.org/3/library/functools.html#functools.wraps">functools.wraps</a>、<a href="https://docs.python.org/3/library/contextlib.html">contextlib</a>、<a href="https://docs.python.org/3/library/time.html#time.perf_counter">time</a>、<a href="https://docs.python.org/3/library/tracemalloc.html">tracemalloc</a>、<a href="https://docs.python.org/3/library/csv.html">csv</a>。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先练习，再验收，后自检。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>跑基线</strong>：把 <code>code/shiguang/ch15/</code> 复制到<strong>书外的练习目录</strong>（不要复制到 <code>code/shiguang/ch16/</code>，那会覆盖参考实现）；按 README 建 venv/装依赖；跑 <code>python main.py</code>、<code>python -m pytest -q</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q ...</code>；记录默认三行、测试条数、四条检查结果（以本机为准）。</li>
+<li><strong>写最小生成器</strong>：在 <code>report.py</code> 写 <code>iter_rows(path)</code>；用 <code>next()</code> 取第一行、再 <code>for</code> 取剩余；用 <code>list(iter_rows(path))</code> 与 <code>load_rows(path)</code> 对照；说明为什么 <code>list()</code> 之后再取会抛 <code>StopIteration</code>；再只取一行后 <code>close()</code>，在<strong>临时副本</strong>上确认文件可删除/重命名，不要动 <code>products.csv</code> 主表。</li>
+<li><strong>逐行流水线</strong>：写 <code>iter_filtered(rows, limit)</code> 与 <code>summarize(rows)</code>，让 <code>summarize(iter_filtered(iter_rows(path), 200))</code> 返回 <code>(5, 93.8)</code>（<code>93.80</code> 只是两位小数写法，别和字符串比）；再先筛价格、再按品类：<code>summarize(iter_by_category(iter_filtered(iter_rows(path), 200), "数码"))</code> 应为 <code>(1, 199.0)</code>；把两个筛选顺序调换，<code>summarize(iter_filtered(iter_by_category(iter_rows(path), "数码"), 200))</code> 也是 <code>(1, 199.0)</code>；直接对全表按品类筛会得到 <code>(3, 316.33)</code>，说明价格筛选不能省，不是顺序问题。</li>
+<li><strong>用装饰器</strong>：把 <code>patterns.timed</code> 加到一个 3 行函数（如 <code>add(a, b)</code>）上；先 <code>import logging</code> 并 <code>logging.basicConfig(level=logging.INFO)</code>，或调用 <code>setup_logging()</code>，再跑一次，读日志里的函数名与毫秒数；确认函数返回值不变；把 <code>@timed</code> 去掉再跑，确认日志消失。</li>
+<li><strong>写 <code>@retry</code></strong>：实现 <code>retry(times, delay, exceptions)</code>；用 <code>functools.wraps</code>；用假函数验证“前两次 <code>OSError</code>（或测试替身 <code>TransientError</code>）、第三次成功”（调用 3 次、返回正确）；用一直失败的函数验证“最终抛出最后一次异常”；用 <code>ValueError</code> 验证“不在 <code>exceptions</code> 里就不重试”（调用 1 次）；<code>times=0</code> 抛 <code>ValueError</code>；不给 <code>load_rows</code>/<code>parse_price</code> 套重试。</li>
+<li><strong>写上下文管理器</strong>：用 <code>@contextmanager</code> 写 <code>csv_writer(path, fieldnames)</code>，替换 <code>export.py</code> 里的手写 <code>path.open</code>；验证表头、5 行内容、父目录创建；在 <code>with</code> 块里故意 <code>raise RuntimeError</code>，确认文件已写出表头、异常继续向外抛；在生成器里把异常吞掉，观察异常消失，再改回。</li>
+<li><strong>组合与回归</strong>：把 <code>@timed</code>/<code>@retry</code>/<code>csv_writer</code> 接进 CLI；确认默认三行、<code>SHIGUANG_EXPORT=1</code> 的 5 行、<code>数码</code> 的 1 行、<code>家电</code> 的空表头都不变；补 <code>tests/test_patterns.py</code>；重跑四条检查。</li>
+<li><strong>大文件演示</strong>：跑 <code>python bench_stream.py</code>（默认 10 万行；内存紧张用 <code>10000</code>）；记录列表版/流式版的摘要、峰值 MB、耗时；说明“摘要相同、峰值不同”；说明生成器省的是内存，不是 CPU；确认临时文件被清理、没有进 Git。</li>
+<li><strong>刷题延续（单列，不计入本章验收）</strong>：每周 2 题（慢速 1 题），至少 1 条四栏记录（题目来源/题号或任务名、模式、时间复杂度、卡点）；只查记录存在，不验题数/平台/正确率。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li>给 <code>@timed</code> 加 <code>level</code> 参数（DEBUG/INFO），用 <code>caplog</code> 验证不同级别。</li>
+<li>用生成器表达式改写 <code>summarize</code> 里的循环，比较可读性；说明什么时候不该用。</li>
+<li>用 <code>itertools.islice</code> 只看前 3 行；显式 <code>close()</code> 生成器，说明文件句柄何时释放；在 Windows 上尝试删除临时文件验证。</li>
+<li>用 <code>tracemalloc</code> 比较 1 千/1 万/10 万行的峰值，画一张小表；说明趋势而不是绝对数。</li>
+<li>把 <code>@retry</code> 用到 <code>load_rows</code>（模拟文件被短暂占用），说明读文件也可能需要重试，以及次数/延迟怎么定；只在副本里做，不改进主线。</li>
+<li>读 <code>contextlib.suppress</code> 官方文档，用它替换一个 <code>try/except</code>，说明它和 <code>with</code> 的关系。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入验收">挑战（L3，可跳过，不纳入验收）</h3>
+<ol type="1">
+<li><strong><code>yield from</code></strong>：把嵌套生成器拍平；对比手写 <code>for</code> 的写法与异常传播。</li>
+<li><strong><code>ExitStack</code></strong>：同时打开两个文件/两个上下文，按相反顺序退出；说明它解决“数量不定的资源”。</li>
+<li><strong>装饰器类</strong>：用 <code>__call__</code> 写 <code>@retry</code>，与函数版对比；说明实例状态/复用问题。</li>
+<li><strong>类版 <code>CsvWriter</code></strong>：用 <code>__enter__</code>/<code>__exit__</code> 重写 <code>csv_writer</code>；验证异常时关闭文件；说明 <code>__enter__</code> 抛异常时 <code>__exit__</code> 不执行，资源要在 <code>__enter__</code> 里清理；与 <code>@contextmanager</code> 版对比。</li>
+<li><strong>原子写</strong>：<code>csv_writer</code> 先写 <code>.tmp</code>，成功后 <code>os.replace</code>；失败时清理；说明 Windows 上目标文件被占用时的行为。</li>
+</ol>
+<blockquote class="blockquote">
+<p>必做与挑战不重复；L1 至少 1–4 + 8；L2 做 5–7 并完成 L1；L3 可跳过，不影响第 17 章。<code>send</code>/<code>throw</code> 只点名；<code>ParamSpec</code>、<code>async with</code> 分别指向第 18/17 章，只点名，不布置练习、不进验收。</p>
+</blockquote>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>本章验收是<strong>选读附加验收</strong>，不计入上册统一毕业验收；跳过本章不影响第 17 章。验收不按代码行数、覆盖率或测试条数；按“能写最小实现、能保持默认行为、能说清边界”。L1 只要求读懂和调用；L2 才要求自己写装饰器和上下文管理器。答辩时不要背定义：拿 <code>ch16</code> 的 <code>iter_rows</code>、<code>@retry</code>、<code>csv_writer</code> 各指一段，说明它替代了哪段重复代码、边界在哪。能指出一处“这里不该用”，比能背三个定义更加分。能独立完成以下事项：</p>
+<p><strong>L1</strong></p>
+<ol type="1">
+<li>能写 5–10 行 <code>iter_rows</code>；能用 <code>next()</code> 取第一行；能说出 <code>list(gen)</code> 后再取为什么会抛 <code>StopIteration</code>。</li>
+<li>能说出装饰器“包了什么”；能把现成 <code>@timed</code> 加到自己的函数上，先配置 logging，再读到日志；能说出函数体没有被改写。</li>
+<li>能用 <code>with csv_writer(...)</code> 写出表头 + 3 行；能说出异常时文件会关闭、异常会继续抛。</li>
+<li>能把 <code>load_rows</code> 改成 <code>list(iter_rows())</code>，默认三行/导出 5 行/品类 1 行或空表头都不变；能跑 <code>bench_stream.py</code> 并说出“摘要相同、列表峰值 &gt; 流式峰值”。</li>
+<li>能按 README 从零跑通 <code>ch16</code>；能说出生成器、装饰器、上下文管理器各接管哪种重复。</li>
+</ol>
+<p><strong>L2</strong></p>
+<ol start="6" type="1">
+<li>能写带参数的 <code>@retry</code>（<code>times</code>/<code>delay</code>/<code>exceptions</code>/<code>wraps</code>），并用测试覆盖“成功/放弃/不重试”三条路径。</li>
+<li>能写 <code>@timed</code>，异常时也记录；能说清 <code>@timed</code> 与 <code>@retry</code> 的叠加顺序和计时范围。</li>
+<li>能写 <code>@contextmanager</code> 的 <code>csv_writer</code>，异常时关闭且不吞；能说出 <code>yield</code> 前后各对应什么。</li>
+<li>能把三者接进 CLI；默认三行、导出 5 行、品类 1 行/空表头都不变；pytest/ruff/format/compileall 全绿。</li>
+<li>能说清生成器单次使用、文件句柄、<code>list()</code> 提前消费的边界；能说清重试只用于瞬时/幂等错误。</li>
+<li>能说清 <code>__exit__</code> 返回 <code>True</code> 的后果；能说清 <code>__enter__</code> 抛异常时 <code>__exit__</code> 不会被调用。</li>
+<li><strong>诚实边界</strong>：10 万行/内存/耗时标“本机复现”；未在 macOS/Linux 验证的写清；不把“能跑”说成“更快”；不按行数/覆盖率/测试条数验收。</li>
+</ol>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>合上本章之前，试着回答：</p>
+<ol type="1">
+<li>生成器为什么“用过就空”？如果函数里 <code>with open</code>，生成器没消费完，文件什么时候关？</li>
+<li>装饰器为什么能“不改函数体就加行为”？<code>@timed</code> 放在 <code>@retry</code> 外面和里面，日志差在哪？</li>
+<li><code>__exit__</code> 返回 <code>True</code> 会发生什么？为什么这通常是坑？</li>
+</ol>
+<p>如果三问答不上，回 §2（生成器）、§3（装饰器）、§4（上下文管理器）看对应例子；不要只背结论。</p>
+<p>动手：把 <code>bench_stream.py</code> 的行数从 10 万改成 1 万，记录峰值 MB 与耗时；把 <code>@retry</code> 的 <code>times</code> 改成 1，观察日志与异常；把 <code>csv_writer</code> 生成器里的异常吞掉，在 <code>with</code> 里 <code>raise</code>，看异常是否消失，再改回。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 6–8 小时；只读 L1（§1–§2、§3/§4 的“读懂并调用”）约 3–4 小时。写 <code>iter_rows</code>/<code>@retry</code>/<code>csv_writer</code> 与跑 10 万行对比约 2–3 小时；补测试、回归和交付约 1–2 小时。无 GPU；不需要 AI 账号或 API key；10 万行在 4 GB 内存上可跑，内存紧张时用 <code>python bench_stream.py 10000</code>。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- 全书通用脚本：不依赖章号或具体章节文件。 -->
+<script>
+/* 移动端表格横向滚动：只加滚动容器，不改表格内容。 */
+(() => {
+  const wrapTables = () => {
+    document.querySelectorAll("#quarto-document-content table.table").forEach((table) => {
+      if (table.parentElement && table.parentElement.classList.contains("table-scroll")) {
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  };
+
+  wrapTables();
+
+  /* 代码块语言标签：用 data-lang 交给 CSS，避免依赖 :has()。
+     同时标记带文件名的代码块，避免语言栏和文件名栏重复。 */
+  const decorateCodeBlocks = () => {
+    const labels = {
+      python: "Python",
+      bash: "Shell",
+      sh: "Shell",
+      powershell: "PowerShell",
+      text: "Text",
+      json: "JSON",
+      yaml: "YAML",
+      sql: "SQL",
+    };
+
+    document.querySelectorAll(".code-copy-outer-scaffold").forEach((wrap) => {
+      const pre = wrap.querySelector("pre.sourceCode");
+      if (!pre) return;
+
+      const lang = Array.from(pre.classList).find(
+        (cls) => !["sourceCode", "code-with-copy", "numberLines"].includes(cls)
+      );
+      wrap.dataset.lang = labels[lang] || (lang ? lang.toUpperCase() : "Code");
+
+      if (wrap.closest(".code-with-filename")) {
+        wrap.classList.add("has-code-filename");
+      }
+    });
+  };
+
+  decorateCodeBlocks();
+
+  /* 浏览器标签页标题也统一成“第 N 章 …”，与页面内章标题一致。 */
+  const syncDocumentTitle = () => {
+    const chapterNumber = document
+      .querySelector("#title-block-header h1.title .chapter-number")
+      ?.textContent.trim();
+
+    if (!chapterNumber || !/^\d+$/.test(chapterNumber)) return;
+    document.title = document.title.replace(/^\d+\s+/, `第 ${chapterNumber} 章 `);
+  };
+
+  syncDocumentTitle();
+})();
+</script>
+
+<script>
+/* 全书图片放大：悬停显示放大按钮；弹窗内可缩放、拖拽平移。 */
+(() => {
+  const MODAL_ID = "figure-zoom-modal";
+  if (document.getElementById(MODAL_ID)) return;
+
+  const modal = document.createElement("div");
+  modal.className = "figure-zoom-modal";
+  modal.id = MODAL_ID;
+  modal.hidden = true;
+  modal.innerHTML = `
+    <div class="figure-zoom-panel" role="dialog" aria-modal="true" aria-label="放大查看图片">
+      <div class="figure-zoom-toolbar" role="group" aria-label="缩放">
+        <button class="figure-zoom-out" type="button" aria-label="缩小">−</button>
+        <span class="figure-zoom-level">100%</span>
+        <button class="figure-zoom-in" type="button" aria-label="放大">+</button>
+        <button class="figure-zoom-reset" type="button" aria-label="适应窗口">适应</button>
+      </div>
+      <button class="figure-zoom-close" type="button" aria-label="关闭放大视图" title="关闭">×</button>
+      <div class="figure-zoom-body">
+        <div class="figure-zoom-viewport">
+          <div class="figure-zoom-stage"></div>
+        </div>
+        <p class="figure-zoom-caption"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const viewport = modal.querySelector(".figure-zoom-viewport");
+  const stage = modal.querySelector(".figure-zoom-stage");
+  const captionEl = modal.querySelector(".figure-zoom-caption");
+  const closeBtn = modal.querySelector(".figure-zoom-close");
+  const levelEl = modal.querySelector(".figure-zoom-level");
+  const zoomInBtn = modal.querySelector(".figure-zoom-in");
+  const zoomOutBtn = modal.querySelector(".figure-zoom-out");
+  const resetBtn = modal.querySelector(".figure-zoom-reset");
+
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 4;
+  const ZOOM_STEP = 0.25;
+
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+  let lastButton = null;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const maxPan = () => {
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    return {
+      x: Math.max(0, (w * zoom - w) / 2),
+      y: Math.max(0, (h * zoom - h) / 2),
+    };
+  };
+
+  const applyTransform = () => {
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    levelEl.textContent = `${Math.round(zoom * 100)}%`;
+    viewport.classList.toggle("can-pan", zoom > 1);
+  };
+
+  const clampPan = () => {
+    const max = maxPan();
+    panX = clamp(panX, -max.x, max.x);
+    panY = clamp(panY, -max.y, max.y);
+    if (zoom <= 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+  };
+
+  const setZoom = (next) => {
+    zoom = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    clampPan();
+  };
+
+  zoomInBtn.addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
+  zoomOutBtn.addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
+  resetBtn.addEventListener("click", () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  });
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (zoom <= 1) return;
+    event.preventDefault();
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragStartPanX = panX;
+    dragStartPanY = panY;
+    if (viewport.setPointerCapture) {
+      viewport.setPointerCapture(event.pointerId);
+    }
+    viewport.classList.add("dragging");
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const max = maxPan();
+    panX = clamp(dragStartPanX + (event.clientX - dragStartX), -max.x, max.x);
+    panY = clamp(dragStartPanY + (event.clientY - dragStartY), -max.y, max.y);
+    applyTransform();
+  });
+
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("dragging");
+    if (
+      viewport.hasPointerCapture &&
+      viewport.hasPointerCapture(event.pointerId) &&
+      viewport.releasePointerCapture
+    ) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (!modal.hidden) clampPan();
+    });
+    resizeObserver.observe(viewport);
+  }
+
+  const findMedia = (fig) =>
+    Array.from(fig.querySelectorAll("svg, img")).find(
+      (el) => !el.closest(".figure-zoom-btn")
+    );
+
+  const open = (fig, button) => {
+    const media = findMedia(fig);
+    if (!media) return;
+
+    stage.innerHTML = "";
+    const clone = media.cloneNode(true);
+    clone.removeAttribute("style");
+    if (clone.tagName.toLowerCase() === "svg") {
+      // 保留 SVG 的 id：Mermaid 的内部 <style> 以 id 为作用域。
+      clone.setAttribute("width", "100%");
+      clone.setAttribute("height", "100%");
+    } else {
+      clone.setAttribute("draggable", "false");
+    }
+    stage.appendChild(clone);
+
+    const caption =
+      fig.querySelector("figcaption") ||
+      fig.closest(".tippy-content, .quarto-xref-preview")?.querySelector("figcaption");
+    captionEl.textContent = caption ? caption.textContent.trim() : "";
+
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    lastButton = button;
+    modal.hidden = false;
+    document.body.classList.add("figure-zoom-open");
+    applyTransform();
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    stage.innerHTML = "";
+    document.body.classList.remove("figure-zoom-open");
+    if (lastButton) lastButton.focus();
+  };
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) close();
+  });
+
+  // 事件委托：正文图和交叉引用预览里的克隆按钮都能触发。
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".figure-zoom-btn");
+    if (!btn) return;
+    const fig = btn.closest(".quarto-figure, figure.figure");
+    if (!fig) return;
+    event.preventDefault();
+    open(fig, btn);
+  }, true);
+
+  const icon = `
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+      <path d="M11 8v6"></path>
+      <path d="M8 11h6"></path>
+    </svg>
+  `;
+
+  const addButtons = () => {
+    const containers = new Set();
+    document.querySelectorAll(".quarto-figure").forEach((el) => containers.add(el));
+    document.querySelectorAll("figure.figure").forEach((el) => {
+      if (!el.closest(".quarto-figure")) containers.add(el);
+    });
+
+    containers.forEach((fig) => {
+      const existing = Array.from(fig.querySelectorAll(".figure-zoom-btn"));
+
+      if (existing.length > 1) {
+        // 悬浮预览/旧构建可能克隆出多个按钮，只保留一个。
+        existing.slice(1).forEach((btn) => btn.remove());
+      }
+
+      if (existing.length === 0) {
+        if (!findMedia(fig)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "figure-zoom-btn";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "放大查看图片");
+        btn.title = "放大查看";
+        btn.innerHTML = icon;
+        fig.appendChild(btn);
+      }
+
+      fig.classList.add("has-figure-zoom");
+    });
+
+    // 预览容器内再兜底一次：不管按钮在哪个子容器，只留一个。
+    document
+      .querySelectorAll(".tippy-box, .tippy-content, [role='tooltip'], .quarto-xref-preview")
+      .forEach((preview) => {
+        preview.classList.add("figure-zoom-preview");
+        const content = preview.classList.contains("tippy-content")
+          ? preview
+          : preview.querySelector(".tippy-content");
+        if (content) content.classList.add("figure-zoom-preview-content");
+
+        const buttons = Array.from(preview.querySelectorAll(".figure-zoom-btn"));
+        buttons.slice(1).forEach((btn) => btn.remove());
+      });
+  };
+
+  addButtons();
+
+  if (window.MutationObserver) {
+    let addButtonsTimer = null;
+
+    const scheduleAddButtons = () => {
+      if (addButtonsTimer) return;
+      addButtonsTimer = window.setTimeout(() => {
+        addButtonsTimer = null;
+        addButtons();
+      }, 50);
+    };
+
+    const observer = new MutationObserver(scheduleAddButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/shizimiao\.github\.io\/ai-engineering-path-site\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundation-upper/15-reviewing-ai-code.html" class="pagination-link" aria-label="审 AI 写的代码：从 diff 到上线">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../foundation-upper/17-concurrency-async.html" class="pagination-link" aria-label="并发与异步">
+        <span class="nav-page-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
