@@ -1,0 +1,21 @@
+# ch20 交付检查清单
+
+- [ ] `python -m pytest -q` 通过；`test_practice.py` 的 4 条练习测试默认跳过；`test_pitfalls.py` 覆盖坑 2/4 回归。
+- [ ] `ruff check .` 通过。
+- [ ] `ruff format --check .` 通过。
+- [ ] `python -m compileall -q .` 通过。
+- [ ] `python main.py inspect` 的 shape/列/缺失/重复计数与 README 一致。
+- [ ] `python main.py clean` 的报告是 `raw=60, duplicate=4, clean=56, missing=5, unknown=2`。
+- [ ] `python main.py group` 的 `已完成` 行是 `lines=44, amount_count=39, orders=32, amount_sum=8060`。
+- [ ] `python main.py merge` 是 `inner=54, left=56, both=54, left_only=2, right_only=0`，未匹配只有 `SP099`。
+- [ ] `python main.py pipeline` 写出两份 CSV；品类汇总 `gmv` 合计 8060，`line_share` 合计 1。
+- [ ] `products.csv` 仍是 8 行 5 字段，与 `ch19/products.csv` 逐字节一致。
+- [ ] `orders.csv` 是 50–80 行、5 字段；字段名与 §6.3 一致；合成数据标注清楚。
+- [ ] 清洗阶段三类计数：价格或数量缺失 5、状态未知 2、业务键重复 4；`pipeline` 的 report 另含 `item_id` 未匹配 2。
+- [ ] 缺失行保留在表中，没有 `dropna()` 或填 0；未知状态没有并入已取消/退款中。
+- [ ] 品类汇总单列“未匹配”；`line_share` 分母是清洗后全部 56 行，表注写明。
+- [ ] `exports/` 没有进 Git；没有大文件、密钥、真实个人信息。
+- [ ] README 的安装/运行命令可照着做；Windows 优先，macOS/Linux 标未验证。
+- [ ] `review-record.md` 写清意图、改动、跑了什么、没跑什么、残余风险。
+- [ ] 目录内 `.github/workflows/ci.yml` 可随目录复制运行；根 `.github/workflows/ch20.yml` 是本书仓库入口。
+- [ ] 不教 SQL/画图/缺失机制/特征工程/模型评估；不把 Pandas 说成“一定更快”。

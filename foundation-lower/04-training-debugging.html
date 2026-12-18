@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>40&nbsp; 训练调试 – AI 工程之路</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../foundation-lower/05-regularization-optimizers.html" rel="next">
+<link href="../foundation-lower/03-gpu-vram-basics.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d193556ccd3e51dbd72d5e27f80cb02a.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-455032add96a80ae5f3347bf2e7c7397.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-cfe3a90330a713c873d087e25cade833.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-455032add96a80ae5f3347bf2e7c7397.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundation-lower/04-training-debugging.html"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">训练调试</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI 工程之路</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI 工程之路：从零到上岗</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第一部：语言与工具</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/01-welcome.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">欢迎来到 AI 工程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/02-command-line.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">命令行与文件（Windows 优先）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/03-python-syntax.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Python 语法核心</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/04-data-structures-and-strings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/05-files-exceptions-modules.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/06-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/07-classes-and-objects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">类与对象（核心）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/08-algorithms-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">算法基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/09-advanced-data-structures.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据结构进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/10-git.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Git 与版本控制</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/11-linux-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Linux 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/12-linux-advanced-remote.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linux 进阶与远程开发</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/13-engineering-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">企业级工程规范</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/14-ai-pair-programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">用 AI 结对编程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/15-reviewing-ai-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/16-generators-decorators.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/17-concurrency-async.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/project-0.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">阶段项目 0：商品清洗 CLI</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/18-advanced-typing-refactor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-1-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第一部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第二部：数据与数学</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/19-numpy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/20-pandas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/21-sql-and-databases.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/22-visualization-eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/23-linear-algebra-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">线性代数直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/24-probability-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">概率统计直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/25-statistical-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">统计推断与实验基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/26-derivatives-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">导数与梯度下降</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-2-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第二部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第三部：机器学习与伦理</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/27-what-is-machine-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">机器学习是什么</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/28-feature-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">特征工程与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/29-model-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">模型评估</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/30-linear-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">线性回归与逻辑回归</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/31-tree-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">树模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/32-unsupervised-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">无监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/33-ai-ethics-privacy-security.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">AI 伦理、隐私与安全基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/34-p1-charter-pricing-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">P1 立项：定价与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/35-p1-implementation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">P1 实现：特征、模型与实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/36-p1-delivery-retrospective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">P1 交付与复盘</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-3-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第三部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/graduation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">P1 阶段验收</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第四部：深度学习</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/01-perceptron-to-neural-network.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">从感知机到神经网络</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/02-pytorch-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">PyTorch 入门</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/03-gpu-vram-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">GPU 与显存基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/04-training-debugging.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">训练调试</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/05-regularization-optimizers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">正则化、优化器与泛化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/06-cnn.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">CNN 与视觉任务</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/07-sequence-models-nlp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">43</span>&nbsp; <span class="chapter-title">序列模型与 NLP 核心任务</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第五部：大模型原理</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/08-attention-transformer.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">44</span>&nbsp; <span class="chapter-title">Attention 与 Transformer</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/09-tokenizer-embedding-huggingface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">45</span>&nbsp; <span class="chapter-title">Tokenizer、Embedding 与 HuggingFace</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/10-pretraining-scaling-law.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">46</span>&nbsp; <span class="chapter-title">预训练与 Scaling Law</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/11-p2-small-gpt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">47</span>&nbsp; <span class="chapter-title">P2 小 GPT</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/12-sft-peft.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">48</span>&nbsp; <span class="chapter-title">SFT 与 PEFT</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/13-rl-alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">49</span>&nbsp; <span class="chapter-title">强化学习与对齐</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/14-llm-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">50</span>&nbsp; <span class="chapter-title">评测大模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/15-inference-local-deployment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">51</span>&nbsp; <span class="chapter-title">推理与本地模型部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/16-reasoning-test-time.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">52</span>&nbsp; <span class="chapter-title">推理模型与测试时计算</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/17-embeddings-contrastive.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">53</span>&nbsp; <span class="chapter-title">嵌入与对比学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/18-vector-retrieval-rerank.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">54</span>&nbsp; <span class="chapter-title">向量检索与 Rerank</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/19-multimodal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">55</span>&nbsp; <span class="chapter-title">多模态</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/20-p3-image-understanding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">56</span>&nbsp; <span class="chapter-title">P3 图片理解</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/21-diffusion-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">57</span>&nbsp; <span class="chapter-title">扩散模型直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/22-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">58</span>&nbsp; <span class="chapter-title">复盘：评测、成本与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第六部：对话应用</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/23-http-api-json.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">59</span>&nbsp; <span class="chapter-title">HTTP、API 与 JSON</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/24-prompts-messages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">60</span>&nbsp; <span class="chapter-title">提示与消息：从一次问答到多轮对话</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/25-streamlit-chat-app.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">61</span>&nbsp; <span class="chapter-title">Streamlit：网页聊天应用</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/26-streaming-error-handling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">62</span>&nbsp; <span class="chapter-title">流式输出、错误处理与工程打磨</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-7.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第七部：选方向</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/27-direction-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">63</span>&nbsp; <span class="chapter-title">就业方向地图与选册</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/graduation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">全书毕业验收</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/employment-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录：就业竞争力地图</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#loss-不降先别改模型" id="toc-loss-不降先别改模型" class="nav-link active" data-scroll-target="#loss-不降先别改模型"><span class="header-section-number">40.1</span> loss 不降，先别改模型</a></li>
+  <li><a href="#十种原因四层地图与排查顺序" id="toc-十种原因四层地图与排查顺序" class="nav-link" data-scroll-target="#十种原因四层地图与排查顺序"><span class="header-section-number">40.2</span> 十种原因：四层地图与排查顺序</a></li>
+  <li><a href="#探针一初始-loss-与数据体检" id="toc-探针一初始-loss-与数据体检" class="nav-link" data-scroll-target="#探针一初始-loss-与数据体检"><span class="header-section-number">40.3</span> 探针一：初始 loss 与数据体检</a></li>
+  <li><a href="#探针二单批过拟合" id="toc-探针二单批过拟合" class="nav-link" data-scroll-target="#探针二单批过拟合"><span class="header-section-number">40.4</span> 探针二：单批过拟合</a></li>
+  <li><a href="#探针三学习率初始化与输入尺度读数" id="toc-探针三学习率初始化与输入尺度读数" class="nav-link" data-scroll-target="#探针三学习率初始化与输入尺度读数"><span class="header-section-number">40.5</span> 探针三：学习率、初始化与输入尺度读数</a></li>
+  <li><a href="#症状复现把十种原因跑成读数" id="toc-症状复现把十种原因跑成读数" class="nav-link" data-scroll-target="#症状复现把十种原因跑成读数"><span class="header-section-number">40.6</span> 症状复现：把十种原因跑成读数</a></li>
+  <li><a href="#可复现smoke-testseedconfig-与复跑" id="toc-可复现smoke-testseedconfig-与复跑" class="nav-link" data-scroll-target="#可复现smoke-testseedconfig-与复跑"><span class="header-section-number">40.7</span> 可复现：smoke test、seed/config 与复跑</a></li>
+  <li><a href="#收口调试是缩小搜索空间" id="toc-收口调试是缩小搜索空间" class="nav-link" data-scroll-target="#收口调试是缩小搜索空间"><span class="header-section-number">40.8</span> 收口：调试是缩小搜索空间</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">训练调试</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：第 37–38 章。第 38 章的张量/autograd、五步循环、<code>zero_grad()</code>、<code>train()</code>/<code>eval()</code>/<code>no_grad()</code>、<code>state_dict</code>/checkpoint、config/seed 是直接前置；第 37 章的 BCE/Sigmoid 与 <code>1/n</code> 口径用于初始 loss 与梯度读数；第 13 章的工程门、第 15 章的 review record、第 26 章的梯度下降/学习率、第 27/29 章的 train/val 与指标、第 36 章的复现清单是支撑。第 6 章只在 §40.2 作一句软件调试手法回链，不进前置/验收。<br>
+<strong>设备</strong>：普通 CPU 笔记本；Python 3.12；PyTorch 2.x CPU（写作时本机 2.15.0+cpu，按官方 selector 选当前版本）；无 GPU、无 API key、不联网；合成数据，CPU 秒级–分钟级。第 39 章是 🟡 选读，不阻塞本章。<br>
+<strong>读法</strong>：核心章。L1 = §40.1–40.2 读懂 + §40.6 的 3 个 <code>symptom</code> 案例（只读现象与排查顺序）+ 跑 <code>baseline</code>/<code>init-loss</code> + 必做 1–2；L2 = §40.3–40.7 自己跑/改 + <code>overfit-batch</code>/<code>lr-probe</code>/<code>symptom --all</code>/<code>repro</code>/<code>smoke</code> + 必做 3–6 + 工程门；L3 = §40.8 末 L3 入口与挑战 1–3，可跳过，不影响第 41 章。<br>
+<strong>本章目标</strong>：能读四种 loss 曲线；能说出十种原因的四层归类与排查顺序；能用三个探针把问题缩小到一层；能复现并修好一个故障；能记录 seed/config/环境并做同 seed 复跑；能写训练 smoke test。<br>
+<strong>产出物</strong>：<code>code/shiguang-lower/ch04/</code> 参考实现；3 张图 + 1 张 Mermaid；<code>symptom</code> CSV、<code>repro</code> JSON、config 快照、调试记录模板；<code>DATA_NOTES.md</code>、<code>CHECKLIST.md</code>、<code>review-record.md</code>。<br>
+<strong>本章问题</strong>：第 39 章留下：GPU/显存都就位了，训练还是可能 loss 不降/不收敛；先查什么、按什么顺序查？<br>
+<strong>下一章问题</strong>：定位到“优化/正则化/归一化”层之后，优化器、学习率调度、BN/LayerNorm、Dropout、weight decay 怎么系统选？第 41 章。</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：症状分类、排查顺序、三个探针、复现清单是原理层（5–10 年稳定）；PyTorch 的 randomness/determinism API、pytest、<code>json</code>/<code>dataclasses</code> 是工具层（2–3 年一变），对应处给官方入口，不写死版本。</li>
+<li><strong>全书位置</strong>：本章是第 40 章（第四部第 4 章，第 37–43 章）</li>
+<li><strong>概念预算</strong>：核心概念簇 3 个——C04-1 训练症状与排查顺序（§40.1–40.2）、C04-2 三个初步探针（§40.3–40.5）、C04-3 可复现调试闭环（§40.7）；§40.6 是 C04-1/C04-2 的代码验证，不新增簇。</li>
+<li><strong>层级</strong>：L1 = §40.1–40.2 读懂、跑 <code>baseline</code>/<code>init-loss</code>、3 个 <code>symptom</code> 案例、必做 1–2；L2 = §40.3–40.7 自己跑/改、三个探针、atlas、<code>repro</code>、<code>smoke</code>、必做 3–6 + 工程门；L3 = §40.8 末 L3 入口与挑战 1–3，标 🔴 可跳过。</li>
+<li><strong>工具层</strong>：PyTorch 的 <code>torch.manual_seed</code>、<code>torch.use_deterministic_algorithms</code>、<code>torch.isfinite</code>、<code>torch.autograd.set_detect_anomaly</code>、DataLoader <code>generator</code>；Python <code>random</code>、NumPy <code>random.seed</code>；pytest；<code>dataclasses</code> + <code>json</code>。不引入实验追踪平台、分布式调试、profiler（第 39 章）。</li>
+<li><strong>工程门</strong>：第 13 章（ruff/测试/README/CI）、第 15 章（review record）；L2 的 pytest/ruff/review record 按这两章执行。CI 只覆盖 CPU。</li>
+<li><strong>写法</strong>：8 维合成数据是运行时生成的教学数据，不是拾光集市平台数据，也不对应真实字段；开场“商品审核模型”是<strong>构造示例</strong>，不是平台已上线系统；不新增案例圣经 §40.6.x。</li>
+<li><strong>数据边界</strong>：不产出模型卡；<code>pytest</code> 是软件测试，loss/acc 只是训练读数，不做模型能力评测；模型能力回归评测（退化评测）第 50 章。</li>
+<li><strong>算力与验证</strong>：CPU-only；无 GPU、无 API key；本机无 GPU，所有 GPU 结论不写；正文有效读数已按主编本机复跑回填，图 1/4 仍为示意。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="loss-不降先别改模型" class="level2" data-number="40.1">
+<h2 data-number="40.1" class="anchored" data-anchor-id="loss-不降先别改模型"><span class="header-section-number">40.1</span> loss 不降，先别改模型</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能区分四种 loss 曲线形态；能分清 train loss 不降、val loss 不降与“loss 降但 acc 不升”；能先检查读数是否可信，再决定查哪一层。</p>
+</blockquote>
+<p>假设要给拾光集市的商品审核环节做一个模型：输入 8 个信号，输出“通过/复核”。这是一个<strong>构造示例</strong>，不是平台已上线系统，也不对应真实字段。第一版训练跑完，loss 停在 0.69 附近；团队换了模型结构、加了 batch、换了一台机器，loss 还是不动。</p>
+<p>训练调试（training debugging）先读出症状、缩小搜索空间，再改一处验证一处；症状（symptom）是 loss/acc/曲线/梯度的可观察表现，像发烧，是信号不是病因。</p>
+<p>0.69 这个数值得停一下：平衡二分类的 BCE，随机猜的基线是 <code>ln 2 ≈ 0.693</code>。loss 贴着 0.69，说明模型大概率还没学到“输入和标签的关系”，而不是“模型不够大”。</p>
+<p>“loss 不降”不是一种现象，至少有四种曲线形态（<a href="#fig-04-1-loss-shapes" class="quarto-xref">图&nbsp;<span>40.1</span></a>）：</p>
+<ul>
+<li><strong>平</strong>：几乎不变，贴着随机基线；先查数据/标签/损失接线/初始化/学习率太小。</li>
+<li><strong>缓慢降</strong>：在降，但很慢；可能是学习率小、容量不足、数据难，也可能只是训练不够久。</li>
+<li><strong>震荡/上升</strong>：先降后炸、来回跳；常见于学习率太大、忘记 <code>zero_grad()</code>、梯度累积。</li>
+<li><strong>NaN</strong>：某一轮开始变成 <code>nan</code>；先查输入/标签里的 NaN/Inf、学习率、输入尺度。</li>
+</ul>
+<p>还有一种情况不是“loss 不降”，而是<strong>train 降、val 不降/回升</strong>：这是过拟合/泛化问题，不是本章十种原因；系统讲解在第 41 章，直觉回链第 27 章。另一种是<strong>loss 降但 acc 不升</strong>：这是读数分支，可能和阈值、校准、类别不平衡有关；同样不占十种名额，第 29 章与第 41 章再展开。</p>
+<p>在查模型之前，先确认读数本身可信。下面五项任何一项不成立，后面的判断都可能白做：</p>
+<ol type="1">
+<li><strong>模型在训练模式吗？参数可训练吗？</strong> 本章模型没有 BN/Dropout，所以 <code>train()</code>/<code>eval()</code> 不会改变前向；通用模型有 BN/Dropout 时，模式会影响读数，第 41 章系统讲。</li>
+<li><strong>loss 是同一个口径吗？</strong> 是 mean 还是 sum？换过 batch 吗？打印的是 train 还是 val？batch 变了，loss 的可比性会变。</li>
+<li><strong>数据和切分变了吗？</strong> shuffle、seed、预处理、标签顺序、train/val 切分；任何一项变了，读数就不能和上一轮直接比。</li>
+<li><strong>打印的是什么？</strong> 是每个 step 的瞬时 loss，还是 epoch 平均？有没有平滑、采样、只打印最后一轮？</li>
+<li><strong>参数真的更新了吗？</strong> 训练前后取一个参数看 delta；如果 delta 为 0，先查 <code>zero_grad()</code>、优化器和 <code>requires_grad</code>，不要先怀疑模型容量。</li>
+</ol>
+<p>本章用一套 8 维合成二分类数据：前 2 维是两月牙，后 6 维是噪声；默认 1024 条，按类别分层切 820/204；数据 seed 404，切分 seed 7。模型是 <code>DebugMLP</code>：8→32→32→1，Sigmoid 隐藏层，输出 1 个 logit，无 BN/Dropout；另有 <code>LinearModel</code> 作为“容量不足”的对照。所有命令都在 CPU 上跑，不需要 GPU。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang-lower/ch04/train.py（节选）</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@dataclass</span>(frozen<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> TrainConfig:</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    seed: <span class="bu">int</span> <span class="op">=</span> <span class="dv">404</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    data_seed: <span class="bu">int</span> <span class="op">=</span> <span class="dv">404</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    split_seed: <span class="bu">int</span> <span class="op">=</span> <span class="dv">7</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    n_samples: <span class="bu">int</span> <span class="op">=</span> <span class="dv">1024</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    batch_size: <span class="bu">int</span> <span class="op">=</span> <span class="dv">64</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    epochs: <span class="bu">int</span> <span class="op">=</span> <span class="dv">300</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    lr: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.5</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    standardize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>frozen=True</code> 让配置不可变；要改一个实验，用 <code>dataclasses.replace</code> 生成新配置，而不是在训练中途改全局变量。这样 seed、数据、模型、优化器都能一起记录。</p>
+<p>先跑一次基线：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> baseline <span class="op">--</span>seed <span class="dv">404</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出（主编本机复跑，2026-12-14；Windows，PyTorch 2.15.0+cpu，seed=404）：</p>
+<pre class="text"><code>final_train=0.0113  final_val=0.0223  val_acc=0.990  status=ok</code></pre>
+<p><code>initial_loss</code> 现在改用 0/1 各半的固定 batch，旧的 <code>0.7977</code> 来自排序后全是 0 类的前 64 条，已作废；用 <code>init-loss</code> 重新看 <code>batch_label_mean</code> 与 <code>gap</code>。</p>
+<p><code>status</code> 只是教学标签：<code>ok</code>、<code>stuck</code>、<code>plateau</code>、<code>nan</code>。它不是模型评测，也不代表“这个模型能上线”。基线跑通后，后面所有读数都在同一份配置、同一个 seed、同一份数据上比较；换一个变量，就重新记录一次。</p>
+<p><a href="#fig-04-1-loss-shapes" class="quarto-xref">图&nbsp;<span>40.1</span></a> 把四种曲线形态放在一起：左上缓降、右上平、左下震荡、右下 NaN；虚线是 <code>ln2</code>。图是按机制画的示意，不是本机实测；实际读数见正文/CSV，<code>make_figures.py</code> 复跑后重画。</p>
+<div id="fig-04-1-loss-shapes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-04-1-loss-shapes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/chl04/fig-04-1-loss-shapes-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-04-1-loss-shapes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;40.1: 四种 loss 曲线形态（示意）：缓降、平、震荡/炸、NaN；虚线是平衡二分类的随机基线 ln2。短跑配置只示意形态，不是模型质量结论。
+</figcaption>
+</figure>
+</div>
+<p>OOM/显存不足是另一种症状，不是“loss 不降”的十种原因；需要时回链第 39 章。过拟合/正则化也不在本章展开，第 41 章系统讲。下一节把十种原因收进一张四层地图，并给出按代价排序的排查顺序。</p>
+</section>
+<section id="十种原因四层地图与排查顺序" class="level2" data-number="40.2">
+<h2 data-number="40.2" class="anchored" data-anchor-id="十种原因四层地图与排查顺序"><span class="header-section-number">40.2</span> 十种原因：四层地图与排查顺序</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出十种原因的四层归类（3/3/2/2）；能按“读数→数据→单批→参数/梯度→代码→记录”的顺序排查；知道十种是地图，不是逐条试的清单。</p>
+</blockquote>
+<p>把“loss 不降”的原因按<strong>发生位置</strong>分成四层，每层只放本章要讲的高频原因：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 18%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 13%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">#</th>
+<th>层</th>
+<th>原因（flag）</th>
+<th>典型现象</th>
+<th>最快检查</th>
+<th>常见修法</th>
+<th>详见</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>数据</td>
+<td>输入未标准化/尺度过大（<code>no-scale</code>）</td>
+<td>初始 loss 可能只略高；首层激活饱和；final 不一定变差</td>
+<td><code>init-loss</code> 看 x 的 mean/std/min/max 与激活</td>
+<td>标准化/缩放输入；train 统计量复用到 val</td>
+<td>§40.3、§40.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>数据</td>
+<td>标签错位或随机（<code>misalign</code>）</td>
+<td>loss 平在 ln2 附近；单批也学不动；val acc 接近 0.5</td>
+<td><code>overfit-batch</code> + 标签分布/对齐检查</td>
+<td>重新对齐特征与标签；固定索引</td>
+<td>§40.3、§40.4、§40.6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>数据</td>
+<td>输入/标签含 NaN/Inf（<code>nan</code>）</td>
+<td>首步或前几步 loss=NaN；反向未执行，grad_norm=0</td>
+<td><code>init-loss</code> 的 finite/NaN 计数</td>
+<td>清洗/替换；DataLoader 前断言有限</td>
+<td>§40.3、§40.6</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>模型/损失</td>
+<td>损失与输出不匹配（<code>double-sigmoid</code>）</td>
+<td>初始 loss 偏高；有下限；梯度偏小</td>
+<td>检查 forward 末尾是否已 sigmoid，再对 loss 类型</td>
+<td>用 logits + <code>BCEWithLogitsLoss</code>，或匹配的 loss</td>
+<td>§40.3、§40.6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>模型/损失</td>
+<td>初始化全零或过小（<code>zero-init</code>）</td>
+<td>首步 loss 贴 ln2；隐藏层首步梯度≈0；后续可能非零</td>
+<td><code>init-loss</code> 的激活/逐层梯度统计</td>
+<td>换回默认/合适初始化，打破对称</td>
+<td>§40.5、§40.6</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>模型/损失</td>
+<td>容量不足（<code>capacity</code>）</td>
+<td>降后平台/val gap；单批 PASS 不能排除容量不足</td>
+<td><code>overfit-batch</code> + 全量 train/val</td>
+<td>加隐藏层/宽度/非线性；系统调参与消融第 41 章</td>
+<td>§40.4、§40.6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>优化/超参</td>
+<td>学习率太大（<code>lr-high</code>）</td>
+<td>可能先降后炸/NaN；本章 lr=10 短跑仍收敛</td>
+<td><code>lr-probe</code> + 逐层 grad norm</td>
+<td>降 lr；再查输入尺度/初始化</td>
+<td>§40.5、§40.6</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>优化/超参</td>
+<td>学习率太小（<code>lr-low</code>）</td>
+<td>loss 几乎不动；梯度正常但参数更新很小</td>
+<td><code>lr-probe</code> + 逐层 param delta</td>
+<td>提 lr；查是否有调度把 lr 降没</td>
+<td>§40.5、§40.6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>代码/工程</td>
+<td>忘记 <code>zero_grad()</code>（<code>no-zero-grad</code>）</td>
+<td>grad norm 随 step 增大；final 不一定变差（本章仍 ok）</td>
+<td>打印 grad norm；对照 <code>no-zero-grad</code> flag</td>
+<td>backward 前清空梯度</td>
+<td>§40.5、§40.6</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>代码/工程</td>
+<td>参数没进优化器/只优化一部分（<code>partial-optimizer</code>）</td>
+<td>部分层 param delta=0；loss 下降很慢或平台</td>
+<td>逐层 param delta；检查 <code>model.parameters()</code></td>
+<td>把全部可训练参数传给 optimizer；解冻</td>
+<td>§40.5、§40.6</td>
+</tr>
+</tbody>
+</table>
+<p>这张表固定四层：数据 3 条、模型/损失 3 条、优化/超参 2 条、代码/工程 2 条。每条是一个<strong>原因族</strong>，不是原子 bug；每族有一个可复现 flag，§40.6 的 atlas 与这张表 1:1。NaN/Inf 放在数据层：输入或标签里有 NaN，loss 自然 NaN；学习率太大、double sigmoid 也可能把 loss 推到 NaN，但那是优化/损失故障的<strong>症状</strong>，不另开一条原因。容量不足只作初步判断：指纹是全量 train/val 都高、降后平台；单批 PASS 不能排除容量不足，但旧的单批读数来自单类 batch，已作废。欠拟合直觉回链第 27 章，系统调参与消融留第 41 章。</p>
+<p>按发生位置分层，是因为同一症状可能来自不同层：loss 平可能是 <code>misalign</code>，也可能是 <code>lr-low</code>/<code>zero-init</code>；loss 震荡可能是 <code>lr-high</code>，也可能是 <code>no-zero-grad</code>。先问“哪一层”，再问“哪一条”；症状表只用于对照。四层顺序也对应排查代价：数据最便宜，代码审查最贵。</p>
+<p>这些 flag 都可运行，但不保证每条任务都把 final loss 拉高：atlas 里 <code>lr-high</code>、<code>no-zero-grad</code>、<code>capacity</code>、<code>no-scale</code> 都出现 <code>ok</code>。判断原因要看机制读数（initial gap、grad norm、param delta、val gap），不能只看 <code>status</code>。</p>
+<p>为什么不是“十种逐条试”？因为十种原因会叠加，逐条试会把搜索空间越试越大。排查顺序（triage order）是按代价从低到高、信息量从大到小排列的检查路径；像急诊分诊，先量生命体征，再决定挂哪个科。具体顺序是：</p>
+<ol type="1">
+<li><strong>读数可信</strong>：模式、loss 口径、数据/切分、打印内容、参数是否更新（§40.1 的五项）。</li>
+<li><strong>初始 loss 与数据体检</strong>：初始 loss 是否接近随机基线；标签均值、输入尺度、NaN/Inf（§40.3）。</li>
+<li><strong>单批过拟合</strong>：拿 8–16 条固定样本，看模型能不能背下来（§40.4）。</li>
+<li><strong>参数/梯度/激活</strong>：逐层 grad norm、激活统计、param delta；判断“没梯度”“有梯度但没更新”“梯度爆炸”（§40.5）。</li>
+<li><strong>代码审查/最小复现</strong>：五步循环、<code>zero_grad()</code>、loss 与输出层、优化器参数、device、数据索引（回链第 6 章的最小复现）。</li>
+<li><strong>记录/复跑</strong>：把现象、配置、命令、读数、修法写进调试记录；同 seed 复跑；把已修 bug 变成软件回归测试（§40.7）。</li>
+</ol>
+<p>前三步通常几分钟，能排除大部分“数据/损失/初始化”问题；代码审查最贵，放在后面，但它能抓住“接线错了”这类单批过拟合也解释不了的问题。<a href="#fig-04-2-cause-map" class="quarto-xref">图&nbsp;<span>40.2</span></a> 是四层地图；图 40.3 是同一顺序的流程图。</p>
+<div id="fig-04-2-cause-map" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-04-2-cause-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/chl04/fig-04-2-cause-map-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-04-2-cause-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;40.2: 十种原因的四层地图：数据层 3 条、模型/损失层 3 条、优化/超参层 2 条、代码/工程层 2 条；底部是六步排查顺序。
+</figcaption>
+</figure>
+</div>
+<div id="fig-04-3-mermaid" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-04-3-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/chl04/fig-04-3-mermaid.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-04-3-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;40.3: 排查顺序：读数→数据→单批→参数/梯度→代码审查/最小复现→记录/复跑；每次只改一个变量。
+</figcaption>
+</figure>
+</div>
+<p>这张图的每个判断都对应一个可执行命令或读数，不是“凭感觉”。如果某一支走不通，先回到上一支确认读数；不要同时改 lr、batch 和模型。</p>
+<p>边界要说清：</p>
+<ul>
+<li>OOM/显存不足是第 39 章的症状，不是这十种原因；<code>nvidia-smi</code>/<code>allocated</code> 那套读数不能拿来解释 loss 曲线。</li>
+<li>过拟合/正则化/优化器系统选型是第 41 章；本章只说“train 降、val 不降”是另一种症状，不把它塞进十种。</li>
+<li>数据管道、分布式、硬件故障不在本章；遇到 DataLoader 卡死、进程挂掉、GPU 报错，回链第 39 章或后续工程章。</li>
+<li>十种原因是教学地图，不声称覆盖所有问题，也不给未经验证的出现频率；真实故障可能叠加，一次只改一个变量。</li>
+</ul>
+<p>下一节从第一站开始：初始 loss 和数据体检。</p>
+</section>
+<section id="探针一初始-loss-与数据体检" class="level2" data-number="40.3">
+<h2 data-number="40.3" class="anchored" data-anchor-id="探针一初始-loss-与数据体检"><span class="header-section-number">40.3</span> 探针一：初始 loss 与数据体检</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能算平衡/不平衡二分类的初始 loss 基线；能读 <code>init-loss</code> 的 loss/gap/label mean/输入统计/NaN 计数；能区分“起点不对”和“数据不对”。</p>
+</blockquote>
+<p><strong>初始损失基线</strong>（initial loss baseline）是模型在随机初始化、还没更新参数时，loss 应该落在什么量级。它像起跑线：不是越快越好，而是先确认自己站在跑道上。</p>
+<p>对平衡二分类 + BCE + Sigmoid/Logit 输出，随机猜的基线是：</p>
+<pre class="text"><code>baseline = -(0.5 ln 0.5 + 0.5 ln 0.5) = ln 2 ≈ 0.693</code></pre>
+<p>类别不平衡时，把 0.5 换成正类比例 <code>p</code>：</p>
+<pre class="text"><code>baseline = -(p ln p + (1-p) ln(1-p))</code></pre>
+<p>多分类平衡时是 <code>ln C</code>；回归用训练集均值的 MSE 作参考。本章只看二分类 <code>ln2</code>，代码按标签均值算基线，避免不平衡数据误判。</p>
+<p><code>python main.py init-loss --seed 404</code> 会打印：</p>
+<pre class="text"><code>batch_label_mean=0.500  baseline=0.6931  ln2=0.6931
+label_mean=0.500  x_mean=0.000  x_std_mean=1.000  x_std_min=1.000
+nan_count=0  inf_count=0  label_nan_count=0  label_inf_count=0
+constant_columns=0  duplicate_columns=0  row_count_match=True
+n_params=1377</code></pre>
+<p><code>initial_loss</code>/<code>gap</code> 在命令输出里；旧 <code>0.7977</code>/<code>+0.1046</code> 来自排序后全是 0 类的前 64 条，<strong>已作废</strong>。现在 baseline 与初始 loss 用同一个 0/1 各半 batch（<code>batch_label_mean=0.500</code>），gap 才是同一分布上的差。</p>
+<p>怎么读：</p>
+<ul>
+<li><code>initial_loss</code> 在 baseline 附近：起点可接受；如果 loss 之后不降，继续查优化/数据/容量，不要先改初始化。baseline 必须用同一个 batch 的 <code>batch_label_mean</code> 算，不能拿全量标签均值去比单类 batch。</li>
+<li><code>initial_loss</code> 明显高于 baseline（例如超过 2 倍）：输出层/损失接错（例如 double sigmoid）、输入尺度过大、标签形状不对；先查接线和尺度。</li>
+<li><code>initial_loss &lt;&lt; baseline</code>：不一定是好事；可能是标签泄漏、数据重复、切分错了，或者 loss 口径不是 mean。先查数据。</li>
+<li><code>initial_loss = NaN</code>：先查输入/标签里的 NaN/Inf，再查学习率和输入尺度；不要先调模型。</li>
+</ul>
+<p>数据体检同时看五件事：</p>
+<ol type="1">
+<li><strong>行数与标签均值</strong>：<code>row_count_match</code> 先确认行数；标签均值只说明类别比例，不证明逐行对齐。对齐靠索引/merge 复核 + <code>overfit-batch</code>。</li>
+<li><strong>输入尺度</strong>：每列 mean/std/min/max 与 <code>x_std_min</code>；用 <strong>train 统计量</strong> 标准化，val 复用。<code>x_std_min</code> 接近 0 说明有常量列，<code>x_std_mean</code> 会把它平均掉。</li>
+<li><strong>常量/重复列</strong>：<code>constant_columns</code>/<code>duplicate_columns</code> 直接数；先查数据，不要先加层。</li>
+<li><strong>NaN/Inf</strong>：<code>nan_count</code>/<code>inf_count</code> 是 x+y 合计，<code>label_nan_count</code>/<code>label_inf_count</code> 单独看标签。</li>
+<li><strong>train/val 预处理一致</strong>：同一个标准化、同一个缺失值策略；val 不能重新拟合统计量，也不能在切分前用全量统计量。</li>
+</ol>
+<p>基线标准化在代码里只有一步：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang-lower/ch04/train.py（节选）</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> bug <span class="op">==</span> <span class="st">"no-scale"</span>:</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    x_train <span class="op">=</span> x_train <span class="op">*</span> <span class="fl">1000.0</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    x_val <span class="op">=</span> x_val <span class="op">*</span> <span class="fl">1000.0</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="cf">elif</span> config.standardize:</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    x_train, x_val, _, _ <span class="op">=</span> standardize(x_train, x_val)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>no-scale</code> 故障故意跳过标准化并把输入放大 1000 倍；这样它才能相对基线复现“输入尺度”这条原因。正常路径用 train 统计量，val 只做变换，不重新算 mean/std。</p>
+<p>标准化最容易犯的错是用 val 的统计量。val 模拟没见过数据，均值和标准差也应来自 train；否则 val 读数会偏乐观。另一个错是先标准化再切分：切分前用了全量统计量，也等于把 val 信息泄漏进 train。本章的顺序是先切分，再只用 train 统计量。</p>
+<p>本章只查输入特征尺度；BN/LayerNorm/RMSNorm 只点名，系统讲解第 41 章，不在这里教 train/eval 细节。本章模型不含 BN/Dropout，所以 <code>train()</code>/<code>eval()</code> 不是十种原因；通用模型有这些层时，模式会影响读数，第 41 章展开。</p>
+<p><a href="#fig-04-4-probes" class="quarto-xref">图&nbsp;<span>40.4</span></a> 左图是示意：初始 loss 必须用 0/1 各半的 batch 看，<code>batch_label_mean</code> 要与 baseline 同分布；zero-init 首步贴 <code>ln2</code>，healthy/no-scale 值以 <code>init-loss</code> 重跑为准；旧读数作废。</p>
+<p>初始 loss 是参考线，不是模型质量。它低，可能是泄漏；它高，可能是接线错误；它等于基线，也可能只是还没开始学。下一节用“单批过拟合”回答另一个问题：这个模型到底能不能学？</p>
+<div id="fig-04-4-probes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-04-4-probes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/chl04/fig-04-4-probes-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-04-4-probes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;40.4: 三个初步探针（示意）：左是初始 loss 与 ln2，中是单批过拟合曲线，右是 lr probe 末 loss。图只表示相对形态，具体读数见正文/CSV。
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="探针二单批过拟合" class="level2" data-number="40.4">
+<h2 data-number="40.4" class="anchored" data-anchor-id="探针二单批过拟合"><span class="header-section-number">40.4</span> 探针二：单批过拟合</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能设计固定 batch 的过拟合测试；能解释 PASS/FAIL 各能证明什么、不能证明什么；能识别“单批 PASS 不能排除容量不足”。</p>
+</blockquote>
+<p><strong>单批过拟合</strong>（overfit-one-batch）是拿一个很小的固定 batch（8–16 条），关掉 shuffle 和数据增强，训练 100–300 步，看模型能不能把这几条背下来。它像开卷考：如果连答案都抄不会，先别指望闭卷考高分。</p>
+<p>命令：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> overfit-batch <span class="op">--</span>batch-size <span class="dv">16</span> <span class="op">--</span>steps <span class="dv">200</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="dt">python</span> main<span class="op">.</span><span class="fu">py</span> overfit-batch <span class="op">--</span>batch-size <span class="dv">16</span> <span class="op">--</span>steps <span class="dv">200</span> <span class="op">--</span>bug misalign</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出包含 <code>bug</code>、<code>batch</code>、<code>batch_label_mean</code>、<code>steps</code>、<code>initial</code>、每 20 步的 <code>loss</code>、<code>final</code>、<code>param_delta_min</code> 和 <code>PASS/FAIL</code>。本机 batch=16：healthy PASS、misalign FAIL。PASS 判据是 <code>final_loss &lt; 0.05</code> 且 <code>acc &gt;= 1.0</code>。</p>
+<p>读法：</p>
+<ul>
+<li><strong>PASS</strong>：模型、损失、代码基本能学；问题更可能在数据规模、泛化、正则、优化配置，或者全量数据和单批分布不同。</li>
+<li><strong>FAIL</strong>：先查数据/标签/损失/容量/代码；不要直接判“模型太小”。标签噪声、强正则、小模型、BN/Dropout 都可能让它过拟合不了。</li>
+<li><strong>PASS 不代表泛化</strong>：背下 16 条不等于学会规律；它只是排除“完全学不动”。单批过拟合不是模型评测，也不产出模型卡。</li>
+<li><strong>FAIL 不直接判死</strong>：要看失败时的读数——loss 贴 <code>ln2</code>、param delta 为 0、梯度为 0，指向不同层。</li>
+</ul>
+<p>容量不足的指纹要看全量 train/val 都高、降后平台；<strong>单批过拟合 PASS 不能排除容量不足</strong>。本章 <code>capacity</code>（LinearModel）全量 final <code>0.2333</code>、val_acc <code>0.843</code>，这条任务对容量不敏感，不能拿它当“容量不足”的阳性例。旧的单批 <code>0.0074/1.0</code> 来自全 0 类 batch，已作废；修复后要用 0/1 混合 batch 重跑。要演示容量不足，需要更难的数据或更小的模型；系统调参、消融、正则化留第 41 章。</p>
+<p><a href="#fig-04-4-probes" class="quarto-xref">图&nbsp;<span>40.4</span></a> 中图是示意：misalign 曲线贴 <code>ln2</code>；zero-init 首步隐藏层梯度为 0，后续曲线要以混合 batch 重跑为准。旧单类 batch 的 <code>0.0074/1.0</code> 等读数已作废。</p>
+<p>单批过拟合能帮你把“学不动”和“泛化差”分开，但它不告诉你“为什么学不动”。下一节看参数/梯度/激活读数，把原因缩到具体层。</p>
+</section>
+<section id="探针三学习率初始化与输入尺度读数" class="level2" data-number="40.5">
+<h2 data-number="40.5" class="anchored" data-anchor-id="探针三学习率初始化与输入尺度读数"><span class="header-section-number">40.5</span> 探针三：学习率、初始化与输入尺度读数</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能做 lr 数量级抽查；能读首层激活、逐层 grad norm、逐层 param delta；能区分“lr 离谱”“初始化不对”“参数没进优化器”；知道这些只是初步检查，系统讲解在第 41 章。</p>
+</blockquote>
+<p><strong>学习率探针</strong>（learning-rate probe）不是“找最优 lr”，而是用几档数量级短跑，判断当前 lr 是否离谱。它像试步子：先看一步迈太大还是太小，不负责设计整套跑步计划。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> lr-probe <span class="op">--</span>lrs <span class="dv">1e-4</span><span class="op">,</span><span class="dv">1e-3</span><span class="op">,</span><span class="dv">1e-2</span><span class="op">,</span><span class="dv">1e-1</span><span class="op">,</span><span class="dv">1</span> <span class="op">--</span>csv artifacts<span class="op">/</span>chl04_lr_probe<span class="op">.</span><span class="fu">csv</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出节选（主编本机复跑；<code>first_loss</code>/<code>grad_norm</code>/<code>param_delta_max</code> 见 CSV）：</p>
+<pre class="text"><code>lr,last_loss
+1e-04,0.6969
+1e-03,0.6959
+1e-02,0.6921
+1e-01,0.6886
+1e+00,0.4732</code></pre>
+<p>这条短跑里 <code>1.0</code> 最低，没有 NaN；不能把 <code>1e+00</code> 标成“太大”。要看到“太大”，得把 lr 再往上加、换更难任务或看更长训练。</p>
+<p>读法：</p>
+<ul>
+<li>lr 太小：loss 几乎不动，grad norm 正常，但 param delta 很小。</li>
+<li>lr 合适/仍能降：loss 稳定下降，grad norm 不大不小，param delta 有量级。</li>
+<li>lr 太大：在更大的 lr、更难的任务或更长训练上，才可能先降后升/震荡/NaN；不能只看某一档的末 loss 下结论。</li>
+<li>本章五档里 <code>1.0</code> 最低，说明这条任务对 lr 不敏感；不要据此选最优 lr。</li>
+</ul>
+<p>这只是数量级抽查，不是 LR range test，也不选最优 lr；warmup、cosine、Adam、weight decay、gradient clipping 第 41 章系统讲。</p>
+<p>初始化检查看三样：</p>
+<ol type="1">
+<li><strong>首层激活统计（activation statistics）</strong>：<code>first_layer_stats</code> 打印 Sigmoid 后的 mean/std。全零初始化时隐藏层恒为 0.5，std≈0；输入尺度过大时激活贴近 0/1，std 很小。</li>
+<li><strong>逐层梯度范数（gradient norm）</strong>：<code>layer_grad_norms</code> 打印每个参数的梯度范数。全零初始化时隐藏层<strong>首步</strong>梯度为 0；上游权重更新后，第一层可能获得非零梯度（小配置 <code>tiny_config</code> 2 epoch 约 <code>6.9e-06</code>；默认配置 2 epoch 约 <code>1.3e-05</code>），所以别把“首步为零”写成“永远为零”。</li>
+<li><strong>逐层 param delta</strong>：<code>layer_deltas</code> 打印训练前后每个参数的最大变化。有梯度但 delta=0，说明优化器没包含这层/被冻结；delta 很小，说明 lr 太小或梯度太小。全零初始化的首层 delta 通常很小，但不保证严格为 0。</li>
+</ol>
+<p>为什么先看首层？首层是输入尺度和初始化的第一面镜子：输入尺度失控，首层激活先饱和；初始化全零，首层输出恒定。深层的问题会晚一点才显现，但首层读数最便宜；先把首层看对，再往下追。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang-lower/ch04/probes.py（节选）</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> activation_grad_report(config, bug<span class="op">=</span><span class="st">"none"</span>):</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> loss_fn(model(x), y)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> torch.isfinite(loss):</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>        loss.backward()</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>        optimizer.step()</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"activation"</span>: first_layer_stats(model, x),</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">"grad_norms"</span>: layer_grad_norms(model),</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">"param_deltas"</span>: layer_deltas(model, before),</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>命令行入口是：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> activation-report <span class="op">--</span>bug zero-init</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>它打印首层激活 mean/std、逐层 grad norm 和逐层 param delta；对照 <code>--bug none</code> 看同一组读数。</p>
+<p><code>zero_grad()</code> 检查也在这里：如果训练循环忘了清梯度，final grad norm 会明显偏大（本章 <code>no-zero-grad</code> 是 <code>2.1581</code>，baseline 约 <code>0.04</code>），loss 可能震荡/上升，但 final 不一定变差（本章 <code>0.2176</code>/<code>ok</code>）。它首先是梯度口径 bug，不是必然的“loss 不降”证据。</p>
+<p><a href="#fig-04-4-probes" class="quarto-xref">图&nbsp;<span>40.4</span></a> 右图是 lr probe 的末 loss：这条短跑里五档从 <code>0.6969</code> 降到 <code>0.4732</code>，<code>1.0</code> 最低；图只示意“lr 太小→几乎平、较大→末 loss 更低”，不要把它读成“1.0 太大”。具体点位以 CSV 为准。</p>
+<p>这些读数只回答“哪一层离谱”，不是训练配方。Adam、调度、BN/LN、Dropout、weight decay、clipping 的系统选择第 41 章展开；本章只做初步检查，不用“第 41 章会讲”跳过当前判断。</p>
+<p>还要区分“梯度存在”和“参数更新”：<code>grad_norm</code> 只看反向梯度，<code>param_delta</code> 才看 <code>step()</code> 后参数有没有变。优化器没拿到某层、参数被冻结、lr 为 0，都会“梯度不小、delta 为 0”；<code>grad_norm=0</code> 也可能来自零初始化、激活饱和或上游断链，要结合激活统计看。</p>
+</section>
+<section id="症状复现把十种原因跑成读数" class="level2" data-number="40.6">
+<h2 data-number="40.6" class="anchored" data-anchor-id="症状复现把十种原因跑成读数"><span class="header-section-number">40.6</span> 症状复现：把十种原因跑成读数</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能跑 <code>symptom --all</code> 生成 atlas；能读懂 first/min/final loss、val acc、grad norm、param delta、status；能复现并修好至少一个故障；知道 atlas 是地图，不是清单。</p>
+</blockquote>
+<p>把十种原因各跑一遍短跑，输出一张 <strong>symptom atlas</strong>（症状图集）：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> symptom <span class="op">--</span>all <span class="op">--</span>csv artifacts<span class="op">/</span>chl04_symptoms<span class="op">.</span><span class="fu">csv</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>CSV 列：</p>
+<pre class="text"><code>bug,layer,first_loss,min_loss,final_loss,val_acc,grad_norm,param_delta_min,param_delta_max,finite,status</code></pre>
+<p>atlas 用短跑配置（默认 512 条、60 epochs）；它和完整 baseline 的末值不可直接比。<code>status</code> 是教学标签：<code>nan</code>、<code>stuck</code>（贴基线/几乎不动）、<code>plateau</code>（降后平台）、<code>ok</code>。标签只是帮你读表，不是模型评测。</p>
+<p>读 atlas 的顺序也有讲究：先看 <code>finite</code>/<code>status</code> 把 NaN 与有限读数分开；再看 <code>final_loss</code> 贴在 <code>ln2</code>、平台还是正常；然后看 <code>param_delta_min</code> 与 <code>grad_norm</code>，判断“没更新”还是“更新了但方向不对”；最后才看 <code>val_acc</code>。不要一上来按 final loss 排序，<code>lr-low</code> 和 <code>misalign</code> 都贴基线，但修法不同。</p>
+<p>atlas 的行是不同故障；除 <code>capacity</code> 换成 <code>LinearModel</code> 外，其余行是同一模型的不同故障。<code>ok</code> 只说明这条故障在短跑里没把 final loss 拉高，不说明模型好坏。</p>
+<p>修完一个故障，回到同一条命令复跑，只改一处、只验证一处；看“同一现象是否消失、相邻读数有没有变坏”。</p>
+<p>正文摘几条（主编本机复跑）：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>bug</th>
+<th>层</th>
+<th>本机短跑读数</th>
+<th>status</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>lr-high</code></td>
+<td>优化/超参</td>
+<td>final <code>0.1982</code></td>
+<td><code>ok</code></td>
+<td>lr=10 在这条任务上仍收敛；不是 NaN/震荡的正例</td>
+</tr>
+<tr class="even">
+<td><code>no-zero-grad</code></td>
+<td>代码/工程</td>
+<td>final <code>0.2176</code>；final grad_norm <code>2.1581</code>（baseline <code>0.04</code>）</td>
+<td><code>ok</code></td>
+<td>梯度口径错了，但短跑 final 仍可；别只看末值</td>
+</tr>
+<tr class="odd">
+<td><code>partial-optimizer</code></td>
+<td>代码/工程</td>
+<td>final <code>0.6708</code>；部分层 delta=0</td>
+<td><code>stuck</code></td>
+<td>参数没进优化器，这一条是阳性</td>
+</tr>
+<tr class="even">
+<td><code>capacity</code></td>
+<td>模型/损失</td>
+<td>final <code>0.2333</code>，val_acc <code>0.843</code>；单批旧读数作废</td>
+<td><code>ok</code></td>
+<td>全量不显示容量不足；单批按混合 batch 重跑</td>
+</tr>
+<tr class="odd">
+<td><code>no-scale</code></td>
+<td>数据</td>
+<td>final <code>0.3033</code>；初始旧读数作废</td>
+<td><code>ok</code></td>
+<td>初始要看混合 batch 重跑；final 不能说明尺度没问题</td>
+</tr>
+</tbody>
+</table>
+<p>（读数为主编本机复跑，默认 512 条、60 epochs；其余 flag 见 <code>artifacts/chl04_symptoms.csv</code>。<code>status</code> 是教学标签，不是模型评测。）</p>
+<p>三个值得亲手复现的故障：</p>
+<p><strong>1. <code>lr-high</code>：高 lr 不保证在简单任务上失败。</strong> 本章 lr=10 的 short run 仍到 final <code>0.1982</code>/<code>ok</code>；lr-probe 五档里 <code>1.0</code> 最低，按 CSV 看。要复现“太大”，需要把 lr 再加（例如 100 以上）或换更难的任务。修法是降 lr；如果降 lr 后仍炸，再查输入尺度和初始化。不要用“加梯度裁剪”掩盖根因；clipping 第 41 章讲。</p>
+<p><strong>2. <code>no-zero-grad</code>：梯度在攒。</strong> 本章 final grad_norm <code>2.1581</code>，baseline 约 <code>0.04</code>；short run 的 final 仍是 <code>0.2176</code>/<code>ok</code>，所以它首先是梯度口径 bug，不是必然的“loss 不降”。修法是在 <code>backward()</code> 前清梯度；梯度累积场景要把每个微批 loss 先除以 K 再 backward（第 39 章选读有完整推导；没读也可按这句话做），不要和“忘记清梯度”混为一谈。</p>
+<p><strong>3. <code>misalign</code>：单批也学不动。</strong> 数据错位（data misalignment）是特征和标签没有对上：索引错行、merge 错键、独立打乱 y 都会这样。现象是 loss 贴 <code>ln2</code>，val acc 接近 0.5，单批过拟合失败；修法是重新对齐索引、检查 merge/切分。<code>init-loss</code> 的标签均值可能仍正常，所以不能只看标签分布。</p>
+<p>其余七条用同一张表带过：</p>
+<ul>
+<li><code>no-scale</code>：final <code>0.3033</code>/<code>ok</code>；初始旧读数（单类 batch）作废，不能只看初始 loss，要看 x_std/首层激活。</li>
+<li><code>nan</code>：首步/前几步 NaN；先查输入/标签的 NaN/Inf（<code>label_nan_count</code> 单独看标签）。loss 非有限时训练循环不 backward，所以 atlas 的 <code>grad_norm</code> 是 0，不是“梯度 NaN”。</li>
+<li><code>double-sigmoid</code>：损失-输出不匹配（loss-output mismatch）：初始 loss 偏高、有下限、梯度小；查 forward 末尾与 loss 类型。</li>
+<li><code>zero-init</code>：首步 loss 贴 <code>ln2</code>、激活恒定、隐藏层首步梯度 0；训练后 delta 很小但可能非零；换初始化。</li>
+<li><code>capacity</code>：全量 <code>0.2333</code>/val <code>0.843</code>；这条任务对容量不敏感，不能拿它判“容量不足”；单批旧的 <code>0.0074/1.0</code> 来自单类 batch，已作废。</li>
+<li><code>lr-low</code>：loss 几乎不动；grad norm 正常、param delta 小；提 lr。</li>
+<li><code>partial-optimizer</code>：部分优化（partial optimizer）；部分层 delta=0，检查 optimizer 是否拿到全部参数。</li>
+</ul>
+<p>失败注入（failure injection）是教学工具：故意把一处改错，观察症状，建立“现象→层→探针”的映射。生产代码不靠故意注入；但修好的 bug 可以变成 pytest 软件回归用例，防止下次改回去。</p>
+<p>atlas 的边界：</p>
+<ul>
+<li>十种原因是原因族，不是原子 bug；真实问题可能叠加（例如 lr 太大 + 忘记清梯度），一次只改一个变量。</li>
+<li>atlas 的短跑配置与完整 baseline 不同；不要拿 atlas 的末值和 baseline 的末值直接比。</li>
+<li><code>status</code> 是教学标签，不是模型质量结论；<code>ok</code> 也不代表模型可上线。</li>
+</ul>
+<p>下一节把“调试”变成“可复现”：seed、config、环境行、smoke test 和调试记录。</p>
+</section>
+<section id="可复现smoke-testseedconfig-与复跑" class="level2" data-number="40.7">
+<h2 data-number="40.7" class="anchored" data-anchor-id="可复现smoke-testseedconfig-与复跑"><span class="header-section-number">40.7</span> 可复现：smoke test、seed/config 与复跑</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能设置 seed 并说清它控制什么；能保存 config 快照与环境行；能写训练 smoke test；能做同 seed 复跑并解释差异；能写一份调试记录。</p>
+</blockquote>
+<p>调试最常见的浪费，是“昨天这个 bug 还在，今天复现不了”。<strong>可复现</strong>不是“同一个 seed”一句话；本章至少做到配置、命令、环境、结果可追溯（代码 commit/数据版本留给 P2 与实验追踪）。seed 只控制随机源；代码版本、数据文件、依赖版本、线程数、GPU 算子都可能让结果变。确定性（determinism）是同一套输入得到同一结果的性质；它像同一份菜谱，不只看火候，还看食材和灶具。</p>
+<p>seed 至少覆盖四处：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang-lower/ch04/train.py（节选）</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_seed(seed: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    random.seed(seed)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    np.random.seed(seed)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    torch.manual_seed(seed)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>DataLoader 的 shuffle 也要自己的 generator；本章 <code>num_workers=0</code>，避免多进程顺序差异。GPU 上的原子操作/库实现可能非确定性；本章 CPU-only，不展开。<code>torch.use_deterministic_algorithms(True)</code> 能让部分算子变确定性，但可能变慢或对没有确定性实现的算子报错；它是 L3/工具层入口，不是默认开关。</p>
+<p>官方入口（写作时主流做法是 PyTorch 2.x + pytest + 标准库）：PyTorch reproducibility <a href="https://pytorch.org/docs/stable/notes/randomness.html" class="uri">https://pytorch.org/docs/stable/notes/randomness.html</a>、<code>torch.use_deterministic_algorithms</code> <a href="https://pytorch.org/docs/stable/generated/torch.use_deterministic_algorithms.html" class="uri">https://pytorch.org/docs/stable/generated/torch.use_deterministic_algorithms.html</a>、DataLoader <a href="https://pytorch.org/docs/stable/data.html" class="uri">https://pytorch.org/docs/stable/data.html</a>、pytest <a href="https://docs.pytest.org/" class="uri">https://docs.pytest.org/</a>、Python <code>random</code> <a href="https://docs.python.org/3/library/random.html" class="uri">https://docs.python.org/3/library/random.html</a>、NumPy random <a href="https://numpy.org/doc/stable/reference/random/index.html" class="uri">https://numpy.org/doc/stable/reference/random/index.html</a>。</p>
+<p><strong>配置快照</strong>（config snapshot）把影响结果的输入存成 JSON：seed、data_seed、split_seed、lr、batch_size、epochs、hidden、depth、optimizer、device、torch/python 版本、命令、时间戳。训练开始时打印，结束后写 <code>artifacts/chl04_config.json</code>；第 38 章的 checkpoint 里也放同一份 config。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang-lower/ch04/repro.py（节选）</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> config_snapshot(config, command<span class="op">=</span><span class="st">""</span>, bug<span class="op">=</span><span class="st">"none"</span>):</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    cfg <span class="op">=</span> apply_bug_config(config, bug)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"config"</span>: asdict(cfg),</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"bug"</span>: bug,</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"command"</span>: command,</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"environment"</span>: environment_line(),</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"timestamp"</span>: datetime.now().isoformat(timespec<span class="op">=</span><span class="st">"seconds"</span>),</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>环境行至少写 OS、Python、PyTorch、device；有 GPU 时再写 GPU/显存/驱动/CUDA/平台/日期。没有环境行的 loss 读数不可比；同一台机器换线程数都可能变。</p>
+<p>config 快照和 checkpoint 分工不同：前者记“这次实验的输入”，后者存模型/优化器状态续训；两者可以互引，但别只存 checkpoint 不存 config。</p>
+<p>复跑记录要写命令，不只写配置；同配置不同 <code>--epochs</code>/<code>--samples</code>/<code>--bug</code> 会得到不同读数。</p>
+<p>smoke test 可以进 CI：每次改训练循环，先跑 1 epoch 小数据；它不保证模型效果，但能保证“代码还能跑、loss 不是 NaN、参数确实更新”。这比在完整训练跑了两小时后才发现 <code>zero_grad()</code> 拼错便宜得多。</p>
+<p><strong>冒烟测试</strong>（smoke test）是训练管线的最小软件测试：小数据、1 epoch、断言 loss/val 有限、参数确实变化；不是模型评测。它像点火：不证明车能跑多远，但能证明发动机能启动。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> smoke</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code>smoke_loss=0.7120
+params_changed=True
+PASS</code></pre>
+<p>（主编本机复跑；smoke 只跑小数据 1 epoch，数值会随 seed 变，不把它当模型指标。）</p>
+<p><strong>同 seed 复跑</strong>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> repro <span class="op">--</span>seed <span class="dv">404</span> <span class="op">--</span>epochs <span class="dv">20</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>命令会打印 <code>initial</code> 与 <code>final</code> 各自的 run1/run2 和 diff，最后给 <code>PASS/FAIL</code>；这里不抄会随环境变化的末位数字。默认 20 epochs 是短跑，完整复跑用 <code>--epochs 300</code>。</p>
+<p>读法：</p>
+<ul>
+<li>initial diff 大：seed/数据顺序/初始化没对齐；先查数据管道和 <code>set_seed</code> 的位置。</li>
+<li>initial 一致、final diff 大：线程/BLAS/GPU 非确定性；CPU 上用容差比较，GPU 上标“未验证”。</li>
+<li>两次都 NaN：先修 NaN，不要用复跑比较 NaN。</li>
+</ul>
+<p><strong>调试记录</strong>把一次排查固定下来。调试记录（debug record）是“现象—配置—读数—修法”的实验记录本，不是聊天记录；它让下一次遇到同一症状的人不用从头猜。</p>
+<pre class="text"><code>现象：
+环境：OS / Python / PyTorch / device / seed
+配置：data_seed / split_seed / lr / batch / epochs / model
+复现命令：
+读数：initial / first steps / final / grad norm / param delta
+定位：哪一层 / 哪个探针 / 哪个 flag
+修法：
+修复后读数：
+未验证/限制：</code></pre>
+<p>这份记录是第 47 章 P2 的训练日志、第 58 章复盘的素材；本章只要求能写清一次。</p>
+<p>边界：同 seed 不是完全可复现；代码/数据/配置/命令/结果缺一不可；分布式/GPU 确定性细节不在本章。</p>
+</section>
+<section id="收口调试是缩小搜索空间" class="level2" data-number="40.8">
+<h2 data-number="40.8" class="anchored" data-anchor-id="收口调试是缩小搜索空间"><span class="header-section-number">40.8</span> 收口：调试是缩小搜索空间</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能复述三簇；能说清“先读数、再分层、后复现”；知道下一章问什么。</p>
+</blockquote>
+<p>本章回答第 39 章留下的问题：GPU/显存都就位了，训练还是可能 loss 不降/不收敛；先查什么、按什么顺序查？</p>
+<ul>
+<li><strong>训练症状与排查顺序</strong>：先确认读数可信；四种曲线形态；十种原因分四层（数据 3、模型/损失 3、优化/超参 2、代码/工程 2）；按“读数→数据→单批→参数/梯度→代码→记录”排查。train 降、val 不降是另一种症状，第 41 章系统讲。</li>
+<li><strong>三个初步探针</strong>：初始 loss 看起点；单批过拟合看“最小样本能不能学会”；lr/激活/梯度/param delta 看步长和信号。探针只缩小搜索空间，不调参、不评测。</li>
+<li><strong>可复现调试闭环</strong>：seed、config 快照、环境行、smoke test、同 seed 复跑、调试记录。同 seed 只控制随机源，不是完全可复现。</li>
+</ul>
+<p>如果只记一件事：<strong>先读数、再分层、后复现；一次只改一个变量。</strong> 十种原因是地图，不是清单；不要从“换模型”开始，也不要把 atlas 的 <code>ok</code> 当成模型可上线。</p>
+<p>这条线在第 38 章训练循环、第 47 章 P2、第 58 章复盘还会重复。</p>
+<p>下一章的问题是：已经定位到“优化/正则化/归一化”层，优化器、学习率调度、BN/LayerNorm、Dropout、weight decay 怎么系统选？第 41 章。</p>
+<p>岗位镜头：C 方向每天看训练曲线、做实验记录；B 方向训练脚本要能自检、能复跑；A 方向懂训练机制，才能判断模型行为与成本。本章不承诺就业，只给可验证的调试动作。</p>
+<p>产出物：<code>code/shiguang-lower/ch04/</code> 的参考实现；3 张图 + 1 张 Mermaid；<code>symptom</code> CSV、<code>repro</code> JSON、config 快照、调试记录模板；<code>DATA_NOTES.md</code>、<code>CHECKLIST.md</code>、<code>review-record.md</code>。</p>
+<p>L3 往哪走：最小复现缩减器、确定性审计、自动分诊；见挑战 1–3。可跳过，不影响第 41 章。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）基线读数与四种曲线</strong>：跑 <code>baseline --seed 404</code>；记录 train/val 曲线，判断属于平/缓降/震荡/NaN 哪一种；跑 <code>init-loss</code>，看 <code>batch_label_mean</code> 与 gap；解释初始 loss 偏离说明什么；补完 TODO 1 并删 skip。不得用 loss/acc 下模型质量结论。</li>
+<li><strong>（L1）十种原因地图</strong>：读 §40.2 表；跑 <code>symptom --bug lr-low</code>、<code>--bug lr-high</code>、<code>--bug misalign</code>；填三行表（现象/最快检查/所属层/修法）；解释为什么不“逐条试”；补完 TODO 3（症状分类）。</li>
+<li><strong>（L2）三个探针</strong>：跑 <code>overfit-batch</code>（healthy + <code>--bug misalign</code>）与 <code>lr-probe --csv artifacts/chl04_lr_probe.csv</code>；记录 PASS/FAIL、首/末 loss、grad norm、param delta；说明每个探针能证明/不能证明什么；补完 TODO 2 并删 skip。</li>
+<li><strong>（L2）复现并修好一个 bug</strong>：从 <code>double-sigmoid</code>、<code>partial-optimizer</code> 中选一个；跑 <code>symptom --bug</code>；写调试记录；修好；复跑 <code>baseline</code> 对照；用已补的 TODO 3 分类修复前后读数。修法明确到代码：<code>double-sigmoid</code> 把 <code>build_model_for</code> 的 <code>output_sigmoid=bug == "double-sigmoid"</code> 改为 <code>False</code>；<code>partial-optimizer</code> 把 <code>make_optimizer</code> 的 <code>params = ... if bug == "partial-optimizer" else ...</code> 改为 <code>model.parameters()</code>。</li>
+<li><strong>（L2）可复现</strong>：跑 <code>repro --seed 404 --epochs 20</code>，比较两次 initial/final loss；改 seed 说明哪些变了；保存 config 快照；跑 <code>smoke</code>；说明为什么 smoke 是软件测试而不是模型评测；补完 TODO 4–5。</li>
+<li><strong>（L2）工程门</strong>：ruff/format/compileall/pytest/README/review record；CI 未实跑则写“本地命令通过”；把 CPU 实测读数写进 <code>DATA_NOTES.md</code>；不写 GPU 结论。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li>新增 <code>wrong-reduction</code>（sum vs mean）flag，加入 atlas；解释它如何伪装成“loss 不降”。</li>
+<li>对 <code>nan</code> flag 开 <code>torch.autograd.set_detect_anomaly(True)</code>，记录报错与开销；给官方链接。</li>
+<li>对比 <code>torch.use_deterministic_algorithms(True)</code> 的 CPU 速度/报错；说明什么时候不该开。</li>
+<li>改 batch size，观察 loss 尺度与曲线；解释 mean/sum、梯度噪声、有效 batch（回链第 39 章）。</li>
+<li>训练更久，识别“train 降、val 升”的过拟合；说明为什么它不是十种原因之一，前向引用第 41 章。</li>
+<li>为自己的项目写一页调试清单，每条对应一个命令/探针。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li><strong>最小复现缩减器</strong>：给定失败配置，自动缩减数据/模型/epochs 并保持失败；讨论失败消失、flaky、数据依赖等限制。</li>
+<li><strong>确定性审计</strong>：对比不同线程数/<code>num_workers</code>（有 GPU 再加 CPU/GPU）的复跑差异；写矩阵；标未验证项；解释“同 seed ≠ 确定性”。</li>
+<li><strong>自动分诊</strong>：用症状表做<strong>规则分类器</strong>（不用 LLM/API），输出 top-3 原因；在十种 flag 上测试；写误报与“不能替代人”。</li>
+</ol>
+<p>必做与挑战不重复；L1 至少完成 1–2；L2 完成 3–6 + 工程门；L3 任选其一。</p>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p><strong>L1</strong></p>
+<ol type="1">
+<li>能区分四种曲线形态，分清 train/val 与读数口径；能指出“读数本身不可信”的至少 2 种情况。</li>
+<li>能说出四层、十种原因（至少 8/10）与排查顺序；能解释为什么按代价排序。</li>
+<li>能跑 <code>baseline</code>、<code>init-loss</code>；能读初始 loss vs ln2、标签均值、输入统计、NaN 计数。</li>
+<li>能跑 3 个 <code>symptom</code> 案例，把症状归到原因/层。</li>
+</ol>
+<p><strong>L2</strong></p>
+<ol start="5" type="1">
+<li>能跑三个探针；能解释每个探针能证明/不能证明什么；能据此把问题缩小到一层。</li>
+<li>能复现一个 bug，写出完整调试记录，修好并恢复基线读数。</li>
+<li>能设置 seed/config/环境行，做同 seed 复跑，解释“同 seed 不等于完全可复现”。</li>
+<li>能写/跑 smoke test；能区分软件测试与模型评测。</li>
+<li>工程门：ruff/format/compileall/pytest/README/review record；CI 本地命令通过；文档同步完成；无 GPU 假结论。</li>
+</ol>
+<p><strong>L3（可选）</strong></p>
+<ol start="10" type="1">
+<li>能完成最小复现缩减器、确定性审计、自动分诊之一，写清限制与未验证项。</li>
+</ol>
+<p><strong>说明：</strong> 本章是核心章，L1/L2 进入后半核心路径；L3 不计入统一毕业验收；本章不设 GPU 门槛，CPU 读数即可完成验收。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>合上本章之前，试着回答：</p>
+<ol type="1">
+<li>平衡二分类的初始 loss 基线是多少？初始 loss 偏离它，可能说明什么？</li>
+<li>单批过拟合 PASS 能排除哪些原因、不能排除哪些？为什么单批 PASS 不能排除容量不足？</li>
+<li>同 seed 复跑一致，能证明实验完全可复现吗？还差哪些记录？</li>
+<li>十种原因里，哪几条最容易和“读数错误”混淆？先查什么？</li>
+</ol>
+<p>动手：跑 <code>baseline</code>、<code>init-loss</code>、<code>overfit-batch</code>、<code>lr-probe</code>、<code>symptom --all</code>、<code>repro</code>、<code>smoke</code>；把读数写进 <code>DATA_NOTES.md</code> 和调试记录。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 6–8 小时；L1 读懂 + 跑 <code>baseline</code>/<code>init-loss</code> + 三个 symptom 2–3 小时；L2 三个探针 + atlas + 复现修复 + 工程门 3–4 小时；L3 1–2 小时。CPU-only；无 API key；合成数据，CPU 秒级–分钟级；无 GPU 门槛。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- 全书通用脚本：不依赖章号或具体章节文件。 -->
+<script>
+/* 移动端表格横向滚动：只加滚动容器，不改表格内容。 */
+(() => {
+  const wrapTables = () => {
+    document.querySelectorAll("#quarto-document-content table.table").forEach((table) => {
+      if (table.parentElement && table.parentElement.classList.contains("table-scroll")) {
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  };
+
+  wrapTables();
+
+  /* 代码块语言标签：用 data-lang 交给 CSS，避免依赖 :has()。
+     同时标记带文件名的代码块，避免语言栏和文件名栏重复。 */
+  const decorateCodeBlocks = () => {
+    const labels = {
+      python: "Python",
+      bash: "Shell",
+      sh: "Shell",
+      powershell: "PowerShell",
+      text: "Text",
+      json: "JSON",
+      yaml: "YAML",
+      sql: "SQL",
+    };
+
+    document.querySelectorAll(".code-copy-outer-scaffold").forEach((wrap) => {
+      const pre = wrap.querySelector("pre.sourceCode");
+      if (!pre) return;
+
+      const lang = Array.from(pre.classList).find(
+        (cls) => !["sourceCode", "code-with-copy", "numberLines"].includes(cls)
+      );
+      wrap.dataset.lang = labels[lang] || (lang ? lang.toUpperCase() : "Code");
+
+      if (wrap.closest(".code-with-filename")) {
+        wrap.classList.add("has-code-filename");
+      }
+    });
+  };
+
+  decorateCodeBlocks();
+
+  /* 浏览器标签页标题也统一成“第 N 章 …”，与页面内章标题一致。 */
+  const syncDocumentTitle = () => {
+    const chapterNumber = document
+      .querySelector("#title-block-header h1.title .chapter-number")
+      ?.textContent.trim();
+
+    if (!chapterNumber || !/^\d+$/.test(chapterNumber)) return;
+    document.title = document.title.replace(/^\d+\s+/, `第 ${chapterNumber} 章 `);
+  };
+
+  syncDocumentTitle();
+})();
+</script>
+
+<script>
+/* 全书图片放大：悬停显示放大按钮；弹窗内可缩放、拖拽平移。 */
+(() => {
+  const MODAL_ID = "figure-zoom-modal";
+  if (document.getElementById(MODAL_ID)) return;
+
+  const modal = document.createElement("div");
+  modal.className = "figure-zoom-modal";
+  modal.id = MODAL_ID;
+  modal.hidden = true;
+  modal.innerHTML = `
+    <div class="figure-zoom-panel" role="dialog" aria-modal="true" aria-label="放大查看图片">
+      <div class="figure-zoom-toolbar" role="group" aria-label="缩放">
+        <button class="figure-zoom-out" type="button" aria-label="缩小">−</button>
+        <span class="figure-zoom-level">100%</span>
+        <button class="figure-zoom-in" type="button" aria-label="放大">+</button>
+        <button class="figure-zoom-reset" type="button" aria-label="适应窗口">适应</button>
+      </div>
+      <button class="figure-zoom-close" type="button" aria-label="关闭放大视图" title="关闭">×</button>
+      <div class="figure-zoom-body">
+        <div class="figure-zoom-viewport">
+          <div class="figure-zoom-stage"></div>
+        </div>
+        <p class="figure-zoom-caption"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const viewport = modal.querySelector(".figure-zoom-viewport");
+  const stage = modal.querySelector(".figure-zoom-stage");
+  const captionEl = modal.querySelector(".figure-zoom-caption");
+  const closeBtn = modal.querySelector(".figure-zoom-close");
+  const levelEl = modal.querySelector(".figure-zoom-level");
+  const zoomInBtn = modal.querySelector(".figure-zoom-in");
+  const zoomOutBtn = modal.querySelector(".figure-zoom-out");
+  const resetBtn = modal.querySelector(".figure-zoom-reset");
+
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 4;
+  const ZOOM_STEP = 0.25;
+
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+  let lastButton = null;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const maxPan = () => {
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    return {
+      x: Math.max(0, (w * zoom - w) / 2),
+      y: Math.max(0, (h * zoom - h) / 2),
+    };
+  };
+
+  const applyTransform = () => {
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    levelEl.textContent = `${Math.round(zoom * 100)}%`;
+    viewport.classList.toggle("can-pan", zoom > 1);
+  };
+
+  const clampPan = () => {
+    const max = maxPan();
+    panX = clamp(panX, -max.x, max.x);
+    panY = clamp(panY, -max.y, max.y);
+    if (zoom <= 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+  };
+
+  const setZoom = (next) => {
+    zoom = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    clampPan();
+  };
+
+  zoomInBtn.addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
+  zoomOutBtn.addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
+  resetBtn.addEventListener("click", () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  });
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (zoom <= 1) return;
+    event.preventDefault();
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragStartPanX = panX;
+    dragStartPanY = panY;
+    if (viewport.setPointerCapture) {
+      viewport.setPointerCapture(event.pointerId);
+    }
+    viewport.classList.add("dragging");
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const max = maxPan();
+    panX = clamp(dragStartPanX + (event.clientX - dragStartX), -max.x, max.x);
+    panY = clamp(dragStartPanY + (event.clientY - dragStartY), -max.y, max.y);
+    applyTransform();
+  });
+
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("dragging");
+    if (
+      viewport.hasPointerCapture &&
+      viewport.hasPointerCapture(event.pointerId) &&
+      viewport.releasePointerCapture
+    ) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (!modal.hidden) clampPan();
+    });
+    resizeObserver.observe(viewport);
+  }
+
+  const findMedia = (fig) =>
+    Array.from(fig.querySelectorAll("svg, img")).find(
+      (el) => !el.closest(".figure-zoom-btn")
+    );
+
+  const open = (fig, button) => {
+    const media = findMedia(fig);
+    if (!media) return;
+
+    stage.innerHTML = "";
+    const clone = media.cloneNode(true);
+    clone.removeAttribute("style");
+    if (clone.tagName.toLowerCase() === "svg") {
+      // 保留 SVG 的 id：Mermaid 的内部 <style> 以 id 为作用域。
+      clone.setAttribute("width", "100%");
+      clone.setAttribute("height", "100%");
+    } else {
+      clone.setAttribute("draggable", "false");
+    }
+    stage.appendChild(clone);
+
+    const caption =
+      fig.querySelector("figcaption") ||
+      fig.closest(".tippy-content, .quarto-xref-preview")?.querySelector("figcaption");
+    captionEl.textContent = caption ? caption.textContent.trim() : "";
+
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    lastButton = button;
+    modal.hidden = false;
+    document.body.classList.add("figure-zoom-open");
+    applyTransform();
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    stage.innerHTML = "";
+    document.body.classList.remove("figure-zoom-open");
+    if (lastButton) lastButton.focus();
+  };
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) close();
+  });
+
+  // 事件委托：正文图和交叉引用预览里的克隆按钮都能触发。
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".figure-zoom-btn");
+    if (!btn) return;
+    const fig = btn.closest(".quarto-figure, figure.figure");
+    if (!fig) return;
+    event.preventDefault();
+    open(fig, btn);
+  }, true);
+
+  const icon = `
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+      <path d="M11 8v6"></path>
+      <path d="M8 11h6"></path>
+    </svg>
+  `;
+
+  const addButtons = () => {
+    const containers = new Set();
+    document.querySelectorAll(".quarto-figure").forEach((el) => containers.add(el));
+    document.querySelectorAll("figure.figure").forEach((el) => {
+      if (!el.closest(".quarto-figure")) containers.add(el);
+    });
+
+    containers.forEach((fig) => {
+      const existing = Array.from(fig.querySelectorAll(".figure-zoom-btn"));
+
+      if (existing.length > 1) {
+        // 悬浮预览/旧构建可能克隆出多个按钮，只保留一个。
+        existing.slice(1).forEach((btn) => btn.remove());
+      }
+
+      if (existing.length === 0) {
+        if (!findMedia(fig)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "figure-zoom-btn";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "放大查看图片");
+        btn.title = "放大查看";
+        btn.innerHTML = icon;
+        fig.appendChild(btn);
+      }
+
+      fig.classList.add("has-figure-zoom");
+    });
+
+    // 预览容器内再兜底一次：不管按钮在哪个子容器，只留一个。
+    document
+      .querySelectorAll(".tippy-box, .tippy-content, [role='tooltip'], .quarto-xref-preview")
+      .forEach((preview) => {
+        preview.classList.add("figure-zoom-preview");
+        const content = preview.classList.contains("tippy-content")
+          ? preview
+          : preview.querySelector(".tippy-content");
+        if (content) content.classList.add("figure-zoom-preview-content");
+
+        const buttons = Array.from(preview.querySelectorAll(".figure-zoom-btn"));
+        buttons.slice(1).forEach((btn) => btn.remove());
+      });
+  };
+
+  addButtons();
+
+  if (window.MutationObserver) {
+    let addButtonsTimer = null;
+
+    const scheduleAddButtons = () => {
+      if (addButtonsTimer) return;
+      addButtonsTimer = window.setTimeout(() => {
+        addButtonsTimer = null;
+        addButtons();
+      }, 50);
+    };
+
+    const observer = new MutationObserver(scheduleAddButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/shizimiao\.github\.io\/ai-engineering-path-site\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundation-lower/03-gpu-vram-basics.html" class="pagination-link" aria-label="GPU 与显存基础">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">GPU 与显存基础</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../foundation-lower/05-regularization-optimizers.html" class="pagination-link" aria-label="正则化、优化器与泛化">
+        <span class="nav-page-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">正则化、优化器与泛化</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

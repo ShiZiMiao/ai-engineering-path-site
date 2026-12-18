@@ -1,0 +1,28 @@
+# 章节目录内的示例 workflow；GitHub Actions 只读取仓库根 .github/workflows，
+# 因此本文件不会自动运行。要纳入 CI，把等价步骤放进根 workflow。
+# 本章的 mypy 只查 5 个生产模块；legacy/tests/practice 不在 [tool.mypy] files 里。
+name: ci
+
+on:
+  push:
+  pull_request:
+
+defaults:
+  run:
+    working-directory: code/shiguang/ch18
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python -m compileall -q models.py sources.py report.py iterutils.py main.py practice.py legacy_report.py tests
+      - run: python -m mypy
+      - run: python -m pytest -q

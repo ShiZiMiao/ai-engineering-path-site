@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>39&nbsp; GPU 与显存基础 – AI 工程之路</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../foundation-lower/04-training-debugging.html" rel="next">
+<link href="../foundation-lower/02-pytorch-basics.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d193556ccd3e51dbd72d5e27f80cb02a.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-455032add96a80ae5f3347bf2e7c7397.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-cfe3a90330a713c873d087e25cade833.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-455032add96a80ae5f3347bf2e7c7397.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundation-lower/03-gpu-vram-basics.html"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">GPU 与显存基础</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI 工程之路</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI 工程之路：从零到上岗</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第一部：语言与工具</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/01-welcome.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">欢迎来到 AI 工程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/02-command-line.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">命令行与文件（Windows 优先）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/03-python-syntax.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Python 语法核心</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/04-data-structures-and-strings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/05-files-exceptions-modules.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/06-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/07-classes-and-objects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">类与对象（核心）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/08-algorithms-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">算法基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/09-advanced-data-structures.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据结构进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/10-git.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Git 与版本控制</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/11-linux-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Linux 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/12-linux-advanced-remote.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linux 进阶与远程开发</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/13-engineering-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">企业级工程规范</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/14-ai-pair-programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">用 AI 结对编程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/15-reviewing-ai-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/16-generators-decorators.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/17-concurrency-async.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/project-0.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">阶段项目 0：商品清洗 CLI</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/18-advanced-typing-refactor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-1-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第一部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第二部：数据与数学</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/19-numpy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/20-pandas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/21-sql-and-databases.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/22-visualization-eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/23-linear-algebra-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">线性代数直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/24-probability-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">概率统计直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/25-statistical-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">统计推断与实验基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/26-derivatives-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">导数与梯度下降</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-2-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第二部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第三部：机器学习与伦理</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/27-what-is-machine-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">机器学习是什么</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/28-feature-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">特征工程与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/29-model-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">模型评估</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/30-linear-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">线性回归与逻辑回归</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/31-tree-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">树模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/32-unsupervised-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">无监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/33-ai-ethics-privacy-security.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">AI 伦理、隐私与安全基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/34-p1-charter-pricing-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">P1 立项：定价与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/35-p1-implementation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">P1 实现：特征、模型与实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/36-p1-delivery-retrospective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">P1 交付与复盘</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-3-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第三部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/graduation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">P1 阶段验收</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第四部：深度学习</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/01-perceptron-to-neural-network.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">从感知机到神经网络</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/02-pytorch-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">PyTorch 入门</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/03-gpu-vram-basics.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">GPU 与显存基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/04-training-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">训练调试</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/05-regularization-optimizers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">正则化、优化器与泛化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/06-cnn.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">CNN 与视觉任务</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/07-sequence-models-nlp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">43</span>&nbsp; <span class="chapter-title">序列模型与 NLP 核心任务</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第五部：大模型原理</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/08-attention-transformer.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">44</span>&nbsp; <span class="chapter-title">Attention 与 Transformer</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/09-tokenizer-embedding-huggingface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">45</span>&nbsp; <span class="chapter-title">Tokenizer、Embedding 与 HuggingFace</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/10-pretraining-scaling-law.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">46</span>&nbsp; <span class="chapter-title">预训练与 Scaling Law</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/11-p2-small-gpt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">47</span>&nbsp; <span class="chapter-title">P2 小 GPT</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/12-sft-peft.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">48</span>&nbsp; <span class="chapter-title">SFT 与 PEFT</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/13-rl-alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">49</span>&nbsp; <span class="chapter-title">强化学习与对齐</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/14-llm-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">50</span>&nbsp; <span class="chapter-title">评测大模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/15-inference-local-deployment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">51</span>&nbsp; <span class="chapter-title">推理与本地模型部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/16-reasoning-test-time.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">52</span>&nbsp; <span class="chapter-title">推理模型与测试时计算</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/17-embeddings-contrastive.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">53</span>&nbsp; <span class="chapter-title">嵌入与对比学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/18-vector-retrieval-rerank.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">54</span>&nbsp; <span class="chapter-title">向量检索与 Rerank</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/19-multimodal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">55</span>&nbsp; <span class="chapter-title">多模态</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/20-p3-image-understanding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">56</span>&nbsp; <span class="chapter-title">P3 图片理解</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/21-diffusion-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">57</span>&nbsp; <span class="chapter-title">扩散模型直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/22-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">58</span>&nbsp; <span class="chapter-title">复盘：评测、成本与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第六部：对话应用</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/23-http-api-json.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">59</span>&nbsp; <span class="chapter-title">HTTP、API 与 JSON</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/24-prompts-messages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">60</span>&nbsp; <span class="chapter-title">提示与消息：从一次问答到多轮对话</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/25-streamlit-chat-app.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">61</span>&nbsp; <span class="chapter-title">Streamlit：网页聊天应用</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/26-streaming-error-handling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">62</span>&nbsp; <span class="chapter-title">流式输出、错误处理与工程打磨</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-7.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第七部：选方向</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/27-direction-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">63</span>&nbsp; <span class="chapter-title">就业方向地图与选册</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/graduation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">全书毕业验收</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/employment-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录：就业竞争力地图</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#cpu-跑得动为什么还要-gpu" id="toc-cpu-跑得动为什么还要-gpu" class="nav-link active" data-scroll-target="#cpu-跑得动为什么还要-gpu"><span class="header-section-number">39.1</span> CPU 跑得动，为什么还要 GPU</a></li>
+  <li><a href="#把模型放上设备device-与第一个读数" id="toc-把模型放上设备device-与第一个读数" class="nav-link" data-scroll-target="#把模型放上设备device-与第一个读数"><span class="header-section-number">39.2</span> 把模型放上设备：device 与第一个读数</a></li>
+  <li><a href="#显存账本四笔主账与-batch" id="toc-显存账本四笔主账与-batch" class="nav-link" data-scroll-target="#显存账本四笔主账与-batch"><span class="header-section-number">39.3</span> 显存账本：四笔主账与 batch</a></li>
+  <li><a href="#amp用半精度换显存和速度" id="toc-amp用半精度换显存和速度" class="nav-link" data-scroll-target="#amp用半精度换显存和速度"><span class="header-section-number">39.4</span> AMP：用半精度换显存和速度</a></li>
+  <li><a href="#梯度累积小显存模拟大-batch" id="toc-梯度累积小显存模拟大-batch" class="nav-link" data-scroll-target="#梯度累积小显存模拟大-batch"><span class="header-section-number">39.5</span> 梯度累积：小显存模拟大 batch</a></li>
+  <li><a href="#oom-排查与-profiling先测量再改" id="toc-oom-排查与-profiling先测量再改" class="nav-link" data-scroll-target="#oom-排查与-profiling先测量再改"><span class="header-section-number">39.6</span> OOM 排查与 profiling：先测量再改</a></li>
+  <li><a href="#小模型实验cpugpu-batch-对比" id="toc-小模型实验cpugpu-batch-对比" class="nav-link" data-scroll-target="#小模型实验cpugpu-batch-对比"><span class="header-section-number">39.7</span> 小模型实验：CPU/GPU × batch 对比</a></li>
+  <li><a href="#收口显存是预算" id="toc-收口显存是预算" class="nav-link" data-scroll-target="#收口显存是预算"><span class="header-section-number">39.8</span> 收口：显存是预算</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">GPU 与显存基础</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：第 37–38 章。第 38 章的 device、<code>.to(device)</code>、五步循环、<code>state_dict</code> 是直接前置；第 37 章的梯度与 1/n 口径是理解 AMP/累积的地基；第 1 章 §1.5 的四条算力路线、第 19/23 章的数组/矩阵形状、第 26 章的梯度、第 27/29 章的 train/val 与指标、第 13/15 章的工程门是支撑。<br>
+<strong>设备</strong>：普通 CPU 笔记本可跑主路径；GPU 分支需 4GB+ 显存（8GB+ 更宽裕；写作时免费额度常见 16GB 级，具体以平台当前文档为准）；Python 3.12；本机 PyTorch 2.15.0+cpu；GPU 用 Colab 预装版本并记录；无 API key；合成数据，CPU 秒级–分钟级；本机无 GPU，GPU 读数按“未验证（本机无 GPU）”起草。<br>
+<strong>读法</strong>：🟡 选读章；L1 = §39.1–39.3 读懂 + 跑 <code>device-report</code>/<code>vram-budget</code> + 必做 1；L2 = §39.3–39.7 自己跑/改 + CPU 路径必做 + GPU 路径有卡实测/无卡读代码替代 + 必做 2–7 + 工程门；L3 = §39.6 末 L3 入口与挑战 1–3，可跳过，不影响第 40 章。本章是选读附加验收，不进后半统一毕业验收；E2/Infra 方向相关，选读。<br>
+<strong>本章目标</strong>：能解释 GPU/CPU 分工与“GPU 反而慢”的场景；能写 device-agnostic 代码并解释同步；能按四笔主账估算显存；能说清 AMP/累积的用法与边界（有卡实测，无卡读代码解释）；能按顺序排查 OOM、用 profiler 找瓶颈；能设计 CPU/GPU × batch 对比并说明缺失读数。<br>
+<strong>产出物</strong>：<code>code/shiguang-lower/ch03/</code> 参考实现；4 张图 + 1 张 Mermaid；<code>vram-budget</code> 估算表、<code>bench</code> CSV、<code>grad-accum</code> 一致性记录、<code>profile</code> top 表；<code>DATA_NOTES.md</code>、<code>CHECKLIST.md</code>、<code>review-record.md</code>。<br>
+<strong>本章问题</strong>：第 38 章留下：CPU 上跑通了，但真实模型参数多、数据大，CPU 太慢；GPU 怎么用、显存怎么估算、OOM 怎么排查？<br>
+<strong>下一章问题</strong>：GPU/显存都就位了，训练还是可能 loss 不降/不收敛；先查什么、按什么顺序查？第 40 章 训练调试。</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：GPU/CPU 分工、显存四笔主账、AMP/累积的原理、OOM 排查顺序是原理层（5–10 年稳定）；PyTorch CUDA/AMP/profiler API、<code>nvidia-smi</code>、免费 GPU 额度是工具层（2–3 年一变），对应处给官方入口，不写死版本。</li>
+<li><strong>全书位置</strong>：本章是第 39 章（第四部第 3 章，第 37–43 章）</li>
+<li><strong>概念预算</strong>：核心概念簇 3 个——C03-1 GPU 与设备（§39.1–39.2）、C03-2 显存账本与层级（§39.3）、C03-3 显存受限训练与诊断（§39.4–39.7，三个动作：AMP 省、累积攒、OOM/profiling 查）；不拆第四簇。</li>
+<li><strong>层级</strong>：L1 = §39.1–39.3 读懂、跑 <code>device-report</code>/<code>vram-budget</code>、必做 1；L2 = §39.3–39.7 自己跑/改 + CPU 路径必做 + GPU 路径有卡实测/无卡读代码替代 + 必做 2–7 + 工程门；L3 = §39.6 末 L3 入口与挑战 1–3，标 🔴 可跳过，不纳入统一验收。</li>
+<li><strong>工具层</strong>：PyTorch 的 <code>torch.cuda</code>/<code>torch.amp</code>/<code>torch.profiler</code>/<code>torch.utils.checkpoint</code>；<code>nvidia-smi</code>；Colab/Kaggle/魔搭的免费额度（写作时常见 16GB 级显存，以平台当前文档为准）。不引入 CUDA C++/Triton、多卡/FSDP/ZeRO、vLLM/SGLang、量化、TensorRT。</li>
+<li><strong>工程门</strong>：第 13 章（ruff/测试/README）、第 15 章（review record）；L2 的 pytest/ruff/review record 按这两章执行。CI 只覆盖 CPU，GPU 测试 skip。</li>
+<li><strong>写法</strong>：64 维特征、约 2.1M 参数 MLP 是运行时生成的<strong>合成教学数据</strong>，不是拾光集市平台数据，也不对应真实字段；开场“64 维/百万参数/几万条”是<strong>构造示例</strong>；不新增案例圣经 §39.6.x。</li>
+<li><strong>数据边界</strong>：合成数据只登记在 <code>DATA_NOTES.md</code>（seed/形状/用途）；不做模型能力评测；<code>pytest</code> 是软件测试，val loss/acc 不是模型能力结论。</li>
+<li><strong>算力与验证</strong>：主路径 CPU 可跑；GPU 分支需 4GB+ 显存；本机无 GPU，所有 GPU 数字标“未验证（本机无 GPU）”，不写加速比；有卡回填时补环境行（GPU/显存/驱动/CUDA/PyTorch/平台/日期）。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="cpu-跑得动为什么还要-gpu" class="level2" data-number="39.1">
+<h2 data-number="39.1" class="anchored" data-anchor-id="cpu-跑得动为什么还要-gpu"><span class="header-section-number">39.1</span> CPU 跑得动，为什么还要 GPU</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出 GPU 与 CPU 的分工；能举出两个“GPU 反而慢”的场景；知道本章只讲单卡训练显存。</p>
+</blockquote>
+<p>第 38 章最后留下一个问题：CPU 上跑通了，但真实模型参数多、数据大，CPU 太慢；GPU 怎么用、显存怎么估算、OOM 怎么排查？</p>
+<p>先用一个<strong>构造示例</strong>说明规模变化。第 38 章的两月牙是 300 个点、2 维输入、几十个参数，CPU 上 800 epochs 几秒；如果把输入换成 64 维商品特征、模型换成三层各 1024 个隐藏单元（约 2.1M 参数）、数据换成几万条，CPU 一步就要几十毫秒到几百毫秒。第 42 章的商品图和第 47 章的小 GPT 更重。运营不会等你一晚上；把计算放到 GPU 上，是这一章要解决的问题。</p>
+<p>GPU（Graphics Processing Unit，图形处理器）不是“更快的 CPU”，而是另一种分工。</p>
+<ul>
+<li><strong>CPU（Central Processing Unit，中央处理器）</strong>：少量复杂核，主频高、缓存大、擅长分支判断和串行控制；它像几位大厨，一道菜从头到尾都能做。</li>
+<li><strong>GPU</strong>：大量简单核，擅长把同一种算术套在很多元素上；它像一排帮工，一大锅菜切得飞快，单碟小炒反而要等。GPU 上执行的函数叫 kernel（核函数）。</li>
+</ul>
+<p>深度学习的主要计算是矩阵乘、卷积、逐元素运算，都是“同一运算套在很多元素上”。这正是 GPU 的强项。GPU 还有自己的显存（VRAM），容量通常比系统内存小，但带宽高；模型和数据要先搬进显存才能算。</p>
+<p>但 GPU 不是在所有情况下都更快。下面几类场景，GPU 可能反而慢：</p>
+<ol type="1">
+<li><strong>张量太小</strong>：batch 只有 1、隐藏层只有几十维时，kernel 启动和调度开销占了大头，算得再快也用不上。</li>
+<li><strong>数据来回搬</strong>：每次 step 都把数据从 CPU 拷到 GPU（H2D，host→device 拷贝），算完又把结果拷回来；PCIe 的带宽明显低于显存带宽，搬运会拖住计算。</li>
+<li><strong>CPU 数据加载跟不上</strong>：GPU 算完一批要等下一批，<code>nvidia-smi</code> 的利用率上不去；问题在数据管道，不在 GPU。</li>
+<li><strong>频繁同步</strong>：在循环里 <code>.item()</code>、<code>print</code>、<code>torch.cuda.synchronize()</code>，每次都要等 GPU 把队列跑完，异步执行的优势被拆掉。</li>
+<li><strong>串行控制流</strong>：大量 <code>if</code>/循环/小算子，GPU 的并行度用不上，CPU 反而更合适。</li>
+</ol>
+<p>所以先问“这一步是不是大矩阵/大 batch 的并行算术”，再问“要不要 GPU”。第 1 章 §1.5 给过四条算力路线：CPU、免费 GPU、租卡、本地小模型。本章只讲<strong>单卡训练</strong>的 GPU 与显存；多卡/分布式、推理引擎、量化不在本章，后面第 51 章和方向 C 再展开。</p>
+<p>GPU 的快来自并行度和显存带宽：矩阵乘越并行，越需要带宽跟上。显存不够时，连“把数据放上去”都做不到，所以显存和算力要一起看。</p>
+<p>判断要不要 GPU，可以做一个小实验：同一个模型、同一个 batch，在 CPU 和 GPU 各跑 20 步，比较 step 时间；如果 GPU 没有明显更快，先查数据加载、同步和 batch 是否太小，而不是先换卡。本章的 <code>bench</code> 就是为这个实验准备的；没有 GPU 时，CPU 曲线只能告诉你 batch 与时间/吞吐的关系，VRAM 数据需要 GPU 的 <code>peak_mem_mb</code>。</p>
+<p>一个训练 step 的时间主要花在前向/反向（大矩阵乘，GPU 擅长）和优化器更新（逐元素小算子，GPU 收益有限）。batch 越小，GPU 越难吃饱；batch 越大，激活值越大、越容易 OOM。</p>
+<p><a href="#fig-03-1-cpu-vs-gpu" class="quarto-xref">图&nbsp;<span>39.1</span></a> 把两种芯片的分工画出来：左边是少量复杂核，右边是大量简单核；底部是“什么时候谁占优”。</p>
+<div id="fig-03-1-cpu-vs-gpu" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-03-1-cpu-vs-gpu-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/chl03/fig-03-1-cpu-vs-gpu-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-03-1-cpu-vs-gpu-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;39.1: CPU 与 GPU 的分工：左侧 CPU 是少量复杂核，擅长串行与控制；右侧 GPU 是大量简单核，擅长并行算术。底部说明大矩阵/大 batch 时 GPU 占优，小 tensor/频繁搬运时 CPU 可能更快。
+</figcaption>
+</figure>
+</div>
+<p>这一节没有代码：先建立“为什么”的直觉。下一节把模型和数据真正放到设备上，读第一个 <code>device-report</code>。</p>
+</section>
+<section id="把模型放上设备device-与第一个读数" class="level2" data-number="39.2">
+<h2 data-number="39.2" class="anchored" data-anchor-id="把模型放上设备device-与第一个读数"><span class="header-section-number">39.2</span> 把模型放上设备：device 与第一个读数</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能写 device-agnostic 代码；能解释 <code>.to(device)</code> 对 tensor 和 module 的不同；能读 <code>device-report</code> 的 CPU 输出与缺失字段；知道 GPU 计时为什么要同步。</p>
+</blockquote>
+<p>第 38 章已经出现过 <code>.to(device)</code>；这一节把它讲完整。先选设备：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang-lower/ch03/train.py</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_device(name: <span class="bu">str</span>) <span class="op">-&gt;</span> torch.device:</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> name <span class="op">==</span> <span class="st">"auto"</span>:</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.device(<span class="st">"cuda"</span> <span class="cf">if</span> torch.cuda.is_available() <span class="cf">else</span> <span class="st">"cpu"</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> name <span class="op">==</span> <span class="st">"cuda"</span> <span class="kw">and</span> <span class="kw">not</span> torch.cuda.is_available():</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">SystemExit</span>(<span class="st">"CUDA 不可用：改用 --device cpu 或 --device auto"</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> torch.device(name)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>auto</code> 有卡就用卡、没卡回 CPU；显式写 <code>cuda</code> 但机器没有 CUDA（NVIDIA 的并行计算平台）时直接退出，不静默回退。静默回退最麻烦：你以为在 GPU 上跑，实际在 CPU 上跑了一晚上。</p>
+<p>把模型和数据放上去：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> model.to(device)   <span class="co"># module：原地改，返回 self</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>xb <span class="op">=</span> xb.to(device)         <span class="co"># tensor：返回新张量，原张量不变</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>这两行的差别要记清。<code>nn.Module.to()</code> 会原地移动参数/缓冲区，并返回自己；<code>Tensor.to()</code> 返回一个新张量（如果 device/dtype 已经一致，可能返回原张量）。所以不要写 <code>x = x.to(device)</code> 之后又用旧的 <code>x</code>；也不要把 <code>model.to(device)</code> 的返回值丢掉。</p>
+<p>模型和数据必须在同一个 device 上。否则会看到：</p>
+<pre class="text"><code>RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!</code></pre>
+<p>排查时先打印两个 device，不要先改模型：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">next</span>(model.parameters()).device)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(xb.device)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>报错文本随 PyTorch 版本略有不同，关键词是 <code>same device</code>。</p>
+<p><code>device-report</code> 把当前设备信息一次打印出来：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang-lower/ch03/main.py（节选）</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"torch version: </span><span class="sc">{</span>torch<span class="sc">.</span>__version__<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>available <span class="op">=</span> torch.cuda.is_available()</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"cuda available: </span><span class="sc">{</span>available<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> available:</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"cuda device count: 0"</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"device: cpu"</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"GPU fields: n/a (CUDA 不可用)"</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>props <span class="op">=</span> torch.cuda.get_device_properties(<span class="dv">0</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"device 0: </span><span class="sc">{</span>props<span class="sc">.</span>name<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"total memory: </span><span class="sc">{</span>props<span class="sc">.</span>total_memory <span class="op">/</span> <span class="dv">1024</span><span class="op">**</span><span class="dv">2</span><span class="sc">:.0f}</span><span class="ss"> MB"</span>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"capability: </span><span class="sc">{</span>props<span class="sc">.</span>major<span class="sc">}</span><span class="ss">.</span><span class="sc">{</span>props<span class="sc">.</span>minor<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>CPU 上的预期输出是（以实际为准）：</p>
+<pre class="text"><code>torch version: 2.15.0+cpu
+cuda available: False
+cuda device count: 0
+device: cpu
+GPU fields: n/a (CUDA 不可用)
+CPU 可完成：device-report / vram-budget / bench cpu / grad-accum / profile cpu</code></pre>
+<p>无卡读者读到“GPU fields: n/a”就够了：不是命令坏了，是这台机器没有 CUDA。后面的 <code>bench</code>、<code>profile</code> 仍然可以在 CPU 上跑；<code>amp-compare</code>、<code>oom</code> 会打印 skip。官方入口：PyTorch CUDA semantics <a href="https://pytorch.org/docs/stable/notes/cuda.html" class="uri">https://pytorch.org/docs/stable/notes/cuda.html</a>。</p>
+<p>GPU 是异步执行的：你调用一个 kernel，它把任务排进队列就返回，真正的计算可能还没做完。所以计时前要同步：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 示意：device/model/optimizer 已准备好；完整计时见 train.py</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> device.<span class="bu">type</span> <span class="op">==</span> <span class="st">"cuda"</span>:</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    torch.cuda.synchronize()      <span class="co"># CPU 上跳过</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>start <span class="op">=</span> time.perf_counter()</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>loss <span class="op">=</span> train_step(...)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> device.<span class="bu">type</span> <span class="op">==</span> <span class="st">"cuda"</span>:</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    torch.cuda.synchronize()</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>elapsed <span class="op">=</span> time.perf_counter() <span class="op">-</span> start</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>没有 <code>synchronize()</code>，你测到的只是“把任务放进队列”的时间，不是计算时间。<code>.item()</code>、<code>print(tensor)</code> 也会触发同步；在训练循环里频繁调用，会把异步流水拆碎。记录 loss 时每个 epoch 取一次就够，不要每个 micro-batch 都 <code>.item()</code>。</p>
+<p>CPU 上不存在这个异步队列，<code>perf_counter</code> 直接测；但为了同一套代码，本章的计时函数在有 CUDA 时统一前后 <code>synchronize()</code>。</p>
+<p>写 device-agnostic 代码，记住四个习惯：不要在模型里写死 <code>.cuda()</code>，把 <code>device</code> 作为参数传进训练函数；新建张量时显式给 <code>device=</code>；保存 checkpoint 时记录 device，加载时用 <code>map_location</code>；报告/日志里打印当前 device，出问题先看它。这样同一份代码在 CPU 和 GPU 之间切换，只改一个参数。</p>
+<p><code>.item()</code> 会把 GPU 上的标量拷回 CPU，并等待该标量就绪；所以它既是同步点，也是 D2H（device→host，显存到系统内存）的搬运点。训练循环里每步都 <code>.item()</code> 会拖慢；把 loss 累加在 GPU 上，epoch 末再取一次，或者每隔 N 步记录一次。</p>
+<p><code>pin_memory</code>（锁页内存，便于异步拷贝）、<code>non_blocking</code>（异步拷贝）、<code>num_workers</code>（数据加载进程数）是数据加载的优化，本章不展开；选做里有一个 CPU/GPU 对比，Windows 多进程的注意点回链第 38 章和第 17 章。先把 device 和同步写对，再谈数据管道。</p>
+<p>下一节看显存：模型和数据放上去之后，显存里到底装了什么。</p>
+</section>
+<section id="显存账本四笔主账与-batch" class="level2" data-number="39.3">
+<h2 data-number="39.3" class="anchored" data-anchor-id="显存账本四笔主账与-batch"><span class="header-section-number">39.3</span> 显存账本：四笔主账与 batch</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能按参数、梯度、优化器状态、激活值四笔主账估算显存；能说清 batch 影响哪一项；能解释估算与实测的差额来源。</p>
+</blockquote>
+<p>显存（VRAM）是 GPU 的独立内存池。系统内存和显存之间要通过 PCIe（主板上的高速扩展总线）拷贝；<code>.to(device)</code> 是拷贝，不是共享。<code>nvidia-smi</code>（NVIDIA 的显卡管理工具）看到的 <code>used</code> 是驱动/进程占用，PyTorch 的 <code>memory_allocated()</code> 是张量占用，<code>memory_reserved()</code> 是分配器向驱动保留的缓存；三个数不是一回事。</p>
+<p>训练时，显存里主要有四笔主账，另加临时开销：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>账</th>
+<th>是什么</th>
+<th>随 batch 变吗</th>
+<th>粗估</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>参数</td>
+<td>模型权重</td>
+<td>不变</td>
+<td><code>P × b_param</code></td>
+</tr>
+<tr class="even">
+<td>梯度</td>
+<td>每个参数的梯度</td>
+<td>不变</td>
+<td><code>P × b_param</code></td>
+</tr>
+<tr class="odd">
+<td>优化器状态</td>
+<td>Adam 的 m/v；无 momentum 的 SGD 为 0</td>
+<td>不变</td>
+<td><code>P × b_param × k</code></td>
+</tr>
+<tr class="even">
+<td>激活值</td>
+<td>前向为反向保存的中间结果</td>
+<td>变，近似线性</td>
+<td><code>B × hidden × depth × b_act × factor</code></td>
+</tr>
+<tr class="odd">
+<td>临时开销</td>
+<td>workspace、缓冲区、碎片</td>
+<td>部分随 batch</td>
+<td>前四项的 10–20% 粗估</td>
+</tr>
+</tbody>
+</table>
+<p>其中 <code>P</code> 是参数量，<code>b_param</code> 是参数 dtype 的字节数（FP32 为 4，FP16/BF16 为 2），Adam 的 <code>k=2</code>（m 和 v 各一份），无 momentum 的 SGD <code>k=0</code>；若用 SGD momentum，再按 1 份算。激活值的 <code>factor</code> 是“每层保存输入/输出”的粗估系数，本章取 2；真实值取决于算子。</p>
+<p>本章模型约 2.1M 参数。算一遍：</p>
+<ul>
+<li>参数：<code>2,166,785 × 4 B ≈ 8.3 MB</code></li>
+<li>梯度：同样约 <code>8.3 MB</code></li>
+<li>Adam 状态：<code>2 × 8.3 ≈ 16.5 MB</code></li>
+<li>激活值（batch 128）：<code>128 × 1024 × 3 × 4 B × 2 ≈ 3.0 MB</code></li>
+<li>临时开销按 15% 估：约 <code>5.4 MB</code></li>
+<li>合计约 <code>41.5 MB</code></li>
+</ul>
+<p><code>vram.py</code> 把这件事写成函数：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang-lower/ch03/vram.py（节选）</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> n_params <span class="op">*</span> DTYPE_BYTES[param_dtype]</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>grads <span class="op">=</span> n_params <span class="op">*</span> DTYPE_BYTES[param_dtype]</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>optimizer_bytes <span class="op">=</span> grads <span class="op">*</span> OPTIMIZER_STATE_FACTOR[optimizer]</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>activations <span class="op">=</span> batch_size <span class="op">*</span> hidden <span class="op">*</span> depth <span class="op">*</span> DTYPE_BYTES[activation_dtype] <span class="op">*</span> factor</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>subtotal <span class="op">=</span> params <span class="op">+</span> grads <span class="op">+</span> optimizer_bytes <span class="op">+</span> activations</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>overhead <span class="op">=</span> <span class="bu">int</span>(subtotal <span class="op">*</span> overhead_ratio)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> {</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"params"</span>: params, <span class="st">"grads"</span>: grads, <span class="st">"optimizer"</span>: optimizer_bytes,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"activations"</span>: activations, <span class="st">"overhead"</span>: overhead,</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"total"</span>: subtotal <span class="op">+</span> overhead,</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>python main.py vram-budget --batch-sizes 8,128,512</code> 的输出是：</p>
+<pre class="text"><code>model: in_dim=64 hidden=1024 depth=3 params=2,166,785
+assumption: param_dtype=fp32 optimizer=adam activation_dtype=fp32 overhead=15%
+batch  params_MB  grads_MB  optimizer_MB  activations_MB  overhead_MB  total_MB
+    8        8.3       8.3          16.5             0.2          5.0      38.2
+  128        8.3       8.3          16.5             3.0          5.4      41.5
+  512        8.3       8.3          16.5            12.0          6.8      51.8</code></pre>
+<p>这张表最重要的读法是：<strong>四笔主账中，参数、梯度、优化器状态不随 batch 变，激活值随 batch 涨；临时开销是四笔主账之外的估算缓冲，也会随 batch 小幅涨。</strong> 所以 OOM 时先减 batch，通常最快；但减 batch 不会减少模型状态，模型本身太大时，减 batch 也救不了。</p>
+<p>估算不是实测。实际 <code>max_memory_allocated()</code> 通常比估算大，差额来自：</p>
+<ul>
+<li>模型对象、优化器对象的 Python/框架开销；</li>
+<li>cuDNN/cuBLAS（GPU 上的深度学习/线性代数库）的 workspace（库临时占用的显存）；</li>
+<li>分配器保留的缓存与碎片；</li>
+<li>前向/反向的临时张量，公式只按 <code>factor=2</code> 粗估。</li>
+</ul>
+<p>为什么 Adam 的优化器状态是两份？一份是一阶动量 <code>m</code>，记录梯度的滑动平均；一份是二阶动量 <code>v</code>，记录梯度平方的滑动平均。无 momentum 的 SGD 不占优化器状态；所以同一模型从 SGD 换 Adam，显存会多出约两份参数大小的状态；若用 SGD momentum，则多出约一份。AMP 训练里，参数/梯度/优化器状态通常仍是 FP32（master weights，FP32 主参数/原参数；标准 autocast 不额外复制一份参数），只有激活值和部分计算走低精度；这就是为什么“开 AMP”不能按一个固定比例去估总显存，仍要按四笔主账分别算。</p>
+<p>batch 上限怎么定？先按公式估一个值，再从它往下试：<code>bench</code> 从 8 开始，逐档加到 OOM，然后把上一档记成“刚好不 OOM 的 batch”，同时记峰值。不要一次跳到很大的 batch；OOM 后 CUDA context 可能不稳定，且大 batch 的第一次分配会掩盖真实峰值。</p>
+<p>有 GPU 时加 <code>--measure</code>，脚本会跑一步并打印 <code>max_memory_allocated</code> 与差额；无 GPU 时只做公式与参数量核对。差额本身也是读数：差得太多，先查是不是有额外的中间张量/图没释放，而不是先怀疑公式。</p>
+<p><a href="#fig-03-2-vram-ledger" class="quarto-xref">图&nbsp;<span>39.2</span></a> 把四笔主账和临时开销画成堆叠条形：batch 8/128/512 时，参数/梯度/优化器状态三条保持不变，橙色激活值从 0.2 MB 涨到 12 MB，灰色临时开销也小幅涨。</p>
+<div id="fig-03-2-vram-ledger" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-03-2-vram-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/chl03/fig-03-2-vram-ledger-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-03-2-vram-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;39.2: 训练显存的四笔主账 + 临时开销（估算）：约 2.1M 参数、FP32、Adam；参数 8.3 MB、梯度 8.3 MB、优化器状态 16.5 MB 不随 batch 变，激活值随 batch 从 0.2 MB 涨到 12 MB，总计约 38–52 MB。
+</figcaption>
+</figure>
+</div>
+<p>显存还有硬件层级：HBM/显存、L2 cache、shared memory/寄存器。本章只点名，不展开、不验收；需要时看 E2 或方向 C 第 7 章。方向 C 第 7 章会用同一本账给 7B 模型算参数+梯度+优化器+激活；本章只到小 MLP 的四笔主账，不写 7B 公式、ZeRO 或分布式。</p>
+<p>batch 不只影响峰值显存，也影响吞吐。第 7 节会做 CPU/GPU × batch 的对比；图 3-3 先给出本机 CPU 的三个实测点：左图 step time，右图 samples/s。</p>
+<div id="fig-03-3-batch-scaling" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-03-3-batch-scaling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/chl03/fig-03-3-batch-scaling-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-03-3-batch-scaling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;39.3: batch 扫描（本机 CPU 实测）：左图 step time、右图 samples/s，横轴 batch 8/32/128/512；实测点为 batch 8/32/128，step time 7.4/8.0/14.5 ms，samples/s 1078/3998/8845。512 只保留刻度；CPU 无 VRAM，峰值显存为 n/a。
+</figcaption>
+</figure>
+</div>
+<p>下面进入 C03-3：它只有一个问题——显存不够时怎么办。AMP（省）、梯度累积（攒）、OOM 排查与 profiling（查）是同一簇里的三个动作，不是四个并列概念；§39.7 是对比实验，不引入新簇。</p>
+<p>下一节先处理“激活值太大”：能不能用半精度把它压下去？</p>
+</section>
+<section id="amp用半精度换显存和速度" class="level2" data-number="39.4">
+<h2 data-number="39.4" class="anchored" data-anchor-id="amp用半精度换显存和速度"><span class="header-section-number">39.4</span> AMP：用半精度换显存和速度</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能说清 FP32/FP16/BF16 的差别；能写 autocast + GradScaler 的训练步；能说清 AMP 省什么、不省什么；有卡能跑 <code>amp-compare</code>，无卡能读代码解释预期。</p>
+</blockquote>
+<p>AMP（Automatic Mixed Precision，自动混合精度）不是“把整个模型改成 FP16”，而是让一部分算子走低精度、关键部分留 FP32，并用 scaler 防止梯度下溢。</p>
+<p>先看三种 dtype：</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>dtype</th>
+<th style="text-align: right;">字节</th>
+<th style="text-align: right;">指数位</th>
+<th style="text-align: right;">尾数位</th>
+<th>直觉</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>FP32</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">23</td>
+<td>范围大、精度高；参数/梯度/优化器状态的默认</td>
+</tr>
+<tr class="even">
+<td>FP16</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">10</td>
+<td>省一半字节，但范围小，小梯度容易下溢</td>
+</tr>
+<tr class="odd">
+<td>BF16</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">7</td>
+<td>范围接近 FP32，尾数少；通常不需要 loss scaling</td>
+</tr>
+</tbody>
+</table>
+<p><code>autocast</code> 负责“哪些算子走低精度”：矩阵乘/卷积这类大头走 FP16；softmax、loss、归约等对数值敏感的操作留 FP32。<code>GradScaler</code>（梯度缩放器）负责 FP16 的梯度：先把 loss 乘一个 scale，反向得到放大后的梯度，step 前再 unscale；如果发现 inf/nan，就跳过这一步并调整 scale。</p>
+<p>训练步的写法：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 示意：enabled/loss_scale/scaler 由 backward_loss 参数传入；完整实现见 train.py</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>context <span class="op">=</span> (</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    torch.amp.autocast(device_type<span class="op">=</span><span class="st">"cuda"</span>, dtype<span class="op">=</span>torch.float16)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> enabled</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> contextlib.nullcontext()</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> context:</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    logits <span class="op">=</span> model(xb)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> loss_fn(logits, yb)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>scaled <span class="op">=</span> loss <span class="op">*</span> loss_scale</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> scaler <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    scaler.scale(scaled).backward()</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    scaled.backward()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>更新时：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> scaler <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    scaler.step(optimizer)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    scaler.update()</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    optimizer.step()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>顺序不能乱：<code>scaler.scale(loss).backward()</code> 要在 <code>step</code> 前；<code>scaler.step()</code> 内部会先 unscale，再调用 <code>optimizer.step()</code>；<code>scaler.update()</code> 调整下一轮的 scale。</p>
+<p><strong>关键边界：AMP 省的是激活值和部分计算/缓冲区；参数、梯度、优化器状态通常仍是 FP32（master weights）。</strong> 所以不要用一个固定系数去估总显存；还是按四笔主账分别算，只把 <code>activation_dtype</code> 换成 FP16/BF16。</p>
+<p>数值风险也要说清：</p>
+<ul>
+<li>FP16 的范围小，梯度可能下溢；<code>GradScaler</code> 的 skipped step 是正常保护，不是 bug。</li>
+<li>如果连续出现 inf/nan，先看 scaler 的日志与学习率，不要盲目关 AMP。</li>
+<li>BF16 范围大，通常不需要 scaler；但尾数少，精度敏感的任务要验证。</li>
+<li>AMP 不是“免费加速”：小模型/小 batch 上，转换与 kernel 选择的开销可能抵掉收益。</li>
+</ul>
+<p>为什么不全 <code>.half()</code>？softmax、loss、归约和小算子对范围/精度敏感；<code>autocast</code> 由框架选算子，需要强制 FP32 时用 <code>enabled=False</code> 包住一小段。BF16 与 FP16 怎么选？BF16 范围大、通常不需要 loss scaling；FP16 尾数多但范围小，需要 <code>GradScaler</code>。能不能用 BF16 取决于 GPU 是否支持；不确定就先用 FP16 + scaler，按官方文档和实测决定。不要在同一段代码里同时开两种 autocast dtype。</p>
+<p>常见报错 <code>expected scalar type Half but found Float</code>，通常是你手动把某个张量 <code>.half()</code> 后，和没转的张量做了运算；autocast 的上下文里不要混用手动 half。要么都在 autocast 里，要么显式统一 dtype。</p>
+<p>AMP 与梯度累积一起用时，顺序是：先 <code>loss / accum_steps</code>，再 <code>scaler.scale(...)</code>；<code>scaler</code> 包住的是缩放后的 loss。不要先把 loss 缩放再除，否则梯度口径会乱。</p>
+<p><code>python main.py amp-compare --batch-size 128</code> 会对比 FP32 与 AMP 的 <code>step_ms</code>、<code>peak_MB</code>、<code>loss</code>。本机无 GPU，这条命令未验证；有卡读者在 Colab 或有卡机器上跑，记录环境行。无卡读者读上面的代码，能解释“autocast 选算子、scaler 防下溢、参数/梯度/优化器状态仍 FP32”即可，不阻塞 L2。官方入口：AMP <a href="https://pytorch.org/docs/stable/amp.html" class="uri">https://pytorch.org/docs/stable/amp.html</a>；AMP recipe <a href="https://pytorch.org/tutorials/recipes/recipes/amp_recipe.html" class="uri">https://pytorch.org/tutorials/recipes/recipes/amp_recipe.html</a>。</p>
+<p>下一节换另一个杠杆：不降精度，而是把大 batch 拆成几个微批，攒梯度。</p>
+</section>
+<section id="梯度累积小显存模拟大-batch" class="level2" data-number="39.5">
+<h2 data-number="39.5" class="anchored" data-anchor-id="梯度累积小显存模拟大-batch"><span class="header-section-number">39.5</span> 梯度累积：小显存模拟大 batch</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能写微批 × 累积步的循环；能解释 <code>loss/accum_steps</code> 与 <code>zero_grad()</code> 的位置；能验证累积与真实大 batch 的梯度一致；知道 BN 的边界。</p>
+</blockquote>
+<p>梯度累积（gradient accumulation）把一个大 batch 拆成 <code>K</code> 个微批：每个微批前向/反向，梯度先攒着；攒够 <code>K</code> 个再 <code>optimizer.step()</code>。有效 batch 是 <code>micro_batch × accum_steps</code>。</p>
+<p>关键在 loss 的缩放。大 batch 的 loss 是 <code>mean over B</code>；拆成 <code>K</code> 个微批后，如果每个微批都用自己的 mean 直接反向，梯度会被放大 <code>K</code> 倍。正确做法是每个微批的 loss 除以 <code>K</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang-lower/ch03/train.py（节选）</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step, start <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">range</span>(<span class="dv">0</span>, n, batch_size)):</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    xb <span class="op">=</span> x[start : start <span class="op">+</span> batch_size]</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    yb <span class="op">=</span> y[start : start <span class="op">+</span> batch_size]</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> backward_loss(</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        model, xb, yb, loss_fn, device,</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        enabled<span class="op">=</span>enabled, scaler<span class="op">=</span>scaler,</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        loss_scale<span class="op">=</span><span class="fl">1.0</span> <span class="op">/</span> accum_steps,</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (step <span class="op">+</span> <span class="dv">1</span>) <span class="op">%</span> accum_steps <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        optimizer_step(optimizer, scaler <span class="cf">if</span> enabled <span class="cf">else</span> <span class="va">None</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        optimizer.zero_grad(set_to_none<span class="op">=</span><span class="va">True</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>zero_grad()</code> 只在每个 cycle 开始时清一次；如果放在微批循环里，每批都把前面的梯度清掉，累积就失效了。反过来，如果 <code>step</code> 后忘了 <code>zero_grad()</code>，下一轮会带着上一轮的梯度。</p>
+<p>等价性：在没有 BN（BatchNorm，批归一化）/Dropout 的 MLP 上，<code>batch=8 × accum=4</code> 与 <code>batch=32</code> 的梯度应该一致（浮点求和顺序会有微小差异）。本章模型故意不含 BN/Dropout，就是为了让这条对照严格。有 BN 时，每个微批的 batch 统计量不同，不等价；第 41 章讲 BN 时再处理。</p>
+<p>BN 的 running mean/var 在训练时按 batch 更新；梯度累积把一个大 batch 拆小后，running stats 看到的 batch 统计量变了，所以即使梯度数值接近，BN 的行为也不等价。本章模型没有 BN，才敢说“严格等价”。</p>
+<p>有效 batch 变大后，学习率要不要跟着调？本章不调参，只提醒：大 batch 的梯度噪声更小，可能需要更大的 lr 或 warmup；这不是“累积一开就自动变好”。第 41 章讲优化器/调度时再系统看。累积也不改变模型状态显存，只降低激活值峰值；如果模型本身装不下，累积救不了。</p>
+<p>最后一个 cycle 不完整时，不要直接按 K 除：要么 <code>drop_last</code> 丢掉不足的样本，要么按实际微批数缩放。本章的 <code>grad-accum</code> 只取一个有效 batch（32 条）比较，<code>8×4</code> 与 <code>32×1</code> 都整除；<code>--samples 256</code> 只用于生成/校验数据，不参与这次对照。</p>
+<p><code>python main.py grad-accum --micro-batch 8 --accum 4 --samples 256</code> 会建两个同初始权重的模型：一个用 <code>batch=32</code> 一次反向，一个用 <code>8×4</code> 累积四次反向；两边都只累积梯度、不调用 <code>optimizer.step()</code>，然后比较每个参数的 <code>.grad</code> 的 <code>grad_max_abs_diff</code>。判据 <code>&lt; 1e-4</code>；失败先查三件事：loss 是否除以 <code>accum</code>、<code>zero_grad()</code> 是否放错、两个模型的数据顺序是否一致。练习时补完 <code>practice.py</code> 的 <code>optimizer_steps_todo</code>/<code>accumulation_equivalent_todo</code>，再删 <code>tests/test_practice.py</code> 对应 skip。</p>
+<p>书中复跑：<code>grad_max_abs_diff=1.583e-08</code>，PASS。环境：Windows 10.0.26300 x64；PyTorch 2.15.0+cpu；seed=303；2026-12-14；CPU 型号未采集，读数仅作示例。</p>
+<p>常见坑：</p>
+<ol type="1">
+<li><strong>漏除 <code>accum_steps</code></strong>：梯度放大 <code>K</code> 倍，loss 看起来“学得很快”，实际步长失控。</li>
+<li><strong><code>zero_grad()</code> 放在微批里</strong>：每个微批清零，累积无效。</li>
+<li><strong>最后一个 cycle 不完整</strong>：样本数不能被 <code>batch_size × accum_steps</code> 整除时，要对最后一个 cycle 单独缩放或 <code>drop_last</code>；本章的 <code>grad-accum</code> 用 256 条，能整除。</li>
+<li><strong>有 BN 时直接套</strong>：统计量按微批算，不等价；先看第 41 章。</li>
+<li><strong>以为累积省时间</strong>：它省显存，不省计算；总前向/反向次数不变，甚至因为循环开销略慢。</li>
+</ol>
+<p><a href="#fig-03-4-amp-grad-accum" class="quarto-xref">图&nbsp;<span>39.4</span></a> 把 AMP 与累积放在一个训练步里：微批 → autocast 前向 → loss/K → scaled backward → 每 K 个微批 step/zero_grad。</p>
+<div id="fig-03-4-amp-grad-accum" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-03-4-amp-grad-accum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/chl03/fig-03-4-amp-grad-accum-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-03-4-amp-grad-accum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;39.4: AMP + 梯度累积的训练步：微批经过 autocast 前向，loss 除以累积步数 K，再用 GradScaler 缩放后反向；每 K 个微批执行 step/update 与 zero_grad，否则继续下一个微批。参数/梯度/优化器状态通常仍是 FP32，激活值/部分计算走低精度。
+</figcaption>
+</figure>
+</div>
+<p>下一节处理“已经 OOM 了怎么办”，以及“训练慢在哪”的 profiling（性能剖析）。</p>
+</section>
+<section id="oom-排查与-profiling先测量再改" class="level2" data-number="39.6">
+<h2 data-number="39.6" class="anchored" data-anchor-id="oom-排查与-profiling先测量再改"><span class="header-section-number">39.6</span> OOM 排查与 profiling：先测量再改</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能读懂 OOM 错误的关键数字；能按顺序排查；能区分 <code>allocated</code>/<code>reserved</code>/峰值；能用 <code>torch.profiler</code> 找 top 耗时；知道 L3 往哪走。</p>
+</blockquote>
+<p>OOM（Out Of Memory）的报错通常长这样（数字随机器变）：</p>
+<pre class="text"><code>torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB.
+GPU 0 has a total capacity of 15.00 GiB of which 1.20 GiB is free.
+...</code></pre>
+<p>先读三个数：<strong>要多少（Tried to allocate）、总共多少（total capacity）、还剩多少（free）</strong>。不要只看“OOM”三个字。剩得不多，减 batch 通常最快；要的比总共还大，可能是单个中间张量太大，减 batch 也未必够。</p>
+<p>排查顺序按“代价从低到高”：</p>
+<ol type="1">
+<li><strong>减 batch / 序列长度</strong>：最直接，改变有效 batch；先确认模型本身能装下。</li>
+<li><strong>AMP</strong>：把激活值/部分计算降到 FP16/BF16，参数/梯度/优化器状态通常仍 FP32。</li>
+<li><strong>梯度累积</strong>：把减下来的 batch 用累积补回有效 batch。</li>
+<li><strong>释放中间量</strong>：验证用 <code>torch.no_grad()</code>；不要长期保存带梯度的 loss/中间张量；必要时 <code>del</code> + <code>gc.collect()</code>。</li>
+<li><strong>activation checkpointing</strong>（L3）：用重算换显存，省激活值、增时间。</li>
+<li><strong>碎片/allocator</strong>（显存分配器，L3）：看 <code>reserved - allocated</code>，再考虑 <code>expandable_segments</code>；不要一上来就调 allocator。</li>
+<li><strong>重启进程/清缓存</strong>：OOM 后 CUDA context 可能处于不稳定状态；先释放引用，再重试。</li>
+</ol>
+<p><code>empty_cache()</code> 只把分配器缓存还给驱动，不会释放还活着的张量，也不会降低历史峰值；每个 step 都调用可能更慢。碎片要看 <code>memory_reserved()</code> 与 <code>memory_allocated()</code> 的差：差很大，说明缓存/碎片多；差不大，是真的大。<code>memory_summary()</code> 还会给出 active/segment 等信息；先看差，再决定要不要动 allocator。</p>
+<p>OOM 的 <code>free</code> 是分配器视角的剩余；先看 <code>memory_allocated</code>/<code>memory_reserved</code> 的差，再看 <code>nvidia-smi</code> 的 used，别把缓存当成泄漏。</p>
+<p>OOM 之后不要立刻 <code>empty_cache()</code> 然后原配置重试。先释放引用（<code>del</code> 大张量、清掉不用的中间结果），确认是“真需要”还是“碎片”；再按上面的顺序改配置。如果 OOM 发生在预测/验证阶段，先检查是不是忘了 <code>torch.no_grad()</code> 或 <code>model.eval()</code>；带梯度的验证会白存一整张图。</p>
+<p>本章的 <code>oom</code> 命令用 <code>set_per_process_memory_fraction</code> 把进程显存限制在几百 MB，在分配模型前设置，然后触发 OOM；只在 GPU 分支、CPU 跳过，不实际吃满整卡。若 API 不可用，<strong>跳过 OOM 触发，不做不受限分配</strong>，但仍跑修复分支（不做限流）。捕获的是 <code>torch.cuda.OutOfMemoryError</code>；修复分支会检查 loss 有限、峰值不超过 cap，才打印 PASS；修复配置是“减 batch → AMP → 累积”。</p>
+<p>显存优化的手段与代价：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>手段</th>
+<th>省什么</th>
+<th>代价/边界</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>减 batch</td>
+<td>激活值</td>
+<td>改变有效 batch、梯度噪声变大</td>
+</tr>
+<tr class="even">
+<td>AMP</td>
+<td>激活值/部分计算</td>
+<td>数值风险；参数/梯度/优化器状态通常仍 FP32</td>
+</tr>
+<tr class="odd">
+<td>梯度累积</td>
+<td>不省单步显存，省“大 batch 的激活值”</td>
+<td>总计算不变，循环开销略增；BN 不等价</td>
+</tr>
+<tr class="even">
+<td>释放中间量</td>
+<td>临时张量</td>
+<td>要求代码纪律；不要保存带梯度的 loss</td>
+</tr>
+<tr class="odd">
+<td>activation checkpointing</td>
+<td>激活值</td>
+<td>重算，时间增加；L3</td>
+</tr>
+<tr class="even">
+<td>碎片/allocator</td>
+<td>缓存/碎片</td>
+<td>最后手段；先确认不是真需求</td>
+</tr>
+</tbody>
+</table>
+<p>排查完 OOM，还要回答“训练慢在哪”。<code>torch.profiler</code> 给出 top 耗时：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 示意：省略模型/数据/优化器初始化；train_step 见 train.py</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> <span class="dv">5</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>sort_by <span class="op">=</span> <span class="st">"self_cuda_time_total"</span> <span class="cf">if</span> device.<span class="bu">type</span> <span class="op">==</span> <span class="st">"cuda"</span> <span class="cf">else</span> <span class="st">"self_cpu_time_total"</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.profiler.profile(</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    activities<span class="op">=</span>[torch.profiler.ProfilerActivity.CPU]</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> ([torch.profiler.ProfilerActivity.CUDA] <span class="cf">if</span> device.<span class="bu">type</span> <span class="op">==</span> <span class="st">"cuda"</span> <span class="cf">else</span> []),</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    record_shapes<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>) <span class="im">as</span> prof:</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>        train_step(...)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(prof.key_averages().table(sort_by<span class="op">=</span>sort_by, row_limit<span class="op">=</span><span class="dv">10</span>))</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>CPU 看 <code>self_cpu_time_total</code>；GPU 看 <code>self_cuda_time_total</code>，同时看 H2D 拷贝。书中 5 步 CPU profiler 的 top 是 <code>aten::mm</code> 32.15%、<code>aten::addmm</code> 17.27%、<code>Optimizer.step#Adam.step</code> 6.45%；<code>aten::sigmoid</code> 2.34% 排第 10，<code>BCEWithLogitsLoss</code> 没进 top 10。op 名随 PyTorch 版本/实现变，不要按名字硬套；看 self time 和调用次数。<code>nvidia-smi</code> 看整体利用率和显存；<code>torch.cuda.Event</code>（CUDA 计时事件）适合微基准，不适合整个训练。profile 5–10 步就够，不要 profile 整个 epoch。</p>
+<p>看表时先看 <code>self</code> 列，不要看 <code>total</code>：<code>total</code> 会把子算子重复计入父算子；先找 self 最大的 3 个 op，再看它们的调用次数与形状。CPU 的 top 可能是 <code>aten::mm</code>/<code>aten::addmm</code>，GPU 的 top 可能是 kernel；两者名字不同，别硬对照。官方入口：profiler <a href="https://pytorch.org/docs/stable/profiler.html" class="uri">https://pytorch.org/docs/stable/profiler.html</a>；<code>nvidia-smi</code> <a href="https://developer.nvidia.com/nvidia-system-management-interface" class="uri">https://developer.nvidia.com/nvidia-system-management-interface</a>。</p>
+<p>五个高频坑：device 不一致；计时不同步；AMP 忘记 scaler；累积漏除/<code>zero_grad()</code> 放错；<code>empty_cache()</code> 当万能药。</p>
+<p>记录时把现象和原因分开：“OOM”是现象，原因可能是 batch、单个中间张量、图没释放、碎片或别的进程；“GPU 利用率低”可能是数据加载、同步或 kernel 太小。写命令、配置、错误首行、修法。</p>
+<p>图 39.5 是 OOM 排查决策树：先读错误，再按代价从低到高尝试。</p>
+<div id="fig-03-5-mermaid" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-03-5-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/chl03/fig-03-5-mermaid.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-03-5-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;39.5: OOM 排查顺序：先读错误，再按代价从低到高尝试；不要一上来就调 allocator。
+</figcaption>
+</figure>
+</div>
+<p>L3 往哪走：activation checkpointing（<code>torch.utils.checkpoint</code>）、<code>memory_summary</code> 读 allocator 的 <code>reserved/allocated</code>、<code>PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True</code>、OOM 自动降级器。见挑战 1–3；可跳过，不影响第 40 章。</p>
+<p>下一节把工具合起来，做一次 CPU/GPU × batch 的对比实验。</p>
+</section>
+<section id="小模型实验cpugpu-batch-对比" class="level2" data-number="39.7">
+<h2 data-number="39.7" class="anchored" data-anchor-id="小模型实验cpugpu-batch-对比"><span class="header-section-number">39.7</span> 小模型实验：CPU/GPU × batch 对比</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能设计一次固定模型/数据/seed 的吞吐实验；能解释 warmup、同步、中位数；能读 batch 对 step 时间、吞吐、峰值的影响；知道哪些结论不能外推。</p>
+</blockquote>
+<p>实验设计比“跑一下”重要。本章的 <code>bench</code> 固定：</p>
+<ul>
+<li>模型：<code>AuditMLP(64, 1024, 3)</code>，无 BN/Dropout；</li>
+<li>数据：合成 4096 条，batch 取 8/32/128/512；</li>
+<li>变量：device（cpu/cuda）× batch；</li>
+<li>指标：step 时间中位数、<code>samples/s</code>、峰值显存、状态；</li>
+<li>控制：数据先放 device；每个配置新建模型前 <code>set_seed(args.seed)</code>，保证初始化相同；warmup 5 步；测 20 步；GPU 计时前后 <code>synchronize()</code>；每个配置用新模型，避免 optimizer 状态串味。</li>
+</ul>
+<p>warmup 扔掉首次 kernel/分配器初始化；中位数减少偶发卡顿影响；每个配置新模型避免 Adam 状态串味。</p>
+<p>命令：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> bench <span class="op">--</span>device cpu <span class="op">--</span>batch-sizes <span class="dv">8</span><span class="op">,</span><span class="dv">32</span><span class="op">,</span><span class="dv">128</span> <span class="op">--</span>steps <span class="dv">20</span> <span class="op">--</span>csv artifacts<span class="op">/</span>chl03_bench_cpu<span class="op">.</span><span class="fu">csv</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>输出是 CSV（书中 CPU 复跑，20 步、warmup 5；CPU 无 VRAM，<code>peak_mem_mb</code> 为 <code>n/a</code>）：</p>
+<pre class="text"><code>device,batch,amp,step_ms,samples_per_s,peak_mem_mb,status
+cpu,8,False,7.423,1077.8,n/a,ok
+cpu,32,False,8.005,3997.7,n/a,ok
+cpu,128,False,14.471,8845.0,n/a,ok</code></pre>
+<p>环境：Windows 10.0.26300 x64；PyTorch 2.15.0+cpu；seed=303；2026-12-14；CPU 型号未采集，读数仅作示例。</p>
+<p>有 GPU 时把 <code>--device cpu</code> 换成 <code>--device cuda</code>；读数要么是实测（记录环境行），要么标“未验证（本机无 GPU）”。本章不写具体加速比；不同机器/不同卡的数不能直接比。</p>
+<p>读法：</p>
+<ul>
+<li><strong>CPU</strong>：本机 step 时间 7.4→8.0→14.5 ms（batch 8/32/128），<code>samples/s</code> 1078→3998→8845；batch 变大时吞吐明显上升（约 8 倍），说明小 batch 的固定开销占比高。不能简单说“时间线性”或“吞吐变化不大”。</li>
+<li><strong>GPU</strong>：小 batch 时 kernel 启动/搬运占比高，吞吐上不去；batch 增大后吞吐上升，直到显存或算力饱和；再大就 OOM。</li>
+<li><strong>峰值显存</strong>：随 batch 涨的主要是激活值和临时开销；参数/梯度/优化器状态基本不变。</li>
+<li><strong>tiny batch</strong>：GPU 可能比 CPU 还慢；这不是“GPU 不行”，是并行度不够。</li>
+</ul>
+<p>第 3 节已经给出 <a href="#fig-03-3-batch-scaling" class="quarto-xref">图&nbsp;<span>39.3</span></a> 的读数图：左图 step time，右图 samples/s，横轴 batch；图里是本机 CPU 三个实测点，512 只保留刻度、没有实测点。换机器后按同样命令重画。</p>
+<p>结论边界：这不是 GPU 排名，也不是模型质量评测；换机器、换卡、换 PyTorch 版本都要重跑。CPU 曲线不能外推 GPU；GPU 曲线也不能外推另一张卡。</p>
+<p>记录环境行：device 类型、GPU 名称/显存（有卡）、PyTorch 版本、batch、AMP 开关、seed、日期。没有环境行的 step ms 不可比；同一张卡换驱动/CUDA 版本也可能变。</p>
+<p>CSV 里的 <code>status</code> 也要记录：<code>ok</code>、<code>oom</code>、<code>skipped</code>。只把 <code>ok</code> 的点画进图；<code>oom</code> 的点说明 batch 上限，<code>skipped</code> 说明样本不够，不能混在一起。<code>bench</code> 的 CSV 保留 <code>amp</code>/<code>status</code>，方便回看每个点是在什么配置下测的。</p>
+<p>实验的控制变量要写清：同一个 seed、同一份数据、同一个模型结构、同一个优化器；换 batch 时只改 batch。不要把“换了 batch 又换了 lr”的结果当成 batch 的结论。</p>
+</section>
+<section id="收口显存是预算" class="level2" data-number="39.8">
+<h2 data-number="39.8" class="anchored" data-anchor-id="收口显存是预算"><span class="header-section-number">39.8</span> 收口：显存是预算</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能复述三簇；能说清“先算再跑、先量再改”；知道下一章问什么。</p>
+</blockquote>
+<p>本章回答第 38 章留下的问题：CPU 跑得动，但真实模型更大时怎么办？</p>
+<ul>
+<li><strong>GPU 与设备</strong>：GPU 是大量简单核，擅长并行算术；CPU 是少量复杂核，擅长串行/控制。小 tensor、频繁 H2D、CPU 数据加载、频繁同步会让 GPU 闲着。<code>.to(device)</code> 是拷贝；模型和数据必须同 device；计时前要 <code>synchronize()</code>。</li>
+<li><strong>显存账本</strong>：四笔主账（参数、梯度、优化器状态、激活值）加临时开销；前三项不随 batch 变，激活值随 batch 涨，临时开销也小幅涨。约 2.1M 参数的 FP32/Adam 账本约 38–52 MB（batch 8–512），估算与实测有差额。</li>
+<li><strong>受限训练与诊断</strong>：AMP 省激活值/部分计算，参数/梯度/优化器状态通常仍 FP32；梯度累积用 <code>loss/K</code> 与每 K 步更新模拟大 batch；OOM 按“减 batch → AMP → 累积 → 释放中间量 → checkpointing → 碎片/allocator”排查；profiler 找 top 耗时。</li>
+</ul>
+<p>如果只记一件事：<strong>显存是预算，batch 是最大可调项；先算四笔主账，再改代码。</strong> 不要先买更贵的卡，也不要先调 allocator；先看账本和读数。</p>
+<p>先算模型状态、激活值和刚好不 OOM 的 batch，再决定 AMP/累积；小数据上 CPU 可能更快，第 40 章调试也常在 CPU 上做。</p>
+<p>下一章的问题是：GPU/显存都就位了，训练还是可能 loss 不降/不收敛；先查什么、按什么顺序查？第 40 章 训练调试。</p>
+<p>岗位镜头：C 方向的工作会用到显存/吞吐/AMP；B 方向要判断“换模型/加 batch”是否值得；A 方向懂显存与成本，才能判断训练/推理报价；E2/Infra 方向相关。本章仍是选读，不作为任何方向的必读前置。</p>
+<p>产出物：<code>code/shiguang-lower/ch03/</code> 的参考实现；4 张图 + 1 张 Mermaid；<code>vram-budget</code> 估算表、<code>bench</code> CPU 实测 CSV、<code>grad-accum</code> 梯度对照记录（判据 &lt;1e-4）、<code>profile</code> 本机 CPU top 表；<code>DATA_NOTES.md</code>、<code>CHECKLIST.md</code>、<code>review-record.md</code>。GPU 读数按“未验证（本机无 GPU）”记录。</p>
+<p>写作时主流做法是 PyTorch 2.x + <code>torch.amp</code> + <code>torch.profiler</code>；GPU 免费额度、型号和价格会变，请查官方文档与平台当前说明。入口：PyTorch CUDA/AMP/profiler 见 §39.2/§39.4/§39.6 的链接；免费额度看 Colab <a href="https://colab.research.google.com/" class="uri">https://colab.research.google.com/</a>、Kaggle <a href="https://www.kaggle.com/" class="uri">https://www.kaggle.com/</a>、魔搭 <a href="https://modelscope.cn/" class="uri">https://modelscope.cn/</a>。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）设备与预算</strong>：跑 <code>device-report</code> 与 <code>vram-budget --batch-sizes 8,128,512</code>；手算约 2M 参数、FP32、Adam 的四笔主账，与脚本对照；说明哪一项随 batch 变、哪一项不变；无 GPU 时说清 <code>device-report</code> 里哪些字段缺失。补完 <code>practice.py</code> 的 <code>activation_bytes_todo</code>/<code>format_bytes_todo</code>，删 <code>tests/test_practice.py</code> 对应 skip。</li>
+<li><strong>（L2）batch 扫描</strong>：跑 <code>bench --device cpu --batch-sizes 8,32,128 --steps 20</code>；有 GPU/Colab 加 <code>--device cuda</code>（读数标环境或“未验证”）；记录 step ms、samples/s、峰值（CPU 写 <code>n/a</code>，GPU 才有）；解释 batch 变大时吞吐/延迟/显存的变化。</li>
+<li><strong>（L2）梯度累积等价</strong>：跑 <code>grad-accum --micro-batch 8 --accum 4 --samples 256</code>，与 <code>batch=32</code> 的 <code>.grad</code> 比较（<code>grad_max_abs_diff &lt; 1e-4</code>）；解释为什么要 <code>loss/accum_steps</code>；补完 <code>optimizer_steps_todo</code>/<code>accumulation_equivalent_todo</code> 并删 skip；再加 <code>--bug zero-grad</code> 复现“累积失效”（每个微批都清零，只剩最后一批梯度），预期 <code>grad_max_abs_diff</code> 明显大于 1e-4、命令以 FAIL 退出；去掉 flag 恢复正常。</li>
+<li><strong>（L2）AMP 对照</strong>（有 GPU/Colab 做实测；无卡读代码 + 解释预期 + 标“未验证（本机无 GPU）”）：跑 <code>amp-compare --batch-size 128</code>；记录 off/on 的 step ms、峰值、loss；解释 <code>GradScaler</code> 的作用，以及 AMP 省什么、不省什么（按四笔主账）。</li>
+<li><strong>（L2）OOM 复现与修复</strong>（有 GPU/Colab 做实测；无卡读代码 + 解释预期 + 标“未验证”）：跑 <code>oom --cap-mb 512</code>；摘录错误文本；按“减 batch → AMP → 累积”修好；写现象/原因/修法；补完 <code>fix_oom_config_todo</code> 并删 skip。</li>
+<li><strong>（L2）profiling</strong>：跑 <code>profile --device cpu --steps 5</code>（有 GPU 加 <code>--device cuda</code>）；找 top-3 耗时 op，和正文的书中读数对照（<code>aten::mm</code>、<code>aten::addmm</code>、<code>Optimizer.step</code>）；说明本实验把整批 <code>x/y</code> 一次放到 device，没有 DataLoader 或每步 H2D，所以 profiler 主要反映计算/优化器；若要测数据加载，另做 DataLoader 对照（选做）。op 名和排序随版本/机器变，不要硬套。</li>
+<li><strong>（L2）工程门</strong>：跑 ruff/format/compileall/pytest/README/review record；CI 未实跑则写“本地命令通过”；把 CPU 实测与 GPU（若有）读数写进 <code>DATA_NOTES.md</code>。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li>对比 <code>empty_cache()</code> 前后 <code>memory_reserved/allocated</code>；解释为什么它不降低峰值、频繁调用可能更慢。</li>
+<li>对比 <code>torch.no_grad()</code>/<code>inference_mode()</code> 的显存/时间（推理一步）；说明为什么验证要关图。</li>
+<li>有 GPU 时对比 <code>pin_memory=True/False</code>、<code>num_workers=0/2</code> 的数据加载；CPU 上只对比 <code>num_workers</code>，说明 Windows 多进程注意点（第 38 章/第 17 章回链）。</li>
+<li>batch 与 lr 的耦合：大 effective batch 是否要调 lr；只讨论，不调参；把结论留给第 41 章。</li>
+<li>有 GPU/Colab 时跑一次 GPU 分支，记录环境行（GPU/显存/驱动/CUDA/PyTorch/平台/日期）；把读数回填 <code>DATA_NOTES.md</code>，标注来源；无卡不编造。</li>
+<li>有 GPU 时对比 FP16+GradScaler 与 BF16（无 scaler）；说明范围/精度/硬件支持差异；不展开混合精度策略。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li><strong>Activation checkpointing</strong>：对 3 层 MLP 的中间层做 <code>torch.utils.checkpoint</code>，测峰值显存/step 时间变化；说明“省显存换时间”的代价与适用边界。</li>
+<li><strong>显存碎片/allocator</strong>：用 <code>torch.cuda.memory_summary()</code> 读 allocated/reserved/碎片；对比 <code>PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True</code>（有 GPU）；说明什么时候该动 allocator、什么时候先减 batch。</li>
+<li><strong>OOM 自动降级器</strong>：捕获 OOM → 减 batch → 增累积 → 重试，最多 N 次，日志记录每次配置；讨论什么情况下不该自动降级（数据顺序、BN、学习率、可复现性）。</li>
+</ol>
+<p>必做与挑战不重复；L1 至少完成 1；L2 完成 2–7 + 工程门；无卡读者的 4/5 按“读代码 + 解释预期 + 标未验证”处理，不阻塞 L2。挑战 1–3 对应 <code>practice.py</code> 的 <code>checkpointed_forward_todo</code>/<code>memory_summary_todo</code>/<code>auto_degrade_todo</code>；做完删对应 skip。</p>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p><strong>L1</strong></p>
+<ol type="1">
+<li>能说清 GPU 在什么条件下快、什么条件下不快（tiny batch、H2D 拷贝、CPU 数据加载、串行控制流）。</li>
+<li>能读 <code>device-report</code>；能说清模型和数据必须同 device；能解释 <code>.item()</code>/计时为什么要同步。</li>
+<li>能说清显存四笔主账各是什么，哪一项随 batch 增长；HBM/L2/SRAM 只需知道名字，不考。</li>
+<li>能按 README 跑 <code>device-report</code>、<code>vram-budget</code>；能读懂 CPU 读数与缺失字段。</li>
+</ol>
+<p><strong>L2（双栏）</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>有卡/Colab</th>
+<th>无卡</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>5</td>
+<td>能按公式估算峰值显存，并与实测对照，解释差额（临时缓冲区/碎片/框架开销）</td>
+<td>能按公式估算 + 核对参数量 + 说明差额来源；不做实测对照</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>能解释 batch 与吞吐/延迟/显存的权衡；能选出“刚好不 OOM”的 batch</td>
+<td>能解释 CPU 上的 batch 权衡；GPU 部分标未验证</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>能用 AMP 和梯度累积训练；能验证累积与真实大 batch 的梯度一致</td>
+<td>能验证累积等价（CPU）；能读 AMP 代码并解释预期；AMP 实测标未验证</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>能按顺序排查 OOM，并写出一次复现/修复记录</td>
+<td>能读代码、按顺序解释排查步骤；OOM 实测标未验证</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td>能用 <code>torch.profiler</code> 找 top-3 耗时；能说明本实验把整批 x/y 一次放 device，没有 DataLoader/每步 H2D；op 名随版本变</td>
+<td>能用 CPU profiler 找 top-3；GPU 列标未验证</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>能跑 CPU/GPU × batch 对比并给结论</td>
+<td>能跑 CPU × batch 对比；能说清 GPU 读数缺失，不编造</td>
+</tr>
+<tr class="odd">
+<td>11</td>
+<td>工程门：ruff/format/compileall/pytest/README/review record；新增 <code>.github/workflows/chl03.yml</code>；Actions 未实跑前只写“本地命令通过”</td>
+<td>同左</td>
+</tr>
+</tbody>
+</table>
+<p><strong>L3（可选）</strong></p>
+<ol start="12" type="1">
+<li>能完成 activation checkpointing、allocator/碎片、OOM 自动降级器之一，写清限制与未验证项。</li>
+</ol>
+<p><strong>选读附加验收说明：</strong> 本章为 🟡 选读；以上 L1/L2 是本章的选读附加验收，不计入后半统一毕业验收；E2/Infra 方向相关，选读。本章不作为任何方向的必读前置。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>合上本章之前，试着回答：</p>
+<ol type="1">
+<li>为什么 GPU 在 tiny batch 上可能更慢？列出至少两个原因。</li>
+<li>约 2M 参数、FP32、Adam 的训练，参数/梯度/优化器状态/激活值各占多少？batch 翻倍哪一项变？</li>
+<li>AMP 省什么、不省什么？<code>GradScaler</code> 解决什么问题？</li>
+</ol>
+<p>动手：跑 <code>device-report</code>、<code>vram-budget --batch-sizes 8,128,512</code>、<code>bench --device cpu --batch-sizes 8,32,128 --steps 20</code>、<code>grad-accum --micro-batch 8 --accum 4</code>、<code>profile --device cpu --steps 5</code>；有卡再加 <code>amp-compare</code> 与 <code>oom</code>，无卡把这两条标“未验证”。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 6–8 小时；L1 读懂 + 跑通 <code>device-report</code>/<code>vram-budget</code> 2–3 小时；L2 的 CPU 路径 + 累积对照 + profiler 3–4 小时；有卡/Colab 的 AMP/OOM/GPU 对比另加 1–2 小时；L3 1–2 小时。无 API key；合成数据，CPU 秒级–分钟级；GPU 分支需 4GB+ 显存；本机无 GPU，GPU 读数按“未验证（本机无 GPU）”记录。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- 全书通用脚本：不依赖章号或具体章节文件。 -->
+<script>
+/* 移动端表格横向滚动：只加滚动容器，不改表格内容。 */
+(() => {
+  const wrapTables = () => {
+    document.querySelectorAll("#quarto-document-content table.table").forEach((table) => {
+      if (table.parentElement && table.parentElement.classList.contains("table-scroll")) {
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  };
+
+  wrapTables();
+
+  /* 代码块语言标签：用 data-lang 交给 CSS，避免依赖 :has()。
+     同时标记带文件名的代码块，避免语言栏和文件名栏重复。 */
+  const decorateCodeBlocks = () => {
+    const labels = {
+      python: "Python",
+      bash: "Shell",
+      sh: "Shell",
+      powershell: "PowerShell",
+      text: "Text",
+      json: "JSON",
+      yaml: "YAML",
+      sql: "SQL",
+    };
+
+    document.querySelectorAll(".code-copy-outer-scaffold").forEach((wrap) => {
+      const pre = wrap.querySelector("pre.sourceCode");
+      if (!pre) return;
+
+      const lang = Array.from(pre.classList).find(
+        (cls) => !["sourceCode", "code-with-copy", "numberLines"].includes(cls)
+      );
+      wrap.dataset.lang = labels[lang] || (lang ? lang.toUpperCase() : "Code");
+
+      if (wrap.closest(".code-with-filename")) {
+        wrap.classList.add("has-code-filename");
+      }
+    });
+  };
+
+  decorateCodeBlocks();
+
+  /* 浏览器标签页标题也统一成“第 N 章 …”，与页面内章标题一致。 */
+  const syncDocumentTitle = () => {
+    const chapterNumber = document
+      .querySelector("#title-block-header h1.title .chapter-number")
+      ?.textContent.trim();
+
+    if (!chapterNumber || !/^\d+$/.test(chapterNumber)) return;
+    document.title = document.title.replace(/^\d+\s+/, `第 ${chapterNumber} 章 `);
+  };
+
+  syncDocumentTitle();
+})();
+</script>
+
+<script>
+/* 全书图片放大：悬停显示放大按钮；弹窗内可缩放、拖拽平移。 */
+(() => {
+  const MODAL_ID = "figure-zoom-modal";
+  if (document.getElementById(MODAL_ID)) return;
+
+  const modal = document.createElement("div");
+  modal.className = "figure-zoom-modal";
+  modal.id = MODAL_ID;
+  modal.hidden = true;
+  modal.innerHTML = `
+    <div class="figure-zoom-panel" role="dialog" aria-modal="true" aria-label="放大查看图片">
+      <div class="figure-zoom-toolbar" role="group" aria-label="缩放">
+        <button class="figure-zoom-out" type="button" aria-label="缩小">−</button>
+        <span class="figure-zoom-level">100%</span>
+        <button class="figure-zoom-in" type="button" aria-label="放大">+</button>
+        <button class="figure-zoom-reset" type="button" aria-label="适应窗口">适应</button>
+      </div>
+      <button class="figure-zoom-close" type="button" aria-label="关闭放大视图" title="关闭">×</button>
+      <div class="figure-zoom-body">
+        <div class="figure-zoom-viewport">
+          <div class="figure-zoom-stage"></div>
+        </div>
+        <p class="figure-zoom-caption"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const viewport = modal.querySelector(".figure-zoom-viewport");
+  const stage = modal.querySelector(".figure-zoom-stage");
+  const captionEl = modal.querySelector(".figure-zoom-caption");
+  const closeBtn = modal.querySelector(".figure-zoom-close");
+  const levelEl = modal.querySelector(".figure-zoom-level");
+  const zoomInBtn = modal.querySelector(".figure-zoom-in");
+  const zoomOutBtn = modal.querySelector(".figure-zoom-out");
+  const resetBtn = modal.querySelector(".figure-zoom-reset");
+
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 4;
+  const ZOOM_STEP = 0.25;
+
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+  let lastButton = null;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const maxPan = () => {
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    return {
+      x: Math.max(0, (w * zoom - w) / 2),
+      y: Math.max(0, (h * zoom - h) / 2),
+    };
+  };
+
+  const applyTransform = () => {
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    levelEl.textContent = `${Math.round(zoom * 100)}%`;
+    viewport.classList.toggle("can-pan", zoom > 1);
+  };
+
+  const clampPan = () => {
+    const max = maxPan();
+    panX = clamp(panX, -max.x, max.x);
+    panY = clamp(panY, -max.y, max.y);
+    if (zoom <= 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+  };
+
+  const setZoom = (next) => {
+    zoom = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    clampPan();
+  };
+
+  zoomInBtn.addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
+  zoomOutBtn.addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
+  resetBtn.addEventListener("click", () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  });
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (zoom <= 1) return;
+    event.preventDefault();
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragStartPanX = panX;
+    dragStartPanY = panY;
+    if (viewport.setPointerCapture) {
+      viewport.setPointerCapture(event.pointerId);
+    }
+    viewport.classList.add("dragging");
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const max = maxPan();
+    panX = clamp(dragStartPanX + (event.clientX - dragStartX), -max.x, max.x);
+    panY = clamp(dragStartPanY + (event.clientY - dragStartY), -max.y, max.y);
+    applyTransform();
+  });
+
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("dragging");
+    if (
+      viewport.hasPointerCapture &&
+      viewport.hasPointerCapture(event.pointerId) &&
+      viewport.releasePointerCapture
+    ) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (!modal.hidden) clampPan();
+    });
+    resizeObserver.observe(viewport);
+  }
+
+  const findMedia = (fig) =>
+    Array.from(fig.querySelectorAll("svg, img")).find(
+      (el) => !el.closest(".figure-zoom-btn")
+    );
+
+  const open = (fig, button) => {
+    const media = findMedia(fig);
+    if (!media) return;
+
+    stage.innerHTML = "";
+    const clone = media.cloneNode(true);
+    clone.removeAttribute("style");
+    if (clone.tagName.toLowerCase() === "svg") {
+      // 保留 SVG 的 id：Mermaid 的内部 <style> 以 id 为作用域。
+      clone.setAttribute("width", "100%");
+      clone.setAttribute("height", "100%");
+    } else {
+      clone.setAttribute("draggable", "false");
+    }
+    stage.appendChild(clone);
+
+    const caption =
+      fig.querySelector("figcaption") ||
+      fig.closest(".tippy-content, .quarto-xref-preview")?.querySelector("figcaption");
+    captionEl.textContent = caption ? caption.textContent.trim() : "";
+
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    lastButton = button;
+    modal.hidden = false;
+    document.body.classList.add("figure-zoom-open");
+    applyTransform();
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    stage.innerHTML = "";
+    document.body.classList.remove("figure-zoom-open");
+    if (lastButton) lastButton.focus();
+  };
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) close();
+  });
+
+  // 事件委托：正文图和交叉引用预览里的克隆按钮都能触发。
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".figure-zoom-btn");
+    if (!btn) return;
+    const fig = btn.closest(".quarto-figure, figure.figure");
+    if (!fig) return;
+    event.preventDefault();
+    open(fig, btn);
+  }, true);
+
+  const icon = `
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+      <path d="M11 8v6"></path>
+      <path d="M8 11h6"></path>
+    </svg>
+  `;
+
+  const addButtons = () => {
+    const containers = new Set();
+    document.querySelectorAll(".quarto-figure").forEach((el) => containers.add(el));
+    document.querySelectorAll("figure.figure").forEach((el) => {
+      if (!el.closest(".quarto-figure")) containers.add(el);
+    });
+
+    containers.forEach((fig) => {
+      const existing = Array.from(fig.querySelectorAll(".figure-zoom-btn"));
+
+      if (existing.length > 1) {
+        // 悬浮预览/旧构建可能克隆出多个按钮，只保留一个。
+        existing.slice(1).forEach((btn) => btn.remove());
+      }
+
+      if (existing.length === 0) {
+        if (!findMedia(fig)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "figure-zoom-btn";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "放大查看图片");
+        btn.title = "放大查看";
+        btn.innerHTML = icon;
+        fig.appendChild(btn);
+      }
+
+      fig.classList.add("has-figure-zoom");
+    });
+
+    // 预览容器内再兜底一次：不管按钮在哪个子容器，只留一个。
+    document
+      .querySelectorAll(".tippy-box, .tippy-content, [role='tooltip'], .quarto-xref-preview")
+      .forEach((preview) => {
+        preview.classList.add("figure-zoom-preview");
+        const content = preview.classList.contains("tippy-content")
+          ? preview
+          : preview.querySelector(".tippy-content");
+        if (content) content.classList.add("figure-zoom-preview-content");
+
+        const buttons = Array.from(preview.querySelectorAll(".figure-zoom-btn"));
+        buttons.slice(1).forEach((btn) => btn.remove());
+      });
+  };
+
+  addButtons();
+
+  if (window.MutationObserver) {
+    let addButtonsTimer = null;
+
+    const scheduleAddButtons = () => {
+      if (addButtonsTimer) return;
+      addButtonsTimer = window.setTimeout(() => {
+        addButtonsTimer = null;
+        addButtons();
+      }, 50);
+    };
+
+    const observer = new MutationObserver(scheduleAddButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/shizimiao\.github\.io\/ai-engineering-path-site\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundation-lower/02-pytorch-basics.html" class="pagination-link" aria-label="PyTorch 入门">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">PyTorch 入门</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../foundation-lower/04-training-debugging.html" class="pagination-link" aria-label="训练调试">
+        <span class="nav-page-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">训练调试</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
