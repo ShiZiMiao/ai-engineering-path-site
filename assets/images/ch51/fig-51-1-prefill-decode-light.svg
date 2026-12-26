@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="330" viewBox="0 0 920 330" role="img">
+  <rect width="920" height="330" fill="#ffffff"/>
+  <text x="30" y="34" fill="#1f2937" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="17" font-weight="600">一次生成的两段：prefill 读题，decode 写答案</text>
+  <g font-family="'Noto Sans SC','Microsoft YaHei',sans-serif">
+    <rect x="30" y="64" width="150" height="120" rx="8" fill="#f3f4f6" stroke="#d1d5db"/>
+    <text x="105" y="92" fill="#1f2937" font-size="14" font-weight="600" text-anchor="middle">输入 prompt</text>
+    <text x="105" y="116" fill="#374151" font-size="12" text-anchor="middle">300 token（示例）</text>
+    <text x="105" y="138" fill="#374151" font-size="12" text-anchor="middle">整段一次读入</text>
+
+    <rect x="210" y="64" width="190" height="120" rx="8" fill="#eff6ff" stroke="#2563eb"/>
+    <text x="305" y="92" fill="#1e3a8a" font-size="14" font-weight="600" text-anchor="middle">prefill 预填充</text>
+    <text x="305" y="116" fill="#1e40af" font-size="12" text-anchor="middle">并行算每个位置的 K/V</text>
+    <text x="305" y="138" fill="#1e40af" font-size="12" text-anchor="middle">写入 KV cache</text>
+    <text x="305" y="162" fill="#6b7280" font-size="11" text-anchor="middle">决定 TTFT（首 token 之前）</text>
+
+    <rect x="430" y="64" width="210" height="120" rx="8" fill="#fff7ed" stroke="#d97706"/>
+    <text x="535" y="92" fill="#7c2d12" font-size="14" font-weight="600" text-anchor="middle">decode 解码</text>
+    <text x="535" y="116" fill="#9a3412" font-size="12" text-anchor="middle">每步只算 1 个新 token</text>
+    <text x="535" y="138" fill="#9a3412" font-size="12" text-anchor="middle">复用 KV，不重算前缀</text>
+    <text x="535" y="162" fill="#6b7280" font-size="11" text-anchor="middle">决定 TPOT（相邻 token 间隔）</text>
+
+    <rect x="670" y="64" width="220" height="120" rx="8" fill="#f3f4f6" stroke="#d1d5db"/>
+    <text x="780" y="92" fill="#1f2937" font-size="14" font-weight="600" text-anchor="middle">输出回答</text>
+    <text x="780" y="116" fill="#374151" font-size="12" text-anchor="middle">60 token（示例）</text>
+    <text x="780" y="138" fill="#374151" font-size="12" text-anchor="middle">遇到 stop 或上限停止</text>
+
+    <g stroke="#6b7280" stroke-width="2" fill="none" marker-end="url(#arrow15)">
+      <line x1="180" y1="124" x2="204" y2="124"/>
+      <line x1="400" y1="124" x2="424" y2="124"/>
+      <line x1="640" y1="124" x2="664" y2="124"/>
+    </g>
+    <defs>
+      <marker id="arrow15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/>
+      </marker>
+    </defs>
+
+    <path d="M 535 184 C 535 202, 640 202, 640 184" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow15)"/>
+    <text x="587" y="212" fill="#9a3412" font-size="11" text-anchor="middle">循环到结束</text>
+
+    <rect x="30" y="228" width="860" height="82" rx="6" fill="#f9fafb" stroke="#e5e7eb"/>
+    <text x="46" y="250" fill="#374151" font-size="12">TTFT = 排队 + prefill + 首个 token；TPOT = 之后相邻 token 的平均间隔；总时延 ≈ TTFT + (输出 token 数 − 1) × TPOT。</text>
+    <text x="46" y="272" fill="#374151" font-size="12">KV 显存 ≈ 2 × 层数 × d_model × 序列长度 × batch × 每值字节数（MHA 简化）；上下文越长，这块越大。</text>
+    <text x="46" y="294" fill="#6b7280" font-size="11">prefill 的计算量随 prompt 长度增长（注意力部分 O(T²)）；cache 只省 decode 的重复投影，不省 prefill。</text>
+  </g>
+</svg>

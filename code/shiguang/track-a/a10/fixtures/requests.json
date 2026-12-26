@@ -1,0 +1,38 @@
+{
+  "note": "A10 构造请求样本：路由输入、token 估算与 usage 口径（tokens_est 是估算，usage_* 是构造的账单口径）、多轮对话裁剪样本。全部为构造示例，不是真实模型用量或平台对话。",
+  "budget_context_window_est": 4096,
+  "requests": [
+    {"request_id": "Q001", "task": "qa", "risk": "normal", "tenant_tier": "standard", "input_tokens_est": 36, "tokens_est": 36, "usage_input_tokens": 34, "usage_output_tokens": 18},
+    {"request_id": "Q002", "task": "summarize", "risk": "normal", "tenant_tier": "standard", "input_tokens_est": 220, "tokens_est": 220, "usage_input_tokens": 214, "usage_output_tokens": 96},
+    {"request_id": "Q003", "task": "extract", "risk": "normal", "tenant_tier": "standard", "input_tokens_est": 80, "tokens_est": 80, "usage_input_tokens": 78, "usage_output_tokens": 32},
+    {"request_id": "Q004", "task": "qa", "risk": "high", "tenant_tier": "standard", "input_tokens_est": 300, "tokens_est": 300, "usage_input_tokens": 296, "usage_output_tokens": 140},
+    {"request_id": "Q005", "task": "qa", "risk": "normal", "tenant_tier": "standard", "input_tokens_est": 1800, "tokens_est": 1800, "usage_input_tokens": 1760, "usage_output_tokens": 220},
+    {"request_id": "Q006", "task": "extract", "risk": "normal", "tenant_tier": "standard", "input_tokens_est": 1600, "tokens_est": 1600, "usage_input_tokens": 1580, "usage_output_tokens": 60},
+    {"request_id": "Q007", "task": "qa", "risk": "normal", "tenant_tier": "premium", "input_tokens_est": 40, "tokens_est": 40, "usage_input_tokens": 38, "usage_output_tokens": 20}
+  ],
+  "conversations": [
+    {
+      "conversation_id": "C001",
+      "description": "多轮对话裁剪：system + 两轮历史 + 当前 user；估算 4+10+8+9=31 token，固定部分 13 token，历史一对 18 token",
+      "messages": [
+        {"role": "system", "content": "你是助手。"},
+        {"role": "user", "content": "第一轮问题：成色怎么样？"},
+        {"role": "assistant", "content": "第一轮回答：九成新。"},
+        {"role": "user", "content": "第二轮问题：能便宜吗？"}
+      ],
+      "expect_tokens_est": 31,
+      "expect_pinned_tokens": 13
+    },
+    {
+      "conversation_id": "C002",
+      "description": "连 system + 当前 user 都超预算：固定部分 4+9=13 token，预算 10 token 时应返回 over_budget",
+      "messages": [
+        {"role": "system", "content": "你是助手。"},
+        {"role": "user", "content": "第一轮问题：成色怎么样？"},
+        {"role": "assistant", "content": "第一轮回答：九成新。"},
+        {"role": "user", "content": "第二轮问题：能便宜吗？"}
+      ],
+      "expect_over_budget_at": 10
+    }
+  ]
+}

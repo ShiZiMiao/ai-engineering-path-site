@@ -1,0 +1,19 @@
+# 测试夹具，不是数据集；不用于业务读数/不进入案例圣经
+# image-tag: shiguang-eval-service:0.2.0
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY mini_service.py ./
+COPY config_check.py ./
+
+RUN useradd --create-home appuser
+USER appuser
+
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"
+
+CMD ["python", "mini_service.py"]

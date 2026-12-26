@@ -1,0 +1,57 @@
+{
+  "note": "A9 契约清单（构造抄录）：只读对照 A5 code/shiguang/track-a/a05/schemas.py 与 app.py；不含 /api/v1/mock/uploads（教学 mock 端点）；不是 OpenAPI 生成文件，不新增字段，不是数据集。",
+  "source": "code/shiguang/track-a/a05/schemas.py、app.py、errors.py（只读对照，不修改 A5）",
+  "base_path": "/api/v1",
+  "endpoints": [
+    {"method": "GET", "path": "/healthz", "auth": "none", "response_model": "object", "note": "健康检查"},
+    {"method": "POST", "path": "/api/v1/auth/token", "auth": "none", "request_model": "TokenRequest", "response_model": "TokenResponse"},
+    {"method": "POST", "path": "/api/v1/auth/session", "auth": "none", "request_model": "SessionRequest", "response_model": "SessionResponse"},
+    {"method": "POST", "path": "/api/v1/auth/logout", "auth": "session_or_bearer", "response_model": "LogoutResponse"},
+    {"method": "GET", "path": "/api/v1/me", "auth": "session_or_bearer", "response_model": "Principal"},
+    {"method": "GET", "path": "/api/v1/items", "auth": "session_or_bearer", "response_model": "list[ItemOut]"},
+    {"method": "GET", "path": "/api/v1/items/{item_id}", "auth": "session_or_bearer", "response_model": "ItemOut"},
+    {"method": "POST", "path": "/api/v1/consultations", "auth": "session_or_bearer", "request_model": "ConsultationRequest", "response_model": "ConsultationResponse"},
+    {"method": "POST", "path": "/api/v1/escalations", "auth": "session_or_bearer", "request_model": "EscalationRequest", "response_model": "JobAccepted", "note": "需 Idempotency-Key，返回 202"},
+    {"method": "GET", "path": "/api/v1/jobs/{job_id}", "auth": "session_or_bearer", "response_model": "JobOut"},
+    {"method": "GET", "path": "/api/v1/jobs/{job_id}/events", "auth": "session_or_bearer", "response_model": "text/event-stream", "note": "SSE chunk + [DONE]"},
+    {"method": "POST", "path": "/api/v1/lab/error", "auth": "session_or_bearer", "response_model": "ErrorResponse", "note": "教学演示端点（非平台端点）"}
+  ],
+  "models": {
+    "ItemOut": ["item_id", "title", "price", "condition", "category", "price_yuan"],
+    "ConsultationRequest": ["item_id", "question"],
+    "ConsultationResponse": ["item_id", "answer", "stub"],
+    "TokenRequest": ["username", "password"],
+    "TokenResponse": ["access_token", "token_type", "expires_in", "username", "role", "tenant_id"],
+    "SessionRequest": ["username", "password"],
+    "SessionResponse": ["username", "role", "tenant_id", "expires_in"],
+    "Principal": ["username", "role", "tenant_id", "auth_method"],
+    "LogoutResponse": ["ok"],
+    "EscalationRequest": ["item_id", "reason", "callback_url"],
+    "JobAccepted": ["job_id", "status", "location", "replayed"],
+    "JobOut": ["job_id", "status", "attempts", "item_id", "result", "error_code", "webhook_status", "created_at", "updated_at"],
+    "ValidationDetail": ["loc", "msg", "type"],
+    "ErrorDetail": ["code", "message", "request_id", "details"],
+    "ErrorResponse": ["error"]
+  },
+  "error_codes": {
+    "validation_error": 422,
+    "bad_request": 400,
+    "unauthenticated": 401,
+    "invalid_token": 401,
+    "invalid_credentials": 401,
+    "forbidden": 403,
+    "not_found": 404,
+    "method_not_allowed": 405,
+    "idempotency_conflict": 409,
+    "rate_limited": 429,
+    "internal_error": 500
+  },
+  "error_envelope": {"error": {"code": "string", "message": "string", "request_id": "string", "details": "optional"}},
+  "mock_only_endpoints": ["POST /api/v1/mock/uploads"],
+  "notes": [
+    "错误信封字段 code/message/request_id/details?；request_id 同时回写 X-Request-ID 响应头",
+    "429 的 Retry-After 是响应头，不是错误信封字段",
+    "price_yuan 可空：SP007 面议为 null",
+    "POST /api/v1/mock/uploads 只属于 a09 教学 mock，不是 A5 端点"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_notice": "测试夹具，不是数据集；不用于业务读数/不作为案例数据引用",
+  "_example_notice": "示例参数，不是 SLO 承诺、不是实测、不是平台事故/读数",
+  "incident_id": "MX-inc-001",
+  "severity": "sev2",
+  "detected_at": "2026-01-15T10:05:00Z",
+  "evidence_refs": [
+    {"evidence_id": "MX-ev-1", "type": "trace", "ref": "MX-tr-002"},
+    {"evidence_id": "MX-ev-2", "type": "log", "ref": "MX-req-002"},
+    {"evidence_id": "MX-ev-3", "type": "metric", "ref": "MX-api/error_rate/10:00-10:05"}
+  ],
+  "timeline": [
+    {"ts": "2026-01-15T10:00:00Z", "event": "MX-api 上线 mx-model-0.6.0", "evidence_id": "MX-ev-3"},
+    {"ts": "2026-01-15T10:01:00Z", "event": "工具查单开始超时，错误率超过告警阈值", "evidence_id": "MX-ev-3"},
+    {"ts": "2026-01-15T10:05:00Z", "event": "告警触发，值班确认", "evidence_id": "MX-ev-1"},
+    {"ts": "2026-01-15T10:10:00Z", "event": "决定按回滚清单切回旧版本", "evidence_id": "MX-ev-2"},
+    {"ts": "2026-01-15T10:20:00Z", "event": "回滚完成，错误率回落", "evidence_id": "MX-ev-3"}
+  ],
+  "impact": {"summary": "MX-fixture 部分查单请求失败（教学构造，不是真实事故）", "scope": "MX-fixture 工具调用链路"},
+  "root_cause": {"summary": "新版本工具超时预算过短导致重试前已超时", "evidence_ids": ["MX-ev-1", "MX-ev-2"]},
+  "mitigation": {"action": "限流并降级到缓存结果", "ts": "2026-01-15T10:12:00Z", "result": "错误率未继续上升"},
+  "rollback": {"action": "按回滚清单切回 mx-model-0.5.0", "ts": "2026-01-15T10:20:00Z", "result": "错误率回落至阈值内"},
+  "action_items": [
+    {"item": "增加工具超时预算校验到配置契约", "owner": "mx-owner-platform", "due": "2026-01-22", "verification": "配置校验测试覆盖超时预算"},
+    {"item": "把查单失败样本回流评测集", "owner": "mx-owner-eval", "due": "2026-01-25", "verification": "评测集新增样本并过回归门"}
+  ],
+  "lessons": "测试夹具：完整事故记录样例（时间线、证据、根因、缓解/回滚与行动项齐全）。"
+}

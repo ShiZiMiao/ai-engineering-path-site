@@ -1,0 +1,32 @@
+# GitHub Actions 不会执行嵌套目录下的 workflow。
+# 本仓库真正执行的是根目录 `.github/workflows/ch24.yml`；
+# 这份文件只随章目录复制，供读者独立练习时参考。
+name: ch24
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Lint
+        run: ruff check .
+      - name: Format check
+        run: ruff format --check .
+      - name: Compile
+        run: python -m compileall -q .
+      - name: Test
+        run: python -m pytest -q

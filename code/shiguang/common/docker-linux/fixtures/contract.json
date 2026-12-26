@@ -1,0 +1,89 @@
+{
+  "_notice": "测试夹具，不是数据集；不用于业务读数/不进入案例圣经",
+  "config": {
+    "required_keys": ["app_name", "version", "env", "listen_host", "listen_port"],
+    "required_credential_refs": ["api_key", "db_password"],
+    "required_secret_keys": ["SHIGUANG_API_KEY", "SHIGUANG_DB_PASSWORD"],
+    "ref_name_pattern": "^[A-Z][A-Z0-9_]*$"
+  },
+  "secrets": {
+    "key_patterns": ["(?i)(api_key|password|passwd|secret|token|credential)"],
+    "value_patterns": [
+      "(?i)(sk-[A-Za-z0-9_-]{12,})",
+      "(?i)(password|passwd|secret)\\s*[:=]\\s*[^\\s\"']{4,}",
+      "(?i)postgres(ql)?://[^\\s:/]+:[^\\s@]+@",
+      "(?i)Bearer\\s+[A-Za-z0-9._-]{8,}"
+    ],
+    "placeholders": ["CHANGE_ME", "REPLACE_ME", "YOUR_KEY_HERE", "<empty>"]
+  },
+  "health": {
+    "allowed_hosts": ["127.0.0.1", "localhost"],
+    "expected_http_status": 200,
+    "expected_response_status": "ok",
+    "required_health_path": "/health",
+    "timeout_seconds": 3,
+    "max_latency_ms": 2000
+  },
+  "image": {
+    "forbidden_base_tags": ["python:latest", "ubuntu:latest", "debian:latest", "alpine:latest"],
+    "required_dockerignore_patterns": [".env", ".git", ".venv", "__pycache__", "*.pyc", "logs/", "out/"],
+    "forbidden_copy_sources": [".env", ".venv", ".git", "secrets"],
+    "min_recommended_tags": ["0.1.0"]
+  },
+  "proxy": {
+    "expected_health_path": "/health",
+    "required_forward_headers": ["Host", "X-Forwarded-For", "X-Forwarded-Proto", "X-Request-Id"],
+    "allowed_public_ports": [80, 443],
+    "allowed_upstream_hosts": ["127.0.0.1", "localhost"],
+    "placeholder_values": ["CHANGE_ME", "example.invalid", "<empty>"]
+  },
+  "release": {
+    "required_fields": [
+      "version",
+      "build_id",
+      "config_keys",
+      "secret_refs",
+      "health_check",
+      "log_fields",
+      "regression_gate",
+      "repro_manifest",
+      "release_checks",
+      "rollback"
+    ],
+    "required_log_fields": ["ts", "level", "request_id", "route", "status", "latency_ms"],
+    "required_release_checks": ["lint", "format", "tests", "compileall", "release_check", "health_check"],
+    "required_rollback_steps": ["previous_version", "previous_config_ref", "data_plan"],
+    "required_storage_steps": ["connection_refs", "schema", "migration", "verify", "rollback"],
+    "forbidden_secret_patterns": [
+      "(?i)(sk-[A-Za-z0-9_-]{12,})",
+      "(?i)(password|passwd|secret)\\s*[:=]\\s*[^\\s\"']{4,}",
+      "(?i)postgres(ql)?://[^\\s:/]+:[^\\s@]+@"
+    ],
+    "placeholder_values": ["CHANGE_ME", "REPLACE_ME", "TBD"]
+  },
+  "storage": {
+    "required_fields": [
+      "source_engine",
+      "target_engine",
+      "connection",
+      "schema",
+      "migration",
+      "extensions",
+      "indexes",
+      "backup",
+      "verify",
+      "rollback",
+      "verified_on_real_instance"
+    ],
+    "required_extensions": ["vector", "pgcrypto"],
+    "required_sections": ["up_steps", "down_steps", "version_table"],
+    "required_index_groups": ["embedding", "doc_id"],
+    "required_verify_checks": ["row_count", "dimension_check", "nearest_neighbor_sample"],
+    "forbidden_value_patterns": [
+      "(?i)postgres(ql)?://[^\\s:/]+:[^\\s@]+@",
+      "(?i)(password|passwd|secret)\\s*[:=]\\s*[^\\s\"']{4,}"
+    ],
+    "allowed_target_engines": ["postgresql+pgvector"],
+    "placeholder_values": ["CHANGE_ME", "REPLACE_ME", "TBD"]
+  }
+}

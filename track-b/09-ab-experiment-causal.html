@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>9&nbsp; A/B 实验与因果 – AI 工程之路 · 方向 B：AI 算法</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./10-business-metrics-experiment.html" rel="next">
+<link href="./08-risk-anomaly-detection.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-7f7a761fbcf0e90f58cfa8d9ee79860b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-1bc72603ff3ce24096cb019407b2e565.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-7f7a761fbcf0e90f58cfa8d9ee79860b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./09-ab-experiment-causal.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">A/B 实验与因果</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 B：AI 算法</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 B：AI 算法</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-recommender-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">推荐系统全链路</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-feature-platform.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">特征平台与实时特征</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-recommender-advanced.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">推荐模型进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-search-algorithm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">搜索算法</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-advertising-algorithm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">广告算法</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-risk-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">风控与异常检测</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-ab-experiment-causal.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">A/B 实验与因果</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-business-metrics-experiment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">业务指标与实验体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-docker-linux-deploy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-compliance-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">合规与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-launch-retro-portfolio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">上线、复盘与作品集</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">9.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#实验假设分流与指标先让对照可信" id="toc-实验假设分流与指标先让对照可信" class="nav-link" data-scroll-target="#实验假设分流与指标先让对照可信"><span class="header-section-number">9.2</span> 实验假设、分流与指标：先让对照可信</a></li>
+  <li><a href="#样本量功效与结果解读跑多久看什么怎么判" id="toc-样本量功效与结果解读跑多久看什么怎么判" class="nav-link" data-scroll-target="#样本量功效与结果解读跑多久看什么怎么判"><span class="header-section-number">9.3</span> 样本量、功效与结果解读：跑多久、看什么、怎么判</a></li>
+  <li><a href="#因果入门随机之外的证据" id="toc-因果入门随机之外的证据" class="nav-link" data-scroll-target="#因果入门随机之外的证据"><span class="header-section-number">9.4</span> 因果入门：随机之外的证据</a></li>
+  <li><a href="#uplift-建模与线上验证边界" id="toc-uplift-建模与线上验证边界" class="nav-link" data-scroll-target="#uplift-建模与线上验证边界"><span class="header-section-number">9.5</span> Uplift 建模与线上验证边界</a></li>
+  <li><a href="#在最小合成数据上跑通实验与因果对照" id="toc-在最小合成数据上跑通实验与因果对照" class="nav-link" data-scroll-target="#在最小合成数据上跑通实验与因果对照"><span class="header-section-number">9.6</span> 在最小合成数据上跑通实验与因果对照</a></li>
+  <li><a href="#常见失败与排查" id="toc-常见失败与排查" class="nav-link" data-scroll-target="#常见失败与排查"><span class="header-section-number">9.7</span> 常见失败与排查</a></li>
+  <li><a href="#l3真实实验平台因果库与线上流量地图" id="toc-l3真实实验平台因果库与线上流量地图" class="nav-link" data-scroll-target="#l3真实实验平台因果库与线上流量地图"><span class="header-section-number">9.8</span> 🔴 L3：真实实验平台、因果库与线上流量地图</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">A/B 实验与因果</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：前八章《数据管道与标注》《评测体系》《推荐系统全链路》《特征平台与实时特征》《推荐模型进阶》《搜索算法》《广告算法》《风控与异常检测》 + 基础册第 25 章 ｜ <strong>设备</strong>：CPU 笔记本（4–8 GB 内存足够），离线运行（装依赖联网一次），无 GPU/无 Docker ｜ <strong>层级</strong>：L1 必读 · L2 标准 · L3 🔴 可跳过</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：随机化与对照、实验设计单、分析单位与分流、哈希/分层分流、SRM/AA 检验、主指标与护栏、MDE/样本量与功效、偷看与多重比较、新奇/首因效应、辛普森悖论、相关≠因果与混杂、DID 与平行趋势、双模型 uplift、线上验证边界是原理层（5–10 年稳定）；实验平台/功能开关与分流 SDK、实验统计服务、因果推断库、uplift 工具与线上流量实验基础设施是工具层（2–3 年一变），只给类别地图、官方链接与写作时主流做法，标未验证，不写版本与产品结论。</li>
+<li><strong>全书位置</strong>：在《风控与异常检测》之后、下一章《业务指标与实验体系》之前；本章为专属章，不是公共模块。</li>
+<li><strong>前置</strong>：前八章与基础册第 25 章为硬前置；基础册第 22 章建议回读；基础册第 27/28/29 章与第 13/15/36 章为回链/选读。</li>
+<li><strong>本章目标</strong>：能画出实验链路并说清实验设计、分流与 SRM/AA；能说清样本量/功效、护栏、新奇/首因、辛普森与 5 个决策状态；能说清 DID 与双模型 uplift 的实现与假设、ITS/倾向得分的概念边界；能跑通 <code>b09</code> 合成对照并说清线上验证边界。</li>
+<li><strong>产出物</strong>：<code>code/shiguang/track-b/b09/</code>（合成实验与观察性夹具、设计/分流/SRM/AA/功效、实验结果与新奇/辛普森对照、DID、双模型 uplift、练习、测试、README/RUNS/REPORT/CHECKLIST/review record）；<code>book/track-b/assets/images/b09/</code> 2 对深浅 SVG。</li>
+<li><strong>概念预算</strong>：C-B9-1 实验设计与分流正确性；C-B9-2 样本量、功效与结果解读；C-B9-3 因果入门与 uplift 建模；“这份工作的真实一天”为场景引子，不计簇；L3 地图不计簇。</li>
+<li><strong>层级</strong>：L1 核心必备；L2 标准掌握；L3 🔴 可跳过，不纳入验收。</li>
+<li><strong>数据边界</strong>：<code>b09</code> 合成实验与观察性夹具在运行时生成（固定内部 seed、泛化顺序 ID 前缀 <code>XU</code>/<code>XR</code>/<code>XO</code>），是合成夹具，不是数据集；不用于业务读数/不进入案例圣经；正文不写数据规模、seed 与本机读数，具体数量与读数以 README/RUNS 为准。</li>
+<li><strong>算力与依赖</strong>：Python 3.12 + NumPy + pytest/ruff；CPU-only、离线运行；无 GPU、无 API key、无 Docker；Wilson 区间只读复用 <code>code/shiguang/common/evaluation/</code>。</li>
+<li><strong>写作边界</strong>：不重讲基础册第 25 章与前八章同层内容；不展开下一章《业务指标与实验体系》与后续部署、监控与 MLOps、合规与风险；不涉及 E5 系统设计题；不写平台实验结论。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="9.1">
+<h2 data-number="9.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">9.1</span> 这份工作的真实一天</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出实验与策略算法工程师遇到“主指标涨了但护栏也动了、首周高第二周回落、没有随机分组只能拿自然灰度比较”时，为什么先拆实验设计、先验检查、结果解读与因果证据，而不是急着看 p 值或宣布上线。</p>
+</blockquote>
+<p>周一上午十点，实验与策略周会。上周上了新的推荐/风险策略，运营先贴出报表：“成交率比前一周高了，是不是可以全量？”有人补了一句：“投诉也变多了。”另一个同学说：“首周涨得挺多，第二周好像没那么高了。”还有人拿来一份“自然灰度”的数据：部分用户先用上了新策略，想直接比较新老用户，问“能不能拿这个当实验？”</p>
+<p>工程师先拆四件事。第一，实验设计：假设、分析单位、是否按层分流、主指标与护栏是否事先定好、样本量与周期够不够。第二，先验检查：分流比例有没有 SRM、AA 检验过没过、埋点有没有丢、有没有边跑边看或事后换指标。第三，结果解读：主指标涨了多少、护栏有没有退化、分层后是否还成立（小心辛普森悖论）、首周的效果是不是新奇效应或首因效应。第四，因果证据：随机实验做不了时才考虑 DID 等观察性方法并写清平行趋势等假设（ITS、倾向得分只点名“还依赖干预前趋势稳定/可观测混杂充分与重叠”）；uplift 用来找“对谁有效”，但不能代替随机对照。</p>
+<p>最后判断：先补实验设计单和分流核对，再决定继续跑、加样本，还是只报观察性证据并写明限制；长期效应与看板留后续。周会里的实验数据、分流比例、指标、阈值与结论只是教学假设与合成夹具，不是平台既有设定。下面从实验假设开始。</p>
+</section>
+<section id="实验假设分流与指标先让对照可信" class="level2" data-number="9.2">
+<h2 data-number="9.2" class="anchored" data-anchor-id="实验假设分流与指标先让对照可信"><span class="header-section-number">9.2</span> 实验假设、分流与指标：先让对照可信</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能画出“假设→分析单位→随机分流→SRM/AA 预检→样本量与周期→结果解读→决策状态”的链路；能说清随机化、分层、SRM、AA 与主指标/护栏的作用；能说清实验设计单至少写哪几项。</p>
+</blockquote>
+<p>第一个概念簇是<strong>实验设计与分流正确性</strong>。上一章《风控与异常检测》把“规则、评分卡和阈值改动上线后，怎么判断效果是风险真的下降、误伤没有变多，而不是流量或时间变化带来的”留给了这一章。<a href="#fig-b9-1-experiment-pipeline" class="quarto-xref">图&nbsp;<span>9.1</span></a> 摆出整条实验与决策链路。</p>
+<div id="fig-b9-1-experiment-pipeline" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="横向再折返流程图：实验假设与设计单、分析单位与分层、随机分流、SRM/AA 预检、样本量与功效、结果解读，最后到 5 个决策状态；底部标出约束与线上验证边界。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-b9-1-experiment-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/b09/fig-b9-1-experiment-pipeline-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-b9-1-experiment-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;9.1: A/B 实验与决策链路：实验假设与设计单 → 分析单位与分层 → 哈希/分层随机分流 → SRM/AA 预检 → 样本量与功效/周期 → 结果解读 → 5 个决策状态。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/b09/fig-b9-1-experiment-pipeline-dark.svg" class="only-dark img-fluid figure-img" alt="横向再折返流程图：实验假设与设计单、分析单位与分层、随机分流、SRM/AA 预检、样本量与功效、结果解读与 5 个决策状态；底部标出约束与线上验证边界。"></p>
+<figcaption>A/B 实验与决策链路：实验假设与设计单 → 分析单位与分层 → 哈希/分层随机分流 → SRM/AA 预检 → 样本量与功效/周期 → 结果解读 → 5 个决策状态。</figcaption>
+</figure>
+</div>
+<p><strong>实验假设</strong>（Experiment Hypothesis）要事先写清改什么、预期什么方向、主指标是什么；类比：出发前先写目的地和验收标准。<strong>实验设计单</strong>（Experiment Design Doc）把假设、分析单位、分流、指标、护栏、样本量、周期与决策规则写在一处。</p>
+<p><strong>分析单位</strong>（Unit of Analysis）是随机分组和统计的基本对象，如用户、商品或订单；同一用户多端或多设备要防跨组污染。<strong>随机化</strong>（Randomization）用可复现的哈希或随机机制把单位分到对照组/处理组；类比：抽签分组。<strong>随机分流</strong>（Hash-based Assignment / Bucketing）按单位 ID 稳定分桶，同一单位多次请求同组；类比：按学号分班。<strong>分层随机</strong>（Stratified Randomization）按先验分层分别分组，保证各层比例一致。</p>
+<p><strong>SRM</strong>（Sample Ratio Mismatch，样本比例失配）先查分流、埋点与去重：实际比例偏离设计过大时，不急着看指标。<strong>AA 检验</strong>（AA Test）两组都跑同一版本、无真实差异，看假阳性率是否接近 α；类比：两台秤称同一批货，先看两台秤是否一致。它和功效的区别：AA 问“检验流程有没有系统性偏差”，功效问“有差异时能不能检出”。</p>
+<p><strong>主指标/护栏指标</strong>（Primary / Guardrail Metric）必须事先定；定义回链《评测体系》与基础册第 25 章。护栏是底线，退化时主指标再涨也不能上线。<a href="#tbl-b9-1-design-checks" class="quarto-xref">表&nbsp;<span>9.1</span></a> 汇总设计单与先验检查。</p>
+<div id="tbl-b9-1-design-checks" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-b9-1-design-checks-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;9.1: 实验设计单与先验检查对照
+</figcaption>
+<div aria-describedby="tbl-b9-1-design-checks-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>检查项</th>
+<th>设计单要写什么</th>
+<th>先验/运行检查</th>
+<th>不通过时</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>实验假设</td>
+<td>改什么、预期方向、依据</td>
+<td>是否可检验</td>
+<td>先改假设</td>
+</tr>
+<tr class="even">
+<td>分析单位</td>
+<td>用户/商品/订单；多端多设备口径</td>
+<td>是否与随机单位一致</td>
+<td>改随机单位或去重</td>
+</tr>
+<tr class="odd">
+<td>随机分流</td>
+<td>哈希 + salt、分层、比例</td>
+<td>同单位稳定落桶</td>
+<td>修分流后重放</td>
+</tr>
+<tr class="even">
+<td>分层</td>
+<td>先验分层字段与层内比例</td>
+<td>层内比例接近设计</td>
+<td>查分层字段</td>
+</tr>
+<tr class="odd">
+<td>主指标/护栏</td>
+<td>定义与方向</td>
+<td>护栏是否被忽视</td>
+<td>护栏退化一票否决</td>
+</tr>
+<tr class="even">
+<td>样本量/周期</td>
+<td>基线率、MDE、α、功效、周期</td>
+<td>固定看数时点</td>
+<td>样本不足加样本</td>
+</tr>
+<tr class="odd">
+<td>SRM / AA</td>
+<td>期望比例、α、历史 AA 基线</td>
+<td><code>ok</code> / <code>invalid_srm</code></td>
+<td>先查分流/埋点/去重</td>
+</tr>
+<tr class="even">
+<td>决策规则</td>
+<td>5 个状态与阈值</td>
+<td>判定顺序是否固定</td>
+<td>不事后改规则</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>先让对照可信（分流稳定、SRM 不报警、AA 正常），再看指标；伪结论多是分流/口径先出问题。</p>
+</section>
+<section id="样本量功效与结果解读跑多久看什么怎么判" class="level2" data-number="9.3">
+<h2 data-number="9.3" class="anchored" data-anchor-id="样本量功效与结果解读跑多久看什么怎么判"><span class="header-section-number">9.3</span> 样本量、功效与结果解读：跑多久、看什么、怎么判</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能说清 MDE、样本量、功效与实验周期的关系；能说清偷看、多重比较、新奇/首因效应、辛普森悖论如何让结论偏掉；能按 5 个固定决策状态判断结果。</p>
+</blockquote>
+<p>第二个概念簇是<strong>样本量、功效与结果解读</strong>。<strong>MDE</strong>（Minimum Detectable Effect）是给定 α、功效和样本量时能稳定检出的最小差异；类比：秤的分度值，太轻的差别称不出来。<strong>统计功效</strong>（Statistical Power，<code>1−β</code>）是真有差异时能检出的概率，定义回链基础册第 25 章。<strong>样本量估算</strong>（Sample Size Calculation）按基线率、MDE、α、功效反推每组样本量；样本不足时“不显著”不能当“无差异”，样本过大则浪费流量与机会成本。</p>
+<p>公式给一次：两比例、每组等量时，每组样本量近似为 <code>n ≈ [z_{1−α/2}·√(2p̄(1−p̄)) + z_{1−β}·√(p1(1−p1)+p2(1−p2))]² / (p2−p1)²</code>，其中 <code>p1</code> 是基线率、<code>p2 = p1 + MDE</code>、<code>p̄ = (p1+p2)/2</code>；推导不重推，回链基础册第 25 章。</p>
+<p><strong>偷看</strong>（Peeking）是边跑边反复检验、看到显著就停，会抬高假阳性率；<strong>多重比较</strong>（Multiple Comparisons）是同时看多个指标/分组的假阳性风险上升。回链基础册第 25 章已讲原理；本章做法是事先固定看数时点与周期、列清分层/分群指标；序贯设计只点名。</p>
+<p><strong>新奇效应 / 首因效应</strong>（Novelty / Primacy Effect）是用户因新鲜感或旧习惯尚未切换造成的短期偏离；类比：新店开业头几天排队，未必天天如此。要按时间窗拆开看。</p>
+<p><strong>辛普森悖论</strong>（Simpson’s Paradox）是分层内同向、合并后反转（回链基础册第 25 章 L3）；本章用观察性面板 <code>causal</code> 的 <code>naive_strata</code>（合并方向与 low/high 各层相反）与测试构造例演示；合并与分层方向不一致时先查分层基线、权重与分流。<strong>统计显著 vs 实际显著</strong>（Statistical vs Practical Significance）回链基础册第 25 章：p&lt;0.05 不等于值得上线，还要看效应大小、护栏与业务代价。</p>
+<p>结果解读与决策状态见 <a href="#tbl-b9-2-result-reading" class="quarto-xref">表&nbsp;<span>9.2</span></a>。决策状态固定 5 个，判定顺序 SRM → 护栏 → 不显著 → 低于阈值 → 待长期确认：<code>invalid_srm</code>（分流失配）、<code>guardrail_regression</code>（护栏退化）、<code>not_significant</code>（未显著）、<code>significant_below_threshold</code>（显著但低于业务阈值）、<code>ship_pending_long_term</code>（暂时通过，长期效应待下一章）。中间三者与基础册第 25 章同名，首尾两个新增；第 25 章护栏未模拟时用 <code>ship_pending_guardrail</code>、三层全过时用 <code>ship</code>，本章护栏已模拟，故不设 <code>ship_pending_guardrail</code>、不输出 <code>ship</code>。</p>
+<div id="tbl-b9-2-result-reading" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-b9-2-result-reading-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;9.2: 结果解读对照
+</figcaption>
+<div aria-describedby="tbl-b9-2-result-reading-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>概念</th>
+<th>定义/做法</th>
+<th>何时用</th>
+<th>边界与回链</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>主指标 / 护栏指标</td>
+<td>事先定的效果指标与底线指标</td>
+<td>所有实验</td>
+<td>护栏退化一票否决；定义回链《评测体系》</td>
+</tr>
+<tr class="even">
+<td>决策状态（5 个）</td>
+<td><code>invalid_srm</code>、<code>guardrail_regression</code>、<code>not_significant</code>、<code>significant_below_threshold</code>、<code>ship_pending_long_term</code></td>
+<td>每次实验收口</td>
+<td>中间三者沿用第 25 章同名，首尾两个新增；不设 <code>ship_pending_guardrail</code>、不输出 <code>ship</code></td>
+</tr>
+<tr class="odd">
+<td>新奇 / 首因</td>
+<td>按早期/成熟期时间窗拆开对比</td>
+<td>指标随时间变化</td>
+<td>不能只看首日/首周或全周期一个数</td>
+</tr>
+<tr class="even">
+<td>辛普森悖论</td>
+<td>分层 vs 合并、分层加权</td>
+<td>合并与分层方向不一致</td>
+<td>先查分层基线、权重与分流</td>
+</tr>
+<tr class="odd">
+<td>偷看 / 多重比较</td>
+<td>事先定看数时点、列清分层指标</td>
+<td>实验运行期</td>
+<td>回链基础册第 25 章；序贯设计只点名</td>
+</tr>
+<tr class="even">
+<td>线上验证边界</td>
+<td>合成夹具≠真实线上收益</td>
+<td>结果解读收口</td>
+<td>埋点、干扰、长期效应、外推与合规见后文</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="因果入门随机之外的证据" class="level2" data-number="9.4">
+<h2 data-number="9.4" class="anchored" data-anchor-id="因果入门随机之外的证据"><span class="header-section-number">9.4</span> 因果入门：随机之外的证据</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能说清因果推断、潜在结果/反事实、混杂/选择偏差/回归均值；能实现 DID 与预趋势检查；能说清 ITS 与倾向得分的用途、数据要求与关键假设（概念层）。</p>
+</blockquote>
+<p>第三个概念簇是<strong>因果入门与双模型 uplift</strong>。随机实验做不了时，才看观察数据的证据。<strong>因果推断</strong>（Causal Inference）回答“如果做了处理会怎样、没做会怎样”的差异；类比：同一批种子分两块地对照，才能说肥料导致了增产。<strong>潜在结果 / 反事实</strong>（Potential Outcomes / Counterfactual）指同一单位在两种处理下的潜在结局，只能观察其中一个；随机化让两组分布近似可比，从而估计<strong>平均处理效应</strong>（Average Treatment Effect，处理组与对照组结局的平均差异）。<strong>混杂变量</strong>（Confounder）同时影响处理与结局（回链基础册第 22/25 章）；<strong>选择偏差</strong>（Selection Bias）回链基础册第 25 章；<strong>回归均值</strong>（Regression to the Mean）是极端值自然回落，常被误当干预有效。<a href="#fig-b9-2-causal-methods" class="quarto-xref">图&nbsp;<span>9.2</span></a> 给出方法选择与假设地图。</p>
+<div id="fig-b9-2-causal-methods" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="纵向决策图：能否做随机实验？能则随机对照；不能则按前后面板选 DID、按时间序列选 ITS、按协变量重叠选倾向得分，异质效应问题用 uplift；每支标注关键假设与盲区。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-b9-2-causal-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/b09/fig-b9-2-causal-methods-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-b9-2-causal-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;9.2: 因果入门方法选择与假设地图：先问能否做随机实验；不能时按数据结构与假设选 DID（L2）、ITS（概念）与倾向得分（概念）或 uplift（L2）。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/b09/fig-b9-2-causal-methods-dark.svg" class="only-dark img-fluid figure-img" alt="纵向决策图：能否做随机实验？能则随机对照；不能则按前后面板选 DID、按时间序列选 ITS、按协变量重叠选倾向得分，异质效应问题用 uplift；每支标注关键假设与盲区。"></p>
+<figcaption>因果入门方法选择与假设地图：先问能否做随机实验；不能时按数据结构与假设选 DID（L2）、ITS（概念）与倾向得分（概念）或 uplift（L2）。</figcaption>
+</figure>
+</div>
+<p><strong>DID</strong>（Difference-in-Differences，差分中的差分；L2 最小实现）先看处理组前后差、再减对照组前后差，使用面板/前后数据；关键假设是<strong>平行趋势</strong>（Parallel Trends）：没有处理时两组应沿相同趋势变化。本章 <code>causal.py</code> 的预趋势检查看干预前 <code>pre1 → pre2</code> 两组变化趋势是否接近（变化差超阈值则输出 <code>parallel_trend_warning</code>），并与朴素比较对照；预趋势违例时 DID 会偏。</p>
+<p><strong>中断时间序列 ITS</strong>（Interrupted Time Series；概念层/L3 选做）比较干预前后的水平（平均取值跳变）与斜率（趋势变化速度），依赖干预前趋势稳定、无同期其他冲击等假设；本章只要求能说出用途、数据要求与关键假设，不纳入统一验收。<strong>倾向得分</strong>（Propensity Score；概念层/L3 选做）是给定可观测协变量下接受处理的概率，用于匹配/分层/加权（IPW）平衡可观测混杂，依赖可观测混杂充分（影响处理和结局的混杂都在数据里观察到了）、重叠/正值性（每种协变量组合下两组都有人）与模型设定（算倾向得分的模型形式正确）。方法对照见 <a href="#tbl-b9-3-causal-methods" class="quarto-xref">表&nbsp;<span>9.3</span></a>。</p>
+<div id="tbl-b9-3-causal-methods" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-b9-3-causal-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;9.3: 因果入门方法对照
+</figcaption>
+<div aria-describedby="tbl-b9-3-causal-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>所需数据</th>
+<th>关键假设</th>
+<th>优点</th>
+<th>盲区</th>
+<th>本章处理</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DID</td>
+<td>前后 × 处理/对照面板</td>
+<td>平行趋势</td>
+<td>能减去共同时间趋势</td>
+<td>同期冲击、预趋势不全</td>
+<td>L2 实现（含预趋势检查）</td>
+</tr>
+<tr class="even">
+<td>ITS</td>
+<td>干预前后时间序列</td>
+<td>干预前趋势稳定、无同期冲击</td>
+<td>看水平/斜率变化</td>
+<td>季节性、同期事件</td>
+<td>L1 概念、L3 选做</td>
+</tr>
+<tr class="odd">
+<td>倾向得分/IPW</td>
+<td>单位协变量、处理与结局</td>
+<td>可观测混杂充分、重叠/正值性</td>
+<td>能平衡可观测混杂</td>
+<td>未观测混杂、无重叠外推</td>
+<td>L1 概念、L3 选做</td>
+</tr>
+<tr class="even">
+<td>Uplift</td>
+<td>处理/对照、异质效应分群</td>
+<td>评估需随机对照/留出数据</td>
+<td>找“对谁有效”</td>
+<td>过拟合、小样本分段</td>
+<td>L2 双模型差分</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="uplift-建模与线上验证边界" class="level2" data-number="9.5">
+<h2 data-number="9.5" class="anchored" data-anchor-id="uplift-建模与线上验证边界"><span class="header-section-number">9.5</span> Uplift 建模与线上验证边界</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能说清平均处理效应与异质效应；能跑双模型 uplift 与分位观测增量；能说清线上验证边界。</p>
+</blockquote>
+<p><strong>Uplift 建模</strong>（Uplift Modeling）估计处理对单个单位的增量效应，而不是只看平均处理效应；<strong>异质效应</strong>（Heterogeneous Effect）指处理效应随人群或分群变化，平均效应可能掩盖某些人没有作用甚至被拖累。按增量排序找“对谁有效”；<strong>双模型差分</strong>（Two-Model Difference）分别训练处理组与对照组结局模型，预测差值作为 uplift；类比：不只看全班平均分涨了，还要找出“因为补课才涨分”的人。<strong>四类单位</strong>是教学概念：<strong>persuadables</strong>（处理后才有增量）、<strong>sure things</strong>（不处理也会转化）、<strong>lost causes</strong>（怎么都不转化）、<strong>sleeping dogs</strong>（处理后反而变差，负增量）。评估必须在随机对照/留出数据上按 uplift 排序看分位/十分位观测增量；过拟合、小样本分段要警惕。</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[实验期结果与护栏] --&gt; B[5 个决策状态]
+    B --&gt; C[线上观察与埋点核对]
+    C --&gt; D[长期效应与指标看板]
+    D --&gt; E[下一章：业务指标与实验体系]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>线上验证边界</strong>：合成夹具与离线实验不能证明真实线上收益。真实线上还要考虑埋点与日志质量、分流污染、网络干扰、新奇/首因与长期效应、护栏与多重比较、外推与合规；uplift 与观察性方法都不能替代随机实验。长期效应、指标看板留下一章《业务指标与实验体系》。</p>
+</section>
+<section id="在最小合成数据上跑通实验与因果对照" class="level2" data-number="9.6">
+<h2 data-number="9.6" class="anchored" data-anchor-id="在最小合成数据上跑通实验与因果对照"><span class="header-section-number">9.6</span> 在最小合成数据上跑通实验与因果对照</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能按 README 跑通 <code>b09</code> 的合成实验/观察性夹具、分流与 SRM/AA、功效、结果解读、DID 与双模型 uplift；能读懂输出字段并说清数据边界。</p>
+</blockquote>
+<p><code>b09</code> 用 <code>data.py</code> 运行时生成小规模合成夹具：数千个实验单位（<code>XU…</code>，按两个分层等量随机分流，含分群、按天汇总 <code>XR…</code>、主指标转化与合成教学护栏字段 <code>negative_feedback</code>）、上万条合成观察性面板记录（<code>XO…</code>，含平行趋势与预趋势违例两种场景，低基线层更常被处理）、以及故意失配的分流夹具。固定内部 seed，ID 用泛化顺序编号（如 <code>XU0001</code>）；它是<strong>合成夹具，不是数据集；不用于业务读数/不进入案例圣经</strong>，正文不预填读数，具体数量、seed 与读数以 README/RUNS 为准。<strong>本章使用独立运行时合成夹具，不复用基础册第 25 章预演的字段、seed 与读数。</strong></p>
+<p>夹具埋了教学构造：两个分层（<code>low_base</code>/<code>high_base</code>）按 50/50 随机分流；高意向分群提升更大、早期窗口提升、晚期窗口回落（供新奇/首因对照）；<code>units</code> 的处理组护栏事件率略高（<code>negative_feedback</code> 是合成教学字段，触发 <code>guardrail_regression</code>）；<code>clean_units</code> 处理组护栏率低于对照组（供 <code>ship_pending_long_term</code> 对照）；观察性面板用低基线层更多被处理构造合并反差（<code>causal</code> 的 <code>naive_strata</code> 可看到合并与各层方向相反）。</p>
+<p>模块分工：<code>data.py</code> 合成实验/观察性夹具；<code>stats.py</code> 正态、两比例检验、卡方/SRM、样本量/功效、逻辑回归；<code>design.py</code> 哈希/分层分流、SRM、样本量/功效与 AA 模拟；<code>experiment.py</code> 主指标、护栏、分层/辛普森、新奇/首因与 5 个决策状态；<code>causal.py</code> DID 与预趋势检查（ITS/倾向得分不进主线）；<code>uplift.py</code> 双模型差分与分位/十分位观测增量；<code>metrics.py</code> 只读加载公共评测包 <code>common_eval_intervals</code> 并只做 Wilson 区间薄封装（两比例检验、SRM、样本量/功效、DID、uplift 分位在 <code>stats.py</code>/<code>design.py</code>/<code>causal.py</code>/<code>uplift.py</code>，不在 <code>metrics.py</code> 重写）；<code>main.py</code> 提供 <code>power</code>、<code>aa</code>、<code>experiment</code>、<code>causal</code>、<code>uplift</code>、<code>check</code> 六个子命令。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cd</span> code<span class="op">/</span>shiguang<span class="op">/</span>track-b<span class="op">/</span>b09</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> check</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> power</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> aa</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> experiment</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> causal</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> uplift</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pytest <span class="op">-</span>q</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m ruff check <span class="op">.</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m ruff format <span class="op">--</span>check <span class="op">.</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m compileall <span class="op">-</span>q <span class="op">.</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>完整命令与预期输出见 <code>README.md</code> §4；<code>check</code> 给 <code>status="pass"</code> 与各项布尔值（含 <code>seed_fixed</code>、<code>id_prefix_ok</code>、<code>srm_normal_ok</code>、<code>aa_false_positive_in_band</code>、<code>decision_states_fixed</code>、<code>pretrend_warning_only_violation</code>、<code>uplift_top_bin_higher_than_bottom</code> 等）；<code>power</code> 给样本量与 MDE 敏感性；<code>aa</code> 给 AA 假阳性率与区间；<code>experiment</code> 给 SRM、主指标、护栏、分层、新奇/首因、5 个决策状态、失配夹具与干净护栏对照；<code>causal</code> 给平行/违例两种场景的 DID、预趋势检查与朴素比较；<code>uplift</code> 给双模型、十分位观测增量与分群摘要。读数只作本机演示。</p>
+</section>
+<section id="常见失败与排查" class="level2" data-number="9.7">
+<h2 data-number="9.7" class="anchored" data-anchor-id="常见失败与排查"><span class="header-section-number">9.7</span> 常见失败与排查</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能给常见症状（SRM、AA 异常、样本不足、偷看/乱改指标、护栏退化、辛普森反转、平行趋势违例、uplift 过拟合）定位原因与检查。</p>
+</blockquote>
+<p>排查顺序固定：先查实验假设/设计单与分析单位 → 再查分流/哈希/分层与 SRM → 再查埋点/样本与护栏 → 再查偷看/多重比较/新奇首因时间窗 → 再查分层/辛普森与因果假设 → 最后查 uplift 与线上验证边界。见 <a href="#tbl-b9-4-triage" class="quarto-xref">表&nbsp;<span>9.4</span></a>。</p>
+<div id="tbl-b9-4-triage" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-b9-4-triage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;9.4: 实验与因果常见失败与排查
+</figcaption>
+<div aria-describedby="tbl-b9-4-triage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>症状</th>
+<th>首查</th>
+<th>对应检查</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>分流比例明显偏离设计</td>
+<td>哈希/分层/埋点/去重</td>
+<td><code>experiment</code> 的 <code>srm</code>；<code>check</code> 的 <code>srm_normal_ok</code></td>
+<td>先修分流再谈指标；失配判 <code>invalid_srm</code></td>
+</tr>
+<tr class="even">
+<td>AA 假阳性率偏高</td>
+<td>检验口径、分流稳定性</td>
+<td><code>aa</code> 的 <code>false_positive_rate</code></td>
+<td>查随机化与检验实现</td>
+</tr>
+<tr class="odd">
+<td>不显著但“看着像有效”</td>
+<td>样本量、MDE、功效</td>
+<td><code>power</code> 的 <code>n_per_arm</code>/<code>achieved_power</code></td>
+<td>补样本；不把不显著当无差异</td>
+</tr>
+<tr class="even">
+<td>首周涨、后期回落</td>
+<td>时间窗、新奇/首因</td>
+<td><code>novelty</code> 的 <code>early</code>/<code>late</code>/<code>novelty_warning</code></td>
+<td>按时间窗拆开</td>
+</tr>
+<tr class="odd">
+<td>主指标涨但护栏变差</td>
+<td>护栏定义与余量</td>
+<td><code>guardrail</code> 的 <code>degraded</code>/<code>field_note</code></td>
+<td>一票否决；护栏字段是合成教学字段</td>
+</tr>
+<tr class="even">
+<td>合并与分层方向相反</td>
+<td>分层基线、权重、分流</td>
+<td><code>strata</code>/<code>segments</code> 的 <code>reversal</code>、<code>weighted_diff</code></td>
+<td>先查分层与权重；别只看合并数</td>
+</tr>
+<tr class="odd">
+<td>DID 报了因果但预趋势违例</td>
+<td>干预前趋势、同期冲击</td>
+<td><code>causal</code> 的 <code>pretrend.parallel_trend_warning</code></td>
+<td>平行趋势不成立时不能硬报因果</td>
+</tr>
+<tr class="even">
+<td>uplift 高分位没增量</td>
+<td>过拟合、小样本分段、评估集</td>
+<td><code>uplift</code> 的 <code>bins</code>/<code>summary.spread</code></td>
+<td>在随机对照/留出上核对；不替代实验</td>
+</tr>
+<tr class="odd">
+<td>把合成读数当平台结论</td>
+<td>数据口径与边界</td>
+<td><code>check</code> 的 <code>note</code>、README 数据声明</td>
+<td>只作本机演示</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>下一章《业务指标与实验体系》的长期效应、看板与复盘，以及监控平台、合规留后续章节。本章排查只覆盖合成夹具能复现的口径问题，不写平台实验结论。</p>
+</section>
+<section id="l3真实实验平台因果库与线上流量地图" class="level2" data-number="9.8">
+<h2 data-number="9.8" class="anchored" data-anchor-id="l3真实实验平台因果库与线上流量地图"><span class="header-section-number">9.8</span> 🔴 L3：真实实验平台、因果库与线上流量地图</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L3，可跳过，不影响进入下一章）</strong>：能说出真实实验平台/分流与功能开关、实验统计服务、因果推断库、uplift 工具与线上流量基础设施的类别、官方入口与风险，并知道它们未实机验证、不做选型结论。</p>
+</blockquote>
+<p>真实生产使用实验平台/功能开关与分流 SDK、实验统计与序贯分析服务、因果推断库（如 DoWhy <a href="https://www.pywhy.org/dowhy/" class="uri">https://www.pywhy.org/dowhy/</a>、EconML <a href="https://www.pywhy.org/EconML/" class="uri">https://www.pywhy.org/EconML/</a>、CausalML <a href="https://causalml.readthedocs.io/" class="uri">https://causalml.readthedocs.io/</a>，只作类别示例）、uplift/异质效应工具库与线上流量实验基础设施；统计与回归参考 NumPy <a href="https://numpy.org/doc/" class="uri">https://numpy.org/doc/</a>、SciPy <a href="https://scipy.org/" class="uri">https://scipy.org/</a>、statsmodels <a href="https://www.statsmodels.org/stable/index.html" class="uri">https://www.statsmodels.org/stable/index.html</a>。风险包括 SRM 与埋点错误、分流污染/网络干扰、偷看与多重比较、新奇/首因与长期效应、护栏被忽视、隐私合规、审计与回溯、平行趋势/重叠假设违反、uplift 过拟合、API 版本迁移。<strong>本章写作时的主流做法是用 Python/NumPy 在合成夹具上搭最小实验设计、分流、SRM/AA、功效、因果与 uplift 对照，生产系统使用成熟的实验平台、功能开关/分流服务、统计与因果工具；工具与 API 2–3 年一变，请查最新文档。</strong>系统设计模板见 E5，不列题单、不写架构步骤。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>命令见 <code>code/shiguang/track-b/b09/README.md</code>。<code>b09</code> 合成实验与观察性夹具及测试夹具不是数据集。<code>practice.py</code> 有 5 个 TODO，不做时 <code>pytest</code> 的 5 skipped 是预期结果。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）实验链路与设计单</strong>：画出“实验假设与设计单→分析单位与分层→随机分流→SRM/AA 预检→样本量与功效/周期→运行→结果解读（主指标、护栏、分层、时间窗）→决策状态”的实验链路，标出每段输入/输出与约束；说明随机化为什么是因果解释的关键、分析单位选错为什么会污染；说明 SRM 与 AA 分别查什么、为什么先做；说明主指标与护栏为什么必须事先定、护栏为什么一票否决。</li>
+<li><strong>（L1）样本量、功效与结果解读</strong>：说明 MDE、样本量、功效与实验周期的关系；解释样本不足时“不显著”为什么不能当“无差异”、样本过大有什么代价；说明偷看、多重比较、新奇/首因、辛普森悖论如何使结论偏掉、如何按固定看数时点/时间窗/分层排查；说明统计显著与实际显著的区别及 5 个决策状态（<code>invalid_srm</code>、<code>not_significant</code>、<code>significant_below_threshold</code>、<code>guardrail_regression</code>、<code>ship_pending_long_term</code>，判定顺序 SRM → 护栏 → 不显著 → 低于阈值 → 待长期确认）；不重推基础册第 25 章的 p 值/CI 定义。</li>
+<li><strong>（L1）因果入门与 uplift 概念</strong>：说明因果推断与相关关系的区别、潜在结果/反事实的直觉；说明混杂、选择偏差、回归均值为什么让观察比较偏离因果；说明 DID（平行趋势，L2 实现）、ITS（干预前趋势稳定/无同期冲击，概念层）、倾向得分（可观测混杂充分/重叠，概念层）各自比较什么、需要什么数据、关键假设与盲区（ITS 与倾向得分不要求实现）；说明平均处理效应与异质效应的区别、双模型差分基本思路、四类单位各自含义与评估为什么必须在随机对照/留出数据上做；说明线上验证边界。</li>
+<li><strong>（L1）跑通 <code>b09</code> 最小命令链</strong>：按 README 运行 <code>python main.py check</code>，读懂 <code>status</code>、<code>checks</code> 与数据边界声明；其余子命令读数记录在 L2 必做中展开。</li>
+<li><strong>（L2）跑通 <code>b09</code> 功效、AA 与实验分析</strong>：按 README 运行 <code>power</code>、<code>aa</code>、<code>experiment</code>（固定内部 seed），记录样本量/功效计算与模拟、SRM 正常与失配对照、AA 假阳性率、主指标差值/CI/检验、护栏对照（合成教学字段）、新奇/首因时间窗、<code>strata</code>/<code>segments</code> 的分层与合并对照（本夹具随机化后 <code>reversal=false</code>）、5 个决策状态与判定顺序；再运行 <code>causal</code> 记录 <code>naive_strata</code> 观察性面板的合并/分层反转（<code>reversal=true</code>）；读数不能当平台实验结论。</li>
+<li><strong>（L2）DID 与双模型 Uplift 对照</strong>：运行 <code>causal</code> 与 <code>uplift</code>，记录 DID 估计与预趋势检查（含平行趋势成立/违例对照）、朴素比较对照；记录主效应、按 uplift 排序的分位/十分位观测增量与定向人群摘要；说明平行趋势假设、主效应 vs 异质效应、过拟合与小样本分段风险、评估必须依赖随机对照/留出数据与合成观察性夹具限制。ITS 与倾向得分只在选做 6（L3）中出现。</li>
+<li><strong>（L2）本地工程门</strong>：在 <code>b09</code> 跑 <code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>；核对 README、RUNS、REPORT、CHECKLIST、review record 与实际一致；未跑项标“未验证”。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2）设计参数消融</strong>：对比不同基线率/MDE/α/功效对每组样本量与实验周期的影响；或对比不同分层方式（按层随机 vs 简单随机）对分层平衡/SRM 的影响；说明假设边界，不在测试段调参。</li>
+<li><strong>（L2）AA 与偷看对照</strong>：在无真实差异的数据上比较固定样本检验与“每天看、显著就停”的假阳性率差异（只作模拟演示，不展开序贯校正推导）；说明偷看为何抬高假阳性、生产上如何规定看数时点/采用序贯设计（只点名）。</li>
+<li><strong>（L2）DID 与 uplift 稳健性对照</strong>：在合成观察性夹具上改变平行趋势违例程度（或异质效应分群强度、样本量），观察 DID / 双模型 uplift 与朴素比较的偏差变化；说明假设违反时的失败方式，不写平台结论。</li>
+<li><strong>（自选/不计入 L3 验收）补齐 <code>practice.py</code> 的 5 个 TODO</strong>：建议包含样本量/功效计算、SRM p 值、DID 估计、护栏判定、uplift 高分位观测增量；对应测试在 <code>tests/test_practice.py</code>，逐个删掉 <code>pytest.skip</code> 并跑 <code>pytest</code>。不做时 5 skipped 是预期结果。</li>
+<li><strong>（L3，可跳过）</strong>：只读章末 L3 地图，写半页“实验平台/分流与功能开关、实验统计服务、因果推断库、uplift 工具、线上流量基础设施”的类别、风险与未验证项；不安装/不调用真实服务、不写产品选型结论。</li>
+<li><strong>（L3，可跳过）选做实现 ITS 或倾向得分 IPW</strong>：在合成夹具上补 ITS 最小分段回归（干预前后水平/斜率）或倾向得分 IPW（含重叠检查），只作选做演示，不纳入统一验收、必做练习与主测试；若保留代码，在 CHECKLIST 注明“选做、不纳入统一验收”。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li>在合成夹具上构造“实验误判”的错误版本（如按同一用户多端重复入组造成跨组污染、改坏哈希使分流比例失配、在测试/确认段反复调阈值或乱换指标、只看首日不看成熟期、合并数据掩盖分层反转、DID 在平行趋势违例时仍硬报因果、把平均效应当异质效应），观察检查与读数变化并恢复正确做法；只作合成演示，不写平台结论。</li>
+<li>给 <code>b09</code> 写一个最小校验器或测试：检查合成夹具可复现、seed 固定、ID 前缀按开头连续字母判定且不与已登记前缀重叠、不复用基础册第 25 章预演的字段与 seed、实验/观察性数据字段齐全、哈希分流确定性与比例、分层随机保持层内比例、SRM 正常/失配判定、AA 假阳性率范围、样本量随参数单调变化、主指标/护栏/新奇/辛普森对照可复现、决策状态 5 个名称与优先检查 SRM/护栏、DID/uplift 输出字段与假设声明、未调用网络与外部服务、夹具声明存在、未引入禁用术语。</li>
+<li>读章末 L3 官方文档链接，写半页“实验设计、分流/功能开关、SRM/AA、功效、因果与 uplift、线上验证”的工程取舍地图（分流可复现、埋点质量、样本量与周期、看数纪律、护栏定义、因果假设、隐私合规、审计与回滚），不写版本、榜单、价格与产品排名。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>统一验收只看 L1/L2。</p>
+<p><strong>L1</strong>：能画出 A/B 实验与决策链路并说清每段输入输出；能说清随机化/分析单位/哈希与分层分流、SRM/AA 的作用与先后；能说清 MDE/样本量/功效/实验周期的关系、偷看/多重比较/新奇首因/辛普森如何影响结论、统计显著 vs 实际显著、5 个决策状态与护栏一票否决；能说清因果推断、潜在结果/反事实、混杂/选择偏差/回归均值，以及 DID（平行趋势，L2 实现）与 ITS、倾向得分（可观测混杂/重叠，概念层）的适用与关键假设；能说清平均处理效应、异质效应、uplift 建模与四类单位、线上验证边界；能按 README 跑通 <code>b09</code> 最小命令链（<code>python main.py check</code>）并读懂输出与数据边界声明。</p>
+<p><strong>L2</strong>：L1 全部；能在 <code>b09</code> 完成合成实验夹具（分层/分组/主指标/护栏/按天/异质效应）、哈希与分层分流、SRM 与 AA 检验、样本量与功效计算及模拟、主指标/护栏/新奇首因/分层辛普森对照与 5 个决策状态、DID（含预趋势）、双模型 uplift 与分位观测增量；能写清合成夹具口径、划分/段、seed、方法与假设、限制与不适用项；能按 README 复跑通过工程门并补 review record。ITS 与倾向得分、真实实验平台/因果库/线上流量不进 L2 验收、必做练习与主测试。</p>
+<p><strong>L3（可选）</strong>：完成选做 5、选做 6 或挑战 1–3 中至少一项；选做 1–4 标 L2/自选，均不计入 L3 验收；能说清真实实验平台/因果库/线上流量地图的类别与风险并注明未验证；能说清本章与基础册第 22/25/27/28/29 章、前八章、下一章《业务指标与实验体系》及后续部署/监控/合规章节的边界；不要求真实平台/API/GPU/Docker。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>先自己作答，再看参考思路：</p>
+<ol type="1">
+<li>为什么随机化能支持因果解释？分析单位选错会怎样污染实验？SRM 与 AA 检验分别查什么，为什么要在看指标前做？</li>
+<li>主指标和护栏指标为什么要事先定？样本量、功效、MDE 与实验周期是什么关系？为什么“不显著”不等于“无差异”？偷看、多重比较、新奇/首因效应分别怎么让结论偏掉？</li>
+<li>辛普森悖论为什么会发生？随机实验后还需要看分层吗？分层与合并结果不一致时先查什么？</li>
+<li>随机实验做不了时，DID、ITS、倾向得分各自回答什么问题、需要什么数据、依赖哪些关键假设？它们能否替代随机实验？（DID 需能实现，ITS/倾向得分只需概念）</li>
+<li>uplift 建模和平均处理效应有什么区别？双模型差分怎么工作？为什么评估 uplift 必须在随机对照/留出数据上做？</li>
+<li><code>b09</code> 的合成实验/观察性夹具为什么不是数据集？能把它的 SRM、AA、样本量、DID、uplift 读数当作平台实验结论或验收标准答案吗？真实线上还要补哪些埋点、分流、护栏、合规与长期效应验证？</li>
+</ol>
+<p><strong>参考思路（先自己作答再看）</strong></p>
+<ul>
+<li>随机化让处理组与对照组在可观测和不可观测因素上近似可比，差异才能归于处理；分析单位若与随机单位不一致（同一用户多端/多设备、跨商品/订单重复），会造成跨组污染或伪重复。SRM 检查实际分组比例是否偏离设计比例，先排除分流/埋点/去重问题；AA 检验在两组都跑同一版本时检查假阳性率是否接近 α，确认检验流程没有系统性偏差；两者都是“先验检查”。</li>
+<li>主指标事先定防止事后挑指标，护栏防止主指标涨但底线（投诉/延迟/风险等）变坏。样本量不足时功效低，真实差异也可能检不出，“不显著”只说明证据不足；样本量过大浪费流量。偷看抬高假阳性率；多重比较让至少一个假阳性概率上升；新奇/首因效应让早期或后期效果偏离稳定值，要按时间窗拆开看。统计显著只说明“不太像偶然”，还要看效应大小、护栏与业务代价。</li>
+<li>辛普森悖论来自分层样本量/基线不同，合并权重掩盖了层内效应；分层与合并不一致时先查分层定义、权重、样本量与随机化/SRM，再下结论。</li>
+<li>DID 用“前后差再减对照差”估计处理效应，依赖平行趋势；ITS 看干预前后水平/斜率变化，依赖干预前趋势稳定、无同期冲击；倾向得分用可观测协变量平衡两组，依赖可观测混杂充分、重叠与模型设定。它们都只控制可观测/可检验的部分假设，不能替代随机实验。本章 DID 做最小实现，ITS 与倾向得分只要求说清概念与假设。</li>
+<li>uplift 关注分群增量效应，平均处理效应可能掩盖“有的人没用甚至负作用”；双模型分别拟合处理与对照结局，预测差值作为 uplift；排序后必须在随机对照或留出数据上核对观测增量。四类单位（persuadables 处理后才有增量；sure things 怎么都会转化；lost causes 怎么都不转化；sleeping dogs 处理后反而变差）只是帮助理解，真实估计仍要靠数据与实验。</li>
+<li><code>b09</code> 是运行时合成夹具，不是数据集、不进案例圣经、不作验收 gold；真实线上还要可信埋点与去重、分流一致性与 SRM 监控、护栏定义、看数纪律、干扰效应、长期效应（下一章）、合规与审计。</li>
+</ul>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>L1 约 2.5–3.5 小时；L2 约 4.5–6.5 小时；L3 约 1–1.5 小时；合计约 8–11.5 小时。L1 验收按 README 跑通 <code>python main.py check</code> 并读懂输出；L2 验收跑通全部子命令与工程门。</p>
+<p><strong>下一章问题</strong>：一次实验证明主指标涨了之后，北极星指标、护栏指标与长期效应怎么定？怎么把实验看板与复盘做成持续机制，而不是一次性的结论？→ 下一章《业务指标与实验体系》。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./08-risk-anomaly-detection.html" class="pagination-link" aria-label="风控与异常检测">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">风控与异常检测</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./10-business-metrics-experiment.html" class="pagination-link" aria-label="业务指标与实验体系">
+        <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">业务指标与实验体系</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

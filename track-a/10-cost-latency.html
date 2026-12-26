@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>10&nbsp; 成本与延迟 – AI 工程之路 · 方向 A：AI 应用开发</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./11-data-pipeline-annotation.html" rel="next">
+<link href="./09-fullstack-integration.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-e03d3e7a51fae546700f148075b0a66a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./10-cost-latency.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">成本与延迟</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 A：AI 应用开发</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 A：AI 应用开发</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-rag-minimal-loop.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">RAG 基础与最小闭环</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-rag-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">RAG 工程化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-agent-tools.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Agent 与工具调用</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-safety-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">安全与护栏（LLM/Agent）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-fastapi-backend.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">FastAPI 后端</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-frontend-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">前端基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-typescript-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">TypeScript 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-react-typescript.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">React + TypeScript（主）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-fullstack-integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">全栈联调</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-cost-latency.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">成本与延迟</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-docker-linux-deploy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">10.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#模型路由与最小供应商接口按需选档失败能退" id="toc-模型路由与最小供应商接口按需选档失败能退" class="nav-link" data-scroll-target="#模型路由与最小供应商接口按需选档失败能退"><span class="header-section-number">10.2</span> 模型路由与最小供应商接口：按需选档，失败能退</a></li>
+  <li><a href="#token-预算窗口输出预留与裁剪" id="toc-token-预算窗口输出预留与裁剪" class="nav-link" data-scroll-target="#token-预算窗口输出预留与裁剪"><span class="header-section-number">10.3</span> token 预算：窗口、输出预留与裁剪</a></li>
+  <li><a href="#精确缓存缓存键ttl-与数据隔离" id="toc-精确缓存缓存键ttl-与数据隔离" class="nav-link" data-scroll-target="#精确缓存缓存键ttl-与数据隔离"><span class="header-section-number">10.4</span> 精确缓存：缓存键、TTL 与数据隔离</a></li>
+  <li><a href="#语义缓存三类误命中与命中后校验" id="toc-语义缓存三类误命中与命中后校验" class="nav-link" data-scroll-target="#语义缓存三类误命中与命中后校验"><span class="header-section-number">10.5</span> 语义缓存：三类误命中与命中后校验</a></li>
+  <li><a href="#批处理把能等的请求合起来" id="toc-批处理把能等的请求合起来" class="nav-link" data-scroll-target="#批处理把能等的请求合起来"><span class="header-section-number">10.6</span> 批处理：把能等的请求合起来</a></li>
+  <li><a href="#成本核算表与延迟读数先口径后单价" id="toc-成本核算表与延迟读数先口径后单价" class="nav-link" data-scroll-target="#成本核算表与延迟读数先口径后单价"><span class="header-section-number">10.7</span> 成本核算表与延迟读数：先口径，后单价</a></li>
+  <li><a href="#降级与回退隔离边界与-l3-地图" id="toc-降级与回退隔离边界与-l3-地图" class="nav-link" data-scroll-target="#降级与回退隔离边界与-l3-地图"><span class="header-section-number">10.8</span> 降级与回退、隔离边界与 L3 地图</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">成本与延迟</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>本章问题</strong>：联调跑通后，模型路由、缓存、批处理、token 预算、成本核算怎么做？语义缓存为什么会误命中？<br>
+<strong>下一章问题</strong>：成本与延迟的账记下来了，请求日志、token 用量、缓存命中与回退记录怎么清洗、脱敏、标注成可复用的数据？到 A11《数据管道与标注》回答。<br>
+<strong>前置</strong>：A5（错误信封、429/<code>Retry-After</code>、租户与鉴权、限流）、A6–A8（请求—响应与流式体验、错误展示）、A9（联调与质量门、测试与“未运行”口径）；建议回读 A2（延迟口径、<code>cost_placeholders</code> null 占位）、A3（<code>estimate_tokens</code> 与执行预算）、基础册第 44 章（上下文长度）、第 45 章（token 不等于字符）、第 51 章（TTFT/TPOT、P50/P95、$/1M tokens）、第 53 章（相似度/余弦，§5 用字符 n-gram 余弦）、第 58 章（成本账口径）、第 60 章（messages、<code>usage</code>、上下文预算与裁剪）；第 18 章（<code>Protocol</code> 只需形状，§2 用 <code>Provider</code> 协议）。<br>
+<strong>设备</strong>：普通 CPU 笔记本，Windows 优先；Python 3.12；CPU-only；离线；无 API key、无 GPU、无 Docker、无外部 API/模型/云缓存/向量库；安装 pytest/ruff 需联网一次，装好后运行时离线。<br>
+<strong>本章目标</strong>：能按规则表做模型路由并说明失败回退；能写最小供应商接口与确定性教学桩；能算 token 预算并裁剪历史；能设计精确缓存与 TTL、作用域隔离；能说明语义缓存三类误命中并在命中后校验；能合批并隔离部分失败；能按口径写成本核算表与 P50/P95；能写出五条降级回退路径。<br>
+<strong>产出物</strong>：<code>code/shiguang/track-a/a10/</code>（<code>router.py</code>、<code>token_budget.py</code>、<code>cache.py</code>、<code>semantic_cache.py</code>、<code>batch.py</code>、<code>ledger.py</code>、<code>main.py</code>、<code>check_cost_latency.py</code>、<code>tests/</code>、<code>fixtures/</code>、README/RUNS/CHECKLIST/DATA_CARD/review-record、<code>requirements.txt</code>、<code>pyproject.toml</code>、<code>.gitignore</code>）；<code>book/track-a/assets/images/a10/</code>（2 张图浅/深成对；另 1 张 Mermaid）。<br>
+<strong>读法</strong>：L1 = §1–§5 + 必做 1–4；L2 = §1–§8 + 必做 5–8 + 本地工程门；L3 = 选做 3–4 或挑战 1–3 之一，可跳过。</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：原理层（5–10 年）：路由取舍与回退、token 预算与裁剪、精确缓存与 TTL/键约束、语义缓存误命中与命中后校验、缓存隔离、批处理取舍与部分失败、成本核算口径与 P50/P95、降级回退。工具层（2–3 年）：模型网关、托管键值缓存、语义缓存框架与向量库、批处理 API、成本监控平台只给地图与官方入口（链接见 §8），写作时主流做法，请查最新官方文档。</li>
+<li><strong>全书位置</strong>：A10（方向册第 10 章；A1–A10 为专属工程章）。</li>
+<li><strong>概念预算</strong>：C-A10-1 路由与预算（§2–§3、§6）；C-A10-2 缓存与误命中（§4–§5）；C-A10-3 成本核算与降级（§7–§8）；“这份工作的真实一天”（§1）不计概念簇。</li>
+<li><strong>层级</strong>：L1 = §1–§5 + 必做 1–4；L2 = §1–§8 + 必做 5–8 + 本地工程门；L3 = 选做 3–4 或挑战 1–3 之一，可跳过、不影响进入 A11。</li>
+<li><strong>内容边界</strong>：模型路由（含最小供应商接口示意）、token 预算、精确缓存、TTL、缓存键约束、语义缓存与三类误命中、命中后校验、个性化/鉴权数据不进共享缓存、批处理、成本核算表、延迟 P50/P95、路由/缓存失败后的降级与回退。安全与隐私只限缓存隔离（护栏回链 A4）；供应商抽象只作路由最小接口示意，不写多供应商接入教程。</li>
+<li><strong>不做什么、回链</strong>：模型评测、模型能力回归评测（退化评测）、LLM-as-judge → A12；Docker/Linux、反向代理、HTTPS、CI/CD → A13；推理引擎、GPU 成本、部署选型 → A14；监控告警、Trace 与成本看板 → A15；合规法规 → A16；日志清洗与标注 → A11。</li>
+<li><strong>工具与离线口径</strong>：L1/L2 离线、离线是唯一验收路径；不接真实模型/外部 API/云缓存/向量库，不安装模型或向量库；本地用确定性教学桩 <code>StubProvider</code>、合成夹具与标准库；真实网关、云缓存、向量库、批处理 API、监控平台只给 L3 地图与官方入口并标“未运行/未验证”。</li>
+<li><strong>数据与单价口径</strong>：不新增数据事实、不改案例圣经；请求日志、token 用量、单价占位、缓存与语义样例、批任务、延迟样本全部为构造示例；单价占位全为 <code>null</code>，不写死价格与模型名，路由目标只写逻辑档位 <code>small</code>/<code>standard</code>/<code>strong</code>；估算 token 与 <code>usage</code> 账单口径分开。</li>
+<li><strong>验证</strong>：命令与读数以本机终端为准，<code>RUNS.md</code> 如实记录实跑/未运行项；构造示例读数不写成真实账单、生产容量或模型能力评测。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="10.1">
+<h2 data-number="10.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">10.1</span> 这份工作的真实一天</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出联调跑通之后，成本与延迟还要过哪几道关，并能指认链路里每个环节。</p>
+</blockquote>
+<p>上午十点，A5–A9 跑通后（构造示例），运营发来三件事：模型调用费用涨了；高峰期回答变慢；昨天一条“同款商品的价格/退货条件”回答和今天对不上，怀疑缓存拿了旧答案。技术负责人问：哪些请求能走便宜档位？哪些能缓存、哪些绝不能进共享缓存？批处理要不要等？延迟看 P50 还是 P95？</p>
+<p>一天按<strong>一条请求的真实顺序</strong>过：先看日志与用量，分清估算 token（预算用）与 <code>usage</code>（账单口径）；<strong>先定路由</strong>，按规则表选档位（档位给出 <code>max_output_tokens</code> 与窗口，后面的预算与缓存键都靠它），并定失败回退到哪一档；再算预算，用档位参数算窗口与输出预留，装不下就裁剪历史，保留 system 与当前 user；然后查缓存，先精确缓存（键里的 <code>tier</code> 来自路由结果；TTL、作用域），未命中再语义缓存，命中后校验时间、实体、否定/条件，三类误命中宁可回源（<strong>回源</strong>：丢掉缓存候选，回正常链路重新调模型）；未命中才调用模型（<code>execute_route</code>：主路由失败回退一次，仍失败 degraded）；能等的离线任务合批跑，交互请求不排队；随后记账，用成本核算表与 P50/P95 写清成本、延迟、缓存节省，单价用占位，不编造金额；再定降级，主路由失败、缓存不可用、校验不确定、预算耗尽、批处理部分失败各怎么退；最后收边界，监控看板归 A15，评测归 A12，部署与引擎成本归 A13/A14，日志与标注归 A11。</p>
+<p>每段单独看都正常：模型能答、接口能通；可成本与延迟是把整条链路放在同一本账上看，任何一环没有口径，总账就算不清。一天收尾交出路由规则与回退、预算与裁剪、缓存与隔离、批处理与部分失败、成本核算表与延迟读数，外加可离线重跑的检查。本节人名、故障与排查是构造示例。</p>
+<div id="fig-a10-flow" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="链路图：请求先经路由规则表，再经预算、精确缓存、语义缓存，未命中调教学桩；失败回退与降级；批处理独立；下方成本核算表与延迟读数；右侧隔离与 L3 地图。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a10-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/a10/fig-a10-1-route-flow-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a10-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;10.1: 成本与延迟链路：先按路由规则表选档位（small/standard/strong），再经预算、精确缓存、语义缓存，未命中才调教学桩；主路由失败回退一次再降级；批处理独立队列、部分失败隔离；成本核算表与 P50/P95 记账；L3 未验证。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/a10/fig-a10-1-route-flow-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-a10-flow" class="quarto-xref">图&nbsp;<span>10.1</span></a>（深色版）：先路由、再预算、缓存、调用，失败回退与降级；批处理独立；下方账本与延迟；右侧隔离与 L3 地图。</figcaption>
+</figure>
+</div>
+<p>一句话：成本与延迟的落点，是把<strong>路由、预算、缓存（含误命中拦截）、批处理、核算与降级</strong>做成可复跑、可核对、可回退的账。</p>
+</section>
+<section id="模型路由与最小供应商接口按需选档失败能退" class="level2" data-number="10.2">
+<h2 data-number="10.2" class="anchored" data-anchor-id="模型路由与最小供应商接口按需选档失败能退"><span class="header-section-number">10.2</span> 模型路由与最小供应商接口：按需选档，失败能退</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能按规则表选择逻辑档位并说明依据；能写最小供应商接口与确定性教学桩；能说清主路由失败时回退一次与降级。</p>
+</blockquote>
+<p>路由决定“这次请求该用多强的档位”。<strong>模型路由</strong>（model routing）是按任务、输入长度、质量与风险、租户策略与可用性等条件，把请求分到不同档位；类比医院分诊台：按病情轻重分诊室，主诊室满了转备用。档位用<strong>逻辑档位</strong>（tier）<code>small</code>/<code>standard</code>/<code>strong</code> 表示，不写死模型名与价格：换了供应商，规则表与代码不用重写。</p>
+<p><strong>路由规则表</strong>（route table）是 <code>fixtures/route_table.json</code> 里的有序规则列表，与代码分离。每条规则含 <code>match</code> 条件、<code>tier</code>、<code>fallback_tier</code>，档位配置给出 <code>context_window_est</code>、<code>max_output_tokens</code> 与 <code>timeout_ms</code>；自上而下第一条命中即选，未命中走 <code>default</code>。本章规则用到 <code>risk</code>、<code>tenant_tier</code>（<code>premium</code> 命中 <code>tenant-premium</code>）、<code>input_tokens_est_min</code> 与 <code>task</code>；改规则只改 JSON，不改 <code>router.py</code>。<strong>一条请求的顺序</strong>是先按规则表选档位，档位参数再交给 §3 预算与 §4 缓存键，未命中缓存的请求才真正调模型。</p>
+<p><strong>供应商抽象</strong>只做一个最小接口示意：<code>Provider</code> 协议只有 <code>complete(request) -&gt; ProviderResponse</code>，返回 <code>status</code>、<code>text</code>、<code>usage_tokens</code>、<code>latency_ms</code> 与 <code>error</code>；路由层只依赖这个统一形状。<code>StubProvider</code> 是确定性教学桩，按档位返回构造文本、固定用量与延迟，不调用真实模型；失败档位可配置，用来演示回退。</p>
+<p><strong>选择与回退</strong>：<code>choose_route</code> 返回 <code>RouteDecision</code>；<code>execute_route</code> 先调主路由，返回错误或超时等非 <code>ok</code> 状态时切到 <code>fallback_tier</code> <strong>最多一次</strong>，记录 <code>fallback_used: true</code>；回退仍失败就返回 <code>degraded</code> 与 <code>degraded_reason</code>（写清主路由与回退各失败在哪），不无限重试（回链 A3 的有限重试与 A5 的错误分类/429）。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># router.py（节选）</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> choose_route(request: <span class="bu">dict</span>, table: <span class="bu">dict</span>) <span class="op">-&gt;</span> RouteDecision:</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    validate_route_table(table)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    request_id <span class="op">=</span> <span class="bu">str</span>(request.get(<span class="st">"request_id"</span>, <span class="st">"?"</span>))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> rule <span class="kw">in</span> table[<span class="st">"rules"</span>]:</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> _matches(rule[<span class="st">"match"</span>], request):</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> _decision(request_id, rule, table[<span class="st">"tiers"</span>])</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    default <span class="op">=</span> <span class="bu">dict</span>(table[<span class="st">"default"</span>])</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    default.setdefault(<span class="st">"id"</span>, <span class="st">"default"</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> _decision(request_id, default, table[<span class="st">"tiers"</span>])</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>validate_route_table</code> 拒绝非法档位名、缺 <code>fallback_tier</code>、回退与主档位相同、输出预留不小于窗口等配置；<code>main.py demo-route</code> 打印规则命中、主路由成功、失败回退一次与双失败降级。</p>
+<pre class="text"><code># python main.py demo-route（构造输出，节选）
+Q001 task=qa risk=normal input_tokens_est=36 -&gt; rule=default tier=standard fallback=small max_output=512 timeout_ms=4000
+Q004 task=qa risk=high input_tokens_est=300 -&gt; rule=risk-high tier=strong fallback=standard max_output=1024 timeout_ms=8000
+== 主路由失败 -&gt; 回退一次 -&gt; 成功 ==
+calls=['standard', 'small'] status=ok tier=small fallback_used=True text=（构造回复）[small] SP001 成色怎么样？
+== 主路由与回退都失败 -&gt; degraded（不无限重试） ==
+calls=['standard', 'small'] status=degraded tier=small fallback_used=True degraded_reason=primary standard error: construct:standard:error; fallback small error: construct:small:error</code></pre>
+<p><strong>代码最小实践（L1）</strong>：<code>router.py</code>、<code>fixtures/route_table.json</code>、<code>main.py demo-route</code>；<code>check_cost_latency.py</code> 检查规则表有 <code>fallback_tier</code>、档位只用逻辑名、无真实模型名与网络调用，并实际调用路由与回退。pytest 覆盖命中档位、回退一次、双失败降级、超时回退与非法规则表。</p>
+<p><strong>把这一节带走的一句话：路由按规则选逻辑档位，规则与代码分离；失败回退一次，仍失败降级并写清原因。</strong></p>
+</section>
+<section id="token-预算窗口输出预留与裁剪" class="level2" data-number="10.3">
+<h2 data-number="10.3" class="anchored" data-anchor-id="token-预算窗口输出预留与裁剪"><span class="header-section-number">10.3</span> token 预算：窗口、输出预留与裁剪</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能算 <code>prompt_budget</code> 并说明输出预留为什么不能为 0；能按规则裁剪历史并区分估算 token 与 <code>usage</code>。</p>
+</blockquote>
+<p>档位选好了，一次请求最多能装多少 token？先分清两种口径：<strong>估算 token</strong>（estimated tokens）由 <code>estimate_tokens</code> 按 A3 规则计算（CJK 字符按 1、ASCII 词按 1），不是真实分词器读数，只用于预算；<strong>账单用量</strong>（usage tokens）来自 <code>usage</code>，才是算钱的依据（基础册第 60 章已讲“先读 <code>usage</code>，不要用字符数硬猜账单”）。本章夹具把两者分字段存放，不混写。</p>
+<p><strong>预算公式</strong>：<code>prompt_budget = context_window_est − output_reserve</code>，<code>output_reserve = max_output_tokens</code>（来自路由档位）。输出预留不能为 0，否则模型没有输出空间、请求会被截断或失败；<code>compute_budget</code> 对 <code>output_reserve &lt;= 0</code> 或窗口不大于输出预留直接报 <code>BudgetError</code>。窗口与预留是夹具构造值；档位参数先由 §2 的规则表给出。</p>
+<p><strong>裁剪</strong>：<code>fit_messages</code> 保留 system 与最后一条当前 user，从最旧的一对 user/assistant 开始丢，直到估算输入不超过 <code>prompt_budget</code>（沿用基础册第 60 章 <code>fit_history</code> 口径，不重讲 messages 基础）；返回 <code>kept</code>、<code>dropped</code>、<code>tokens_est</code> 与 <code>truncated</code>。若连 system 加当前 user 都超预算，<strong>不静默截断</strong>，返回 <code>over_budget</code>，由调用方拒绝或转人工。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># token_budget.py（节选）</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> compute_budget(context_window_est: <span class="bu">int</span>, output_reserve: <span class="bu">int</span>) <span class="op">-&gt;</span> Budget:</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> output_reserve <span class="op">&lt;=</span> <span class="dv">0</span>:</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> BudgetError(<span class="st">"output_reserve 必须大于 0；输出预留为 0 会让模型没有输出空间"</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> context_window_est <span class="op">&lt;=</span> output_reserve:</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> BudgetError(<span class="st">"context_window_est 必须大于 output_reserve"</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Budget(context_window_est, output_reserve,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>                  prompt_budget<span class="op">=</span>context_window_est <span class="op">-</span> output_reserve)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>与 A3 区分：A3 的 <code>max_tokens_estimate</code> 管 Agent 多步累计，本章管单次对话请求的输入与输出预算；两者都是“先估算、超限停止”，但字段不混用。</p>
+<pre class="text"><code># python main.py demo-budget（构造输出，节选）
+BudgetError（预期）：output_reserve 必须大于 0；输出预留为 0 会让模型没有输出空间
+C001 all_tokens_est=31 pinned_tokens=13
+prompt_budget=30 status=ok tokens_est=13 kept_roles=['system', 'user'] dropped=2 truncated=True
+prompt_budget=10 status=over_budget tokens_est=13 kept_roles=['system', 'user'] dropped=2 truncated=False</code></pre>
+<p><strong>代码最小实践（L1）</strong>：<code>token_budget.py</code>、<code>fixtures/requests.json</code>、<code>main.py demo-budget</code>；<code>check_cost_latency.py</code> 检查估算与 <code>usage</code> 分字段、<code>output_reserve</code> 必须为正、裁剪保留 system 与当前 user、超预算返回明确状态。pytest 覆盖不裁剪、裁剪、超预算、<code>output_reserve=0</code> 与最后一条不是 user 的情况。</p>
+<p><strong>把这一节带走的一句话：预算 = 窗口 − 输出预留；先保 system 与当前 user，装不下丢最旧轮次；估算管预算，<code>usage</code> 管账。</strong></p>
+</section>
+<section id="精确缓存缓存键ttl-与数据隔离" class="level2" data-number="10.4">
+<h2 data-number="10.4" class="anchored" data-anchor-id="精确缓存缓存键ttl-与数据隔离"><span class="header-section-number">10.4</span> 精确缓存：缓存键、TTL 与数据隔离</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能写出精确缓存键字段并说明缺一不可；能实现 TTL、作用域与 <code>no_store</code> 隔离；能说明缓存故障时默认 fail-open。</p>
+</blockquote>
+<p>同一问题反复问，每次都要付费吗？先做<strong>精确缓存</strong>（exact cache）：只有键完全一致才命中，命中直接返回历史结果。类比前台便签：按编号取用，编号错了就不能用。<strong>缓存键</strong>（cache key）由 <code>make_cache_key</code> 把下列字段拼成规范 JSON 后哈希，缺任一字段直接报错：逻辑档位 <code>tier</code>、采样与生成参数（<code>temperature</code>、<code>max_output_tokens</code>、<code>system_prompt_version</code>）、归一化 prompt（去首尾空白、合并连续空白）、数据版本 <code>kb_version</code>、作用域 <code>scope</code>；少一个字段就可能把不同档位、参数或租户的答案串用。</p>
+<p><strong>TTL</strong>（Time To Live，存活时间）解决“答案会随时间变”：每条记录带 <code>created_at_ms</code> 与 <code>ttl_seconds</code>，读取时用注入的 <code>at_ms</code> 判断 <code>at_ms − created_at_ms &gt; ttl_seconds × 1000</code> 即过期，按未命中处理并删除该条（统计记 <code>expired</code>）。每个用例单独配置 TTL（<code>cache_cases.json</code> 里 <code>ttl_seconds</code> 都是 300，<code>ttl_expired</code> 用例把读取时间推到 +302000 毫秒）；TTL 管“整条记录是否过期”，不替代语义缓存的时间校验。</p>
+<p><strong>隔离</strong>：<code>scope</code> 必填，取值 <code>shared</code>、<code>tenant:&lt;id&gt;</code>、<code>user:&lt;id&gt;</code> 或 <code>no_store</code>。个性化数据、鉴权/会话/凭证相关数据、含 PII 的请求一律 <code>no_store</code>，在写入前就被拦截，不进共享缓存（回链 A4 的 PII 边界与 A5 的租户边界）；租户级缓存键自带租户标识，读取别的作用域返回 <code>scope_mismatch</code>，不能跨租户复用。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># cache.py（节选）</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> put(<span class="va">self</span>, fields, value, <span class="op">*</span>, ttl_seconds: <span class="bu">int</span>, at_ms: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="bu">bool</span>:</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> validate_scope(<span class="bu">str</span>(fields.get(<span class="st">"scope"</span>, <span class="st">""</span>)))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> scope <span class="op">==</span> SCOPE_NO_STORE:</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.stats[<span class="st">"rejected_no_store"</span>] <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">False</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> ttl_seconds <span class="op">&lt;=</span> <span class="dv">0</span>:</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> CachePolicyError(<span class="st">"ttl_seconds 必须大于 0"</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    key <span class="op">=</span> make_cache_key(fields)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>._entries[key] <span class="op">=</span> CacheEntry(key, value, at_ms, ttl_seconds, scope)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">True</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>缓存故障与降级</strong>：<code>safe_get</code> 只在缓存抛出 <code>CacheUnavailableError</code> 时捕获，返回未命中与 <code>cache_error</code>（<strong>fail-open</strong>：跳过缓存继续主链路）；其他异常不吞掉。fail-open 只跳过读取，敏感数据仍由 <code>no_store</code> 挡在写入前。统计记 <code>hits</code>/<code>misses</code>/<code>expired</code>/<code>evicted</code>/<code>rejected_no_store</code>；<code>evicted</code> 来自容量上限 <code>max_entries</code>（默认 128）：写入新键且已满时删 <code>created_at_ms</code> 最早的一条。<code>snapshot()</code> 用于观察命中与淘汰；§7 账本的缓存节省来自用量日志的 <code>avoided_*</code> 字段，不读 <code>snapshot()</code>。</p>
+<pre class="text"><code># python main.py demo-cache（构造输出，节选）
+exact_hit stored=True expect_stored=True hit=True reason=hit expect=hit
+ttl_expired stored=True expect_stored=True hit=False reason=ttl_expired expect=ttl_expired
+scope_mismatch stored=True expect_stored=True hit=False reason=scope_mismatch expect=scope_mismatch
+no_store_personalized stored=False expect_stored=False hit=False reason=miss expect=miss
+统计：{'hits': 0, 'misses': 0, 'expired': 0, 'evicted': 0, 'rejected_no_store': 1}</code></pre>
+<p>每个用例用独立的缓存实例，避免相互干扰；最后的统计来自演示用的共享缓存：写入一条 <code>shared</code> 被接受，写入一条 <code>no_store</code> 被拒，所以 <code>rejected_no_store=1</code>。</p>
+<p><strong>代码最小实践（L1）</strong>：<code>cache.py</code>、<code>fixtures/cache_cases.json</code>、<code>main.py demo-cache</code>；<code>check_cost_latency.py</code> 检查键字段齐全、缺字段报错、<code>ttl_seconds=0</code> 被拒、跨租户 <code>scope_mismatch</code>、<code>no_store</code> 不写入、不可用时 fail-open；pytest 覆盖命中、参数/版本不同未命中、过期、淘汰、租户隔离与坏键。<code>check_cost_latency.py</code> 实际调用 <code>put</code>/<code>get</code>/<code>safe_get</code> 验证行为，不只看文本。</p>
+<p><strong>把这一节带走的一句话：精确缓存键一个字段都不能少；TTL 过期即未命中；敏感数据 <code>no_store</code> 不进共享缓存；缓存不可用默认 fail-open。</strong></p>
+</section>
+<section id="语义缓存三类误命中与命中后校验" class="level2" data-number="10.5">
+<h2 data-number="10.5" class="anchored" data-anchor-id="语义缓存三类误命中与命中后校验"><span class="header-section-number">10.5</span> 语义缓存：三类误命中与命中后校验</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：能说明语义缓存为什么不能“相似就直接返回”；能对时间敏感、实体敏感、否定/条件变化各举一例；能实现命中后校验并把不确定判为未命中。</p>
+</blockquote>
+<p>用户换个说法，精确缓存命不中；能不能用“意思差不多”来命中？<strong>语义缓存</strong>（semantic cache）把历史问答的 query 表示为字符 n-gram 向量（沿用 A2 的字符 n-gram 思路，本地余弦相似度，不装嵌入模型，回链基础册第 53 章），新 query 与条目算相似度，超过 <code>similarity_threshold</code> 的 top 候选作为“疑似命中”。阈值与候选数是构造值；字符 n-gram 只看字面，同义改写分数也可能很低，它适合演示“候选 + 校验”的形状，不是语义模型。</p>
+<p><strong>三类误命中</strong>（false hit）必须拦住，否则“听起来差不多”就会答错：</p>
+<ol type="1">
+<li><strong>时间敏感</strong>（time-sensitive）：含“今天/明天/本周/几点/多久”等时间词，或答案依赖时效。构造例：“今天营业到几点？”与“明天营业到几点？”字面几乎一样，答案不同；处理：记时间标记与较短 TTL，校验不一致或过期就拒绝。</li>
+<li><strong>实体敏感</strong>（entity-sensitive）：指向不同商品、订单或用户。构造例：“SP001 的成色怎么样？”与“SP003 的成色怎么样？”只差编号，答案不能借用；处理：抽取编号实体（<code>SPxxx</code>、<code>Oxxxx</code>）做集合相等校验，不一致就拒绝。</li>
+<li><strong>否定/条件变化</strong>（negation/condition change）：含否定词或条件。构造例：“质量问题 15 天内可以退换吗？”与“非质量问题…”；“满 200 元包邮吗？”与“满 100 元包邮吗？”；处理：记录否定与条件标记，否定或条件一变就拒绝。</li>
+</ol>
+<p><strong>命中后校验</strong>（post-hit validation）按顺序检查：TTL 与作用域 → 时间标记与新鲜度 → 实体歧义与实体集合相等 → 否定与条件标记一致（先时间、后歧义与实体）。任一项不满足，或无法判定（多实体、含“或者/还是”、标记歧义）——一律视为<strong>未命中</strong>（保守），记录 <code>rejected_reason</code>（<code>ttl_expired</code>、<code>time_sensitive</code>、<code>uncertain</code>、<code>entity_mismatch</code>、<code>negation_condition_changed</code>），回源走 §2 的路由，不返回被拒绝的答案。两点容易混：<strong>跨租户</strong>在 <code>lookup</code> 生成候选前就按 <code>entry.scope != lookup_scope</code> 被过滤，不进入 <code>validate_hit</code>，返回 <code>below_threshold</code>（精确缓存的 <code>scope_mismatch</code> 是另一回事）；<code>validate_hit</code> 的 <code>scope_mismatch</code> 分支只用于直接校验或未来调用方。<strong><code>no_store</code></strong> 写入时拒收，查询直接返回 <code>no_store</code>、不生成候选；鉴权、个性化、含 PII 的请求不写入、不查询；租户级条目只在本租户内比对。图 <a href="#fig-a10-semantic" class="quarto-xref">图&nbsp;<span>10.2</span></a> 把候选与校验画在一起。</p>
+<div id="fig-a10-semantic" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="流程图：query 到相似度检索，到四道校验，全过命中返回，任一不过回源；下方列三类误命中例子。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a10-semantic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/a10/fig-a10-2-semantic-cache-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a10-semantic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;10.2: 语义缓存判定：query 先按 scope 过滤，再经字符 n-gram 余弦找候选；候选依次过 TTL/作用域、时间标记、歧义与实体、否定/条件四道校验；全过才命中返回，任一不过或不确定按未命中回源并记录原因；旁列三类误命中构造例子。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/a10/fig-a10-2-semantic-cache-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-a10-semantic" class="quarto-xref">图&nbsp;<span>10.2</span></a>（深色版）：候选过四道校验，全过命中，任一不过回源。</figcaption>
+</figure>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># semantic_cache.py（节选，validate_hit 的前半段，顺序与正文/图一致）</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> validate_hit(entry, query, <span class="op">*</span>, now_ms, lookup_scope<span class="op">=</span><span class="va">None</span>) <span class="op">-&gt;</span> ValidationResult:</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> now_ms <span class="op">-</span> entry.created_at_ms <span class="op">&gt;</span> entry.ttl_seconds <span class="op">*</span> <span class="dv">1000</span>:</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> ValidationResult(ok<span class="op">=</span><span class="va">False</span>, reason<span class="op">=</span><span class="st">"ttl_expired"</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> lookup_scope <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span> <span class="kw">and</span> validate_scope(lookup_scope) <span class="op">!=</span> entry.scope:</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> ValidationResult(ok<span class="op">=</span><span class="va">False</span>, reason<span class="op">=</span><span class="st">"scope_mismatch"</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> entry.scope <span class="op">==</span> SCOPE_NO_STORE:</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> ValidationResult(ok<span class="op">=</span><span class="va">False</span>, reason<span class="op">=</span><span class="st">"uncertain"</span>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 时间标记优先于“或者/还是”与多实体歧义：</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># query_time != entry_time → time_sensitive；UNCERTAIN_WORDS/多实体 → uncertain；</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># query_entities != entry_entities → entity_mismatch；否定/条件变化 → negation_condition_changed</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ValidationResult(ok<span class="op">=</span><span class="va">True</span>, reason<span class="op">=</span><span class="st">"hit"</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="text"><code># python main.py demo-semantic（构造输出，字段节选；每行还有 sim= 与 entities=）
+true_duplicate_hit label=true_hit ... hit=True reason=hit expect_hit=True expect_reason=hit
+time_sensitive_rejected label=time_sensitive ... hit=False reason=time_sensitive expect_reason=time_sensitive
+entity_sensitive_rejected label=entity_sensitive ... hit=False reason=entity_mismatch expect_reason=entity_mismatch
+negation_changed_rejected label=negation_condition_change ... hit=False reason=negation_condition_changed
+uncertain_rejected label=uncertain ... hit=False reason=uncertain expect_reason=uncertain</code></pre>
+<p><strong>代码最小实践（L1/L2）</strong>：<code>semantic_cache.py</code>、<code>fixtures/semantic_cache_cases.json</code>、<code>main.py demo-semantic</code>；<code>check_cost_latency.py</code> 检查三类误命中标签与校验分支齐全、不确定按未命中、<code>no_store</code> 不写入，并对 9 个夹具逐条比对 <code>hit</code> 与 <code>reason</code>；pytest 覆盖真命中、三类误命中被拒、条件变化、TTL、跨租户、歧义与坏阈值。</p>
+<p><strong>把这一节带走的一句话：语义缓存只生成候选；命中后校验时间、实体、否定/条件；不确定按未命中。</strong></p>
+</section>
+<section id="批处理把能等的请求合起来" class="level2" data-number="10.6">
+<h2 data-number="10.6" class="anchored" data-anchor-id="批处理把能等的请求合起来"><span class="header-section-number">10.6</span> 批处理：把能等的请求合起来</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能判断可批与不可批请求；能实现部分失败隔离、有限重试与用量汇总；能说明批处理对成本与延迟的影响。</p>
+</blockquote>
+<p>剩下的请求里，能等的那些要不要合批？<strong>批处理</strong>（batching）把离线、可延后的任务攒成一批执行；类比集中送检：能等的样本攒一批一起做，急件不排队等。可批的是日报摘要、历史问题回填、批量分类这类不要求立刻返回的任务；交互式请求（用户等在页面前，回链 A5/A6/A9 的请求—响应与流式体验）不进批队列，避免等待时间不可控。</p>
+<p><strong>本地实现</strong>：<code>group_batches</code> 只收 <code>mode="batch"</code> 的任务，按到达顺序与 <code>max_batch_size</code> 切批，<code>mode="interactive"</code> 单独返回；<code>run_batch</code> 逐项执行，单项失败只标记该项 <code>ok: false</code> 与 <code>error</code>，不拖垮整批（<strong>部分失败</strong>隔离）；失败项最多重试 <code>max_retries</code> 次，仍失败则保留错误明细；批前缓存命中的项由调用方通过 <code>cache_hit_ids</code> 注入，直接返回、不调模型、用量为 0。汇总 <code>usage_tokens</code> 与处理/等待时间；<code>total_ms = wait_ms + processing_ms</code>，<code>wait_ms</code> 取 <code>max_wait_ms</code>，<code>processing_ms</code> 取批内最大单项延迟（把一批视为并行执行的简化口径）。结果带 <code>batch_status</code>：<code>ok</code>（有成功项）、<code>failed</code>（整批全失败，每项保留 <code>error</code>）、<code>empty</code>（空批）。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># batch.py（节选）</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> group_batches(jobs, config):</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    batchable, interactive <span class="op">=</span> [], []</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> job <span class="kw">in</span> jobs:</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> job.mode <span class="op">==</span> <span class="st">"interactive"</span>:</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>            interactive.append(job)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">elif</span> job.mode <span class="op">==</span> <span class="st">"batch"</span>:</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>            batchable.append(job)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>            <span class="cf">raise</span> BatchError(<span class="ss">f"未知 mode：</span><span class="sc">{</span>job<span class="sc">.</span>mode<span class="sc">!r}</span><span class="ss">（只允许 batch / interactive）"</span>)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    batches <span class="op">=</span> [batchable[i:i <span class="op">+</span> config.max_batch_size]</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>               <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">0</span>, <span class="bu">len</span>(batchable), config.max_batch_size)]</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> batches, interactive</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>成本与延迟取舍</strong>：批处理把多次调用的固定开销摊薄，供应商的离线批处理通常有更低的单价（只作概念，不写价格、不承诺折扣）；代价是排队与整批等待，P95 会明显高于单发（<strong>单发</strong>：不批处理、一次一条），交互场景必须走实时路径。批处理的用量仍记入成本账，并标为额外成本，不与实时共享成本混算。</p>
+<pre class="text"><code># python main.py demo-batch（构造输出，节选）
+interactive_not_batched=['J005']
+batch#1 jobs=['J001', 'J002', 'J003'] status=ok ok=2 fail=1 usage_tokens=46 processing_ms=200 wait_ms=500 total_ms=700
+  J003 ok=False attempts=2 usage=0 latency_ms=200 error=construct:J003:job_error
+batch#2 jobs=['J004', 'J006', 'J007'] status=ok ok=2 fail=1 usage_tokens=23 processing_ms=200 wait_ms=500 total_ms=700
+  J006 ok=True attempts=0 usage=0 latency_ms=2 error=-</code></pre>
+<p><strong>代码最小实践（L2）</strong>：<code>batch.py</code>、<code>fixtures/batch_jobs.json</code>、<code>main.py demo-batch</code>；<code>check_cost_latency.py</code> 检查交互请求不进批、批大小不超限、首批含失败项时部分失败隔离、失败项重试受限、用量汇总、总延迟等于等待加处理、整批全失败标 <code>batch_status=failed</code>、空批标 <code>empty</code>、非法配置被拒；pytest 覆盖分组、部分失败、全失败（两条 <code>fail=true</code> 作业，测试里的 <code>F1</code>/<code>F2</code>，全失败时 <code>ok_count=0</code>、<code>batch_status=failed</code>、每项有 <code>error</code>）、缓存命中、空批与坏配置。</p>
+<p><strong>把这一节带走的一句话：仅能等任务才合批；单项失败隔离、有限重试；交互请求不排队。</strong></p>
+</section>
+<section id="成本核算表与延迟读数先口径后单价" class="level2" data-number="10.7">
+<h2 data-number="10.7" class="anchored" data-anchor-id="成本核算表与延迟读数先口径后单价"><span class="header-section-number">10.7</span> 成本核算表与延迟读数：先口径，后单价</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能列出成本核算表的列与口径；能在单价占位为 null 时不编造金额、填占位后算成本；能算 P50/P95 并对比缓存与批处理。</p>
+</blockquote>
+<p>怎么写成一页账？先定口径再谈钱。<strong>成本核算表</strong>（cost ledger）沿用基础册第 58 章的阶段、单位、口径（实测/估算）、共享与额外口径，并新增 <code>unit_price</code>（单价占位）、<code>amount</code>（金额）与 <code>note</code>（备注）列；每一行是 <code>stage</code>、<code>usage</code>、<code>unit</code>、<code>unit_price</code>、<code>amount</code>、<code>basis</code>、<code>shared</code>、<code>extra</code>、<code>note</code>。共享成本是主链路常规用量，不摊进单条路线；回退与批处理为额外成本，单列。表 <a href="#tbl-a10-ledger" class="quarto-xref">表&nbsp;<span>10.1</span></a> 是列口径。</p>
+<div id="tbl-a10-ledger" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a10-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;10.1: 成本核算表列与口径（构造示例）
+</figcaption>
+<div aria-describedby="tbl-a10-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>列</th>
+<th>本章口径</th>
+<th>构造示例</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>stage</code></td>
+<td>计费行：<code>input_tokens</code>、<code>output_tokens</code>；节省行：<code>cache_hit</code>（不参与成本合计）</td>
+<td><code>input_tokens</code></td>
+</tr>
+<tr class="even">
+<td><code>usage</code></td>
+<td>计费行记用量；<code>cache_hit</code> 行记被挡掉的 token（节省量）</td>
+<td><code>34</code></td>
+</tr>
+<tr class="odd">
+<td><code>unit</code></td>
+<td>同阶段同单位才能直接比</td>
+<td><code>tokens</code></td>
+</tr>
+<tr class="even">
+<td><code>unit_price</code></td>
+<td>单价占位；未填时为 <code>null</code></td>
+<td><code>null</code></td>
+</tr>
+<tr class="odd">
+<td><code>amount</code></td>
+<td>单价为 null 时为 <code>null</code>，不编造；<code>cache_hit</code> 行金额是节省额，不是成本</td>
+<td><code>null</code></td>
+</tr>
+<tr class="even">
+<td><code>basis</code></td>
+<td>估算/实测；本章为构造实测值</td>
+<td><code>measured_construct</code></td>
+</tr>
+<tr class="odd">
+<td><code>shared</code> / <code>extra</code></td>
+<td>共享与额外分列，不混算（回退/批处理为额外）</td>
+<td><code>True</code> / <code>False</code></td>
+</tr>
+<tr class="even">
+<td><code>note</code></td>
+<td>回退、批处理或节省行说明</td>
+<td><code>-</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>单价占位</strong>（price placeholder）：<code>fixtures/pricing_placeholders.json</code> 口径是 <code>per_1m_tokens</code>（与基础册第 51 章同口径；A2 的 per 1k 占位只写换算 ×1000，不改 A2），<code>input_per_1m_tokens</code>、<code>output_per_1m_tokens</code>、<code>cache_hit_per_1m_tokens</code> 全为 <code>null</code>。前两个是<strong>计费单价</strong>（每百万输入/输出 token 的价）；<code>cache_hit_per_1m_tokens</code> 是<strong>节省单价</strong>（被缓存挡掉的 token 若真去调用大约值多少，用来估“省了多少钱”），它不进成本。</p>
+<ul>
+<li><strong>成本公式</strong>：<code>cost = input_tokens / 1_000_000 × input_per_1m_tokens + output_tokens / 1_000_000 × output_per_1m_tokens</code>，只统计 <code>input_tokens</code>、<code>output_tokens</code> 计费行。</li>
+<li><strong>节省公式</strong>（单列，不相加）：<code>saving = cache_saved_tokens / 1_000_000 × cache_hit_per_1m_tokens</code>。</li>
+</ul>
+<p>单价为 <code>null</code> 时该行金额写“待填单价”：成本合计只在计费单价填齐时才算，<code>cache_hit_per_1m_tokens</code> 留空只让 <code>saving_amount</code> 为 <code>null</code>，<strong>不影响成本合计</strong>；账本分别用 <code>pending_price</code> 与 <code>saving_pending_price</code> 标出；示例单价只在 demo 与测试里临时填，不是报价。</p>
+<p><strong>用量口径</strong>：预算用 <code>tokens_est</code>，账单用 <code>usage_tokens</code>；夹具字段为 <code>requests.json</code> 的 <code>tokens_est</code>/<code>usage_input_tokens</code>/<code>usage_output_tokens</code> 与 <code>usage_log.json</code> 的 <code>input_tokens</code>/<code>output_tokens</code>（构造账单值）。成本用量只含 input/output（880 + 398 = 1,278）；被缓存挡掉的 52 token 记在 <code>cache_hit</code> 行，<code>cache_saved_tokens</code> 单列，<strong>不计入 <code>total_usage</code></strong>。</p>
+<p><strong>延迟读数</strong>：夹具键是 <code>cache_hit_total_ms</code>、<code>cache_miss_total_ms</code>、<code>fallback_total_ms</code>、<code>semantic_check_ms</code>、<code>route_ms</code>、<code>batch_total_ms</code>（毫秒，构造样本）；<code>latency_comparison</code> 算每组 P50/P95 并对比：<code>cache_hit_saved_*</code>（命中省多少）、<code>batch_extra_*</code>、<code>fallback_extra_*</code>（比未命中多多少）。<strong>P50/P95 用最近秩分位数</strong>：排序后取 <code>rank = ceil(pct / 100 × n)</code>（1 起）；算例：<code>cache_hit_total_ms</code> 为 <code>[2, 3, 3, 4, 3, 2, 4, 3]</code>，排序为 <code>[2, 2, 3, 3, 3, 3, 4, 4]</code>，P50 取第 4 个 = 3.0，P95 取第 8 个 = 4.0。与基础册第 51 章 <code>batchlab.percentile</code> 同定义；A2 <code>bench.py</code> 用 <code>round(pct/100 × (n−1))</code> 下标，样本量不同结果会不同（<code>[1,2,3,4]</code> 的 P50：本章 2、A2 口径 3），本章不改 A2。<code>usage_log.json</code> 的 <code>latency_ms</code> 是单条构造值，不进账本与 P50/P95。构造或本机读数不可跨机比较；没采样到的字段不填 0，<code>note</code> 写“未采样”。</p>
+<pre class="text"><code># python main.py demo-ledger（构造输出，节选）
+stage=input_tokens req=R001 usage=34 unit_price=None amount=None price_pending=待填单价 basis=measured_construct shared=True extra=False note=-
+totals={"currency": "CNY", "usage_by_stage": {"input_tokens": 880, "output_tokens": 398}, "total_usage": 1278, "cache_saved_tokens": 52, "total_amount": null, "pending_price": true, "saving_amount": null, "saving_pending_price": true, ...}
+== 填示例单价算一次（仅演示，示例单价不是报价） ==
+cost_only demo_total_amount=0.004944 pending_price=False usage_by_stage={'input_tokens': 880, 'output_tokens': 398} cache_saved_tokens=52 saving_amount=None saving_pending_price=True
+说明：成本合计只含 input/output 计费行；cache_hit 是节省行，单列，不相加。
+with_saving_price total_amount=0.004944 saving_amount=2.6e-05 pending_price=False
+cache_hit_total_ms p50_ms=3.0 p95_ms=4.0 n=8
+cache_miss_total_ms p50_ms=860.0 p95_ms=2100.0 n=8
+fallback_total_ms p50_ms=1900.0 p95_ms=3300.0 n=8
+batch_total_ms p50_ms=1000.0 p95_ms=2300.0 n=8
+compare={"cache_hit_saved_p50_ms": 857.0, "cache_hit_saved_p95_ms": 2096.0, "batch_extra_p50_ms": 140.0, "batch_extra_p95_ms": 200.0, "fallback_extra_p50_ms": 1040.0, "fallback_extra_p95_ms": 1200.0}</code></pre>
+<p><strong>算式核对</strong>：示例单价 <code>2.0</code> / <code>8.0</code> / <code>0.5</code>（仅演示，不是报价）。成本 <code>880 / 1_000_000 × 2.0 + 398 / 1_000_000 × 8.0 = 0.004944</code>；节省 <code>52 / 1_000_000 × 0.5 = 0.000026</code>（Python 显示 <code>2.6e-05</code>）。两者<strong>分开记</strong>，成本合计不是两数相加；只填前两个价时成本合计仍是 <code>0.004944</code>，<code>saving_amount</code> 为 <code>None</code>。</p>
+<p><strong>代码最小实践（L2）</strong>：<code>ledger.py</code>、<code>fixtures/pricing_placeholders.json</code>、<code>fixtures/usage_log.json</code>、<code>fixtures/latency_samples.json</code>、<code>main.py demo-ledger</code>；<code>check_cost_latency.py</code> 检查占位全为 null、口径 <code>per_1m_tokens</code>、null 时不算金额、含节省行与额外成本行、<code>usage_by_stage</code> 不含 <code>cache_hit</code>、<code>cache_saved_tokens=52</code>、示例单价下成本 <code>0.004944</code> 且节省额 <code>0.000026</code>、只填计费单价时成本仍能算出、P50 不大于 P95、<code>percentile([1,2,3,4], 50) == 2.0</code>、非法口径被拒；pytest 覆盖 null 占位、示例单价、只填计费单价、共享/额外、分位数与延迟对比、坏参数。</p>
+<p><strong>把这一节带走的一句话：成本账先列口径再填单价；<code>cache_hit</code> 是节省行，单列不相加；单价占位为 null 就不报金额；估算管预算、<code>usage</code> 管账；延迟看 P50 与 P95。</strong></p>
+</section>
+<section id="降级与回退隔离边界与-l3-地图" class="level2" data-number="10.8">
+<h2 data-number="10.8" class="anchored" data-anchor-id="降级与回退隔离边界与-l3-地图"><span class="header-section-number">10.8</span> 降级与回退、隔离边界与 L3 地图</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2/L3）</strong>：能写出五条降级回退路径；能说明缓存隔离底线与护栏分工；能说出哪些真实工具只给地图并标未验证。</p>
+</blockquote>
+<p>账上看到故障时服务怎么退？<strong>降级</strong>（degradation）是主路径不可用时切到保守但可用的路径；<strong>回退</strong>（fallback）是切到备用档位或跳过非关键环节。本章只覆盖五条路径：</p>
+<ol type="1">
+<li><strong>主路由失败</strong>（超时/错误/非 OK）→ 切 <code>fallback_tier</code> 最多一次；仍失败 → <code>degraded</code>（保守回复、错误信封或转人工），记录 <code>degraded_reason</code>，不无限重试。</li>
+<li><strong>缓存不可用</strong> → 默认 fail-open：跳过缓存，记录 <code>cache_error</code>；敏感数据始终 <code>no_store</code>。</li>
+<li><strong>语义缓存校验不确定</strong>（多实体、指代歧义、否定/条件难判）→ 按未命中处理，回源路由，记录拒绝原因。</li>
+<li><strong>预算不足</strong>（连 system 加当前 user 都超 <code>prompt_budget</code>）→ 返回 <code>over_budget</code> 拒绝或转人工，不静默截断。</li>
+<li><strong>批处理部分失败</strong> → 失败项有限重试后标记失败，成功项照常返回；整批全失败 <code>batch_status="failed"</code>、<code>ok_count=0</code>，每项保留 <code>error</code>；空批 <code>batch_status="empty"</code>。</li>
+</ol>
+<p><strong>缓存隔离底线</strong>（与“安全与隐私”的唯一交集，回链 A4）：鉴权、会话、凭证、个性化内容与含 PII 的请求不进共享缓存；键带作用域；租户之间不共享；日志不写原文 PII 与鉴权令牌，token 用量只记计数字段（回链 A5）。护栏与内容安全归 A4。 <strong>L3 地图（只给地图、入口与风险，标“未验证”）</strong>：下表四栏为“解决什么 / 风险 / 为什么不在本章验收 / 归哪章”；本章不安装、不接入。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>工具/能力</th>
+<th>解决什么</th>
+<th>风险</th>
+<th>为什么不在本章验收 / 归哪章</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>模型网关（如 LiteLLM）</td>
+<td>鉴权、配额、重试、熔断（失败率过高时停调）与降级</td>
+<td>配置错误放大故障；多供应商差异</td>
+<td>离线无网络密钥；接入归 A13/A15</td>
+</tr>
+<tr class="even">
+<td>托管键值缓存（如 Redis）</td>
+<td>TTL、淘汰、持久化、多实例一致性</td>
+<td>多实例不一致、fail-open 边界</td>
+<td>本章用 <code>dict</code>；部署归 A13/A15</td>
+</tr>
+<tr class="odd">
+<td>语义缓存框架 / 向量库（如 GPTCache）</td>
+<td>嵌入召回、索引更新、跨租户隔离</td>
+<td>模型漂移、索引陈旧、阈值偏差</td>
+<td>本章用字符 n-gram；评测归 A12</td>
+</tr>
+<tr class="even">
+<td>供应商批处理 API</td>
+<td>离线队列、完成通知、失败重投</td>
+<td>时延不可控、重投语义不一</td>
+<td>本章用本地 <code>batch.py</code>；接入归 A13/A15（后续章未指定，本章只给地图）</td>
+</tr>
+<tr class="odd">
+<td>成本监控 / 评测 / 部署引擎成本</td>
+<td>用量费用看板；模型能力回归评测（退化评测）；GPU 与引擎成本</td>
+<td>口径不一；评测集偏差；价格变化快</td>
+<td>分别归 A15、A12、A13/A14</td>
+</tr>
+</tbody>
+</table>
+<p>图 <a href="#fig-a10-fallback" class="quarto-xref">图&nbsp;<span>10.3</span></a> 按真实顺序（先按规则表选档 → 预算 → 精确缓存 → 语义缓存校验 → 路由与回退）画降级路径；校验拒绝或不确定走未命中回源，只有校验通过且命中才直接返回。</p>
+<div id="fig-a10-fallback" class="quarto-float quarto-figure quarto-figure-center anchored" alt="决策图：选档、预算、精确缓存命中与可用性、语义校验、路由回退与降级；底部批处理三态与 L3 未验证节点。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a10-fallback-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    A["请求"] --&gt; S["按规则表选档：tier 给窗口与输出预留"]
+    S --&gt; B{"预算够?"}
+    B -- "否" --&gt; B1["over_budget 拒绝或转人工"]
+    B -- "是" --&gt; C{"精确缓存可用?"}
+    C -- "否" --&gt; C1["精确缓存不可用，fail-open 跳过并记 cache_error，继续语义缓存"] --&gt; D["语义缓存校验?"]
+    C -- "是" --&gt; C2{"精确缓存命中?"}
+    C2 -- "是" --&gt; Z["命中返回并记账"]
+    C2 -- "否" --&gt; D
+    D -- "通过" --&gt; Z
+    D -- "拒绝或不确定" --&gt; E["按未命中回源"]
+    D -- "无候选" --&gt; E
+    E --&gt; F{"主路由成功?"}
+    F -- "是" --&gt; G["返回回答并记账"]
+    F -- "否" --&gt; H{"回退一次成功?"}
+    H -- "是" --&gt; G
+    H -- "否" --&gt; I["degraded 记录原因"]
+    J["批处理（独立队列）"] --&gt; K{"本批状态?"}
+    K -- "有成功项 ok" --&gt; L["逐项标记失败隔离并有限重试"] --&gt; G
+    K -- "全失败 failed" --&gt; M["ok_count=0 每项 error"]
+    K -- "空批 empty" --&gt; N["返回空批"]
+    L3["L3 未验证：模型网关熔断 · 托管缓存 · 批处理 API · 成本看板（A15） · 评测（A12）"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a10-fallback-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;10.3: 降级与回退决策（按真实顺序）：先按规则表选档（tier 给窗口与输出预留）；预算不足 over_budget；精确缓存命中则直接返回，未命中或不可用（fail-open 跳过）再进语义缓存；语义校验通过才命中返回，拒绝或不确定回源；主路由失败回退一次、仍失败 degraded；批处理部分失败只标失败项、全失败标 batch_status=failed；真实批处理 API 等 L3 项未验证。
+</figcaption>
+</figure>
+</div>
+<p><strong>三簇回顾</strong>：C-A10-1 路由与预算；C-A10-2 缓存与误命中；C-A10-3 成本核算与降级。</p>
+<p><strong>工具与官方入口</strong>（写作时主流做法，请查最新官方文档；只作地图，不安装、不绑版本）：</p>
+<ul>
+<li>模型网关/多供应商路由（写作时常见开源入口）：LiteLLM <a href="https://docs.litellm.ai/" class="uri">https://docs.litellm.ai/</a></li>
+<li>键值缓存与 TTL：Redis <a href="https://redis.io/docs/latest/" class="uri">https://redis.io/docs/latest/</a></li>
+<li>语义缓存框架：GPTCache <a href="https://gptcache.readthedocs.io/" class="uri">https://gptcache.readthedocs.io/</a></li>
+<li>延迟与成本口径：基础册第 51 章、第 58 章；监控告警与成本看板归 A15</li>
+</ul>
+<p><strong>明确不做什么</strong>：真实模型调用、供应商 SDK/网关接入、多供应商教程；真实云缓存、向量库、批处理 API；写死单价与模型名；真实账单；A4 护栏与内容安全；A12 评测体系与 LLM-as-judge；A13 Docker/Linux/部署/CI-CD；A14 推理引擎与 GPU 成本；A15 监控平台/看板；A16 合规法规；修改 A1–A9；新增数据事实；平台产品教程与就业承诺。</p>
+<p><strong>下一章的问题</strong>：成本与延迟的账记下来了，请求日志、token 用量、缓存命中与回退记录怎么清洗、脱敏、标注成可复用的数据？A11《数据管道与标注》接着回答。</p>
+<p>本节写作时的主流做法是：路由与预算前置、精确缓存优先并设 TTL 与作用域、语义缓存只作候选且命中后校验、鉴权与个性化数据不进共享缓存、可延后任务合批、成本与延迟按口径记账、失败时有限回退并留降级原因；本章只用离线桩与合成夹具演示，真实工具只给地图与官方入口，请查最新官方文档。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）离线环境与检查入口</strong>：在 <code>a10/</code> 建 venv、装工程门依赖（pytest/ruff；不需要 API key/模型/缓存服务）；运行 <code>python main.py check</code>、<code>python -m pytest -q</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>；记录输出（记到自己的笔记，或回填 <code>RUNS.md</code> 第 2 节表格）；说明离线边界与 <code>check_cost_latency.py</code> 查什么、不查什么（不是真实账单、模型评测或真实网关）。</li>
+<li><strong>（L1）模型路由与最小供应商接口</strong>：读 <code>router.py</code>、<code>fixtures/route_table.json</code>；运行 <code>python main.py demo-route</code>；说明路由维度、逻辑档位、<code>Provider</code> 接口与 <code>StubProvider</code>、失败回退一次与降级；<strong>实际改写一处</strong>：删掉某条规则的 <code>fallback_tier</code>（或写真实模型名），<code>main.py check</code>/pytest 应失败，记录输出后改回。</li>
+<li><strong>（L1）token 预算与裁剪</strong>：读 <code>token_budget.py</code>、<code>fixtures/requests.json</code>；运行 <code>python main.py demo-budget</code>；说明 <code>prompt_budget = 窗口 − 输出预留</code>、输出预留不能为 0、裁剪保留 system 与当前 user、估算 token 与 <code>usage</code> 的区别、连当前 user 都超预算怎么办；<strong>实际改写一处</strong>：把 <code>token_budget.compute_budget</code> 里的 <code>if output_reserve &lt;= 0:</code> 改成 <code>&lt; 0</code>，<code>main.py check</code>/pytest 应失败，再改回。</li>
+<li><strong>（L1）精确缓存、TTL 与隔离</strong>：读 <code>cache.py</code>、<code>fixtures/cache_cases.json</code>；运行 <code>python main.py demo-cache</code> 与 <code>python main.py demo-semantic</code>，记下三类误命中的拒绝原因与 <code>cross_tenant_miss</code> 的 <code>below_threshold</code>（与 §5 对照）；说明缓存键字段、TTL 过期、<code>scope</code>/<code>no_store</code>、租户隔离与 <code>max_entries</code> 淘汰；<strong>实际改写一处</strong>：从缓存键去掉 <code>tier</code> 或租户作用域（或把 <code>no_store</code> 改成 <code>shared</code>），<code>main.py check</code>/pytest 应失败，再改回。</li>
+<li><strong>（L2）语义缓存与三类误命中</strong>：读 <code>semantic_cache.py</code>、<code>fixtures/semantic_cache_cases.json</code>；运行 <code>python main.py demo-semantic</code>；对时间敏感、实体敏感、否定/条件变化各举一例并说明 <code>validate_hit</code> 怎么拦、为什么不确定按未命中、为什么跨租户返回 <code>below_threshold</code>；<strong>实际改写一处</strong>：让 <code>validate_hit</code> 跳过实体或否定校验，pytest 应失败，再改回。</li>
+<li><strong>（L2）批处理与部分失败</strong>：读 <code>batch.py</code>、<code>fixtures/batch_jobs.json</code>；运行 <code>python main.py demo-batch</code>；说明可批与不可批、批大小与等待窗、部分失败隔离、有限重试与用量汇总、<code>processing_ms</code> 的简化口径、<code>ok</code>/<code>failed</code>/<code>empty</code> 三种 <code>batch_status</code>、对成本和延迟的影响；<strong>实际改写一处</strong>：让单项失败抛错（或把交互请求放进批队列），<code>main.py check</code>/pytest 应失败，再改回。</li>
+<li><strong>（L2）成本核算表与延迟读数</strong>：读 <code>ledger.py</code>、<code>fixtures/pricing_placeholders.json</code>、<code>fixtures/usage_log.json</code>、<code>fixtures/latency_samples.json</code>；运行 <code>python main.py demo-ledger</code>；说明成本表的列与口径、<code>cache_hit_per_1m_tokens</code> 是节省单价（节省行单列、不计入成本合计）、单价 null 时为什么只给公式、估算/实测与共享/额外怎么分、最近秩 P50/P95 怎么算、延迟对比字段；在<strong>临时副本</strong>里填示例单价 <code>2.0</code> 与 <code>8.0</code>（标明“示例单价，不是报价”，不提交），核对成本合计 <code>0.004944</code>；再填 <code>cache_hit_per_1m_tokens=0.5</code> 核对节省额 <code>0.000026</code> 单列、成本合计不变；<strong>实际改写一处</strong>：在仓库夹具里填数字单价或写死模型名，<code>main.py check</code> 应失败，再改回。</li>
+<li><strong>（L2）降级回退与边界</strong>：读 §8 并运行相关 pytest；写出五条路径各自怎么回退或降级、记录什么；说明缓存隔离底线与 A4 护栏的分工；运行全部工程门与 pytest 并记录；如实记录未运行项（真实网关、云缓存、向量库、批处理 API、监控平台）。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2，可选）阈值与 TTL 敏感度</strong>：在本地夹具上调整语义相似度阈值、候选条数和 TTL，对比命中数、拒绝数与误拦数（<strong>误拦</strong>：本可命中但被保守拒掉的次数；构造数据），写 5–8 行分析说明阈值取舍；不接真实模型。</li>
+<li><strong>（L2）否定/条件标记清单扩充</strong>：给 <code>semantic_cache.py</code> 的否定与条件标记加 3–5 个新词或规则，补两条构造样例并跑 pytest；说明哪些词会带来误拦、如何避免一刀切。</li>
+<li><strong>（L3，🔴，可跳过）真实工具风险清单</strong>：一页纸列出模型网关、托管键值缓存、语义缓存框架/向量库、供应商批处理 API、成本监控各解决什么、风险、为什么不在本章验收、归哪章；标“未验证”，不安装、不接入。</li>
+<li><strong>（L3，🔴，可跳过）降级回退演练表</strong>：以五条路径为行，写“触发条件/动作/用户看到什么/记录什么/恢复方式”，对照本章实现说明哪些已本地演示、哪些只在真实网关或缓存服务里才有；标未验证。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li><strong>语义缓存误命中回归集（纸面 + 本地）</strong>：设计 20 条构造相似问对（时间、实体、否定/条件各若干），用本地相似度与 <code>validate_hit</code> 跑一遍，统计拦截与误拦；说明“阈值不是越高越好”，并给一条把回归用例加入 pytest 的建议；不接真实模型。</li>
+<li><strong>成本敏感度表（本地构造）</strong>：在成本核算表上增加“缓存命中率”“批大小”“回退比例”三个变量，用构造用量算三组对比（单价仍用占位或示例临时值，标估算），说明哪个变量对总成本影响最大、哪个先让延迟变差；不写成真实报价。</li>
+<li><strong><code>Provider</code> 扩展草图（纸面）</strong>：画出接第二个供应商时 <code>Provider</code> 接口、错误分类、超时与重试、配额、降级策略要改什么；说明哪些属于网关职责、哪些归 A13/A15、哪些本章不该做；不写 SDK 调用。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<ul>
+<li><strong>三件事</strong>：能按规则路由并算 token 预算（逻辑档位、最小 <code>Provider</code> 接口与教学桩、失败回退一次与降级、<code>prompt_budget = 窗口 − 输出预留</code>、裁剪保留 system 与当前 user、估算与 <code>usage</code> 分开）；能设计缓存并拦住三类误命中（缓存键字段、TTL、<code>scope</code>/<code>no_store</code> 与租户隔离、语义缓存只作候选、三类误命中各举一例、校验不确定按未命中）；能算成本与延迟并设计降级（成本核算表列与口径、null 占位不编金额、填占位后算成本、估算/实测与共享/额外、P50/P95 与缓存节省、五条降级回退路径、批处理可批与部分失败、如实写真实工具未验证）。</li>
+<li><strong>L1</strong>：必做 1–4；<strong>L2</strong>：L1 + 必做 5–8 + 本地工程门；<strong>L3</strong>：选做 3–4 或挑战 1–3 之一，可跳过。</li>
+<li><strong>数据口径</strong>：不新增数据事实/ID/schema/seed/gold；不改案例圣经；所有请求日志、用量、单价占位、缓存、相似问对、批任务、延迟样本均为构造示例；不含真实 PII、账号或密钥；不写死价格与模型名。</li>
+<li><strong>记录口径</strong>：真实模型/API/网关、云缓存、向量库、批处理 API、监控平台未运行项写入 <code>RUNS.md</code> 与 <code>CHECKLIST.md</code>，写“未运行/未验证”不写“已接入/已实测”；不把构造或本机读数写成平台真实账单、生产容量或模型能力评测。</li>
+<li><strong>不验收</strong>：真实模型调用与网关/SDK 接入；真实云缓存、向量库、批处理 API；写死单价与模型名；真实账单；A4 护栏、A12 评测、A13/A14 部署与推理优化、A15 监控看板、A16 合规；修改 A1–A9；新增数据事实；平台产品教程与就业承诺。</li>
+</ul>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<ol type="1">
+<li>模型路由看哪些维度？为什么路由目标用逻辑档位而不是写死模型名？最小 <code>Provider</code> 接口包含什么？主路由失败怎么回退、回退几次、仍失败怎么办？</li>
+<li>token 预算怎么算？输出预留为什么不能为 0？<code>estimate_tokens</code> 与 <code>usage</code> 的区别是什么？超预算时怎么裁剪、连当前 user 都超预算怎么办？</li>
+<li>精确缓存键包含哪些字段？TTL 解决什么？为什么个性化/鉴权数据不进共享缓存？租户之间怎么隔离？<code>no_store</code> 在哪一步拦截？缓存不可用时为什么默认 fail-open？</li>
+<li>语义缓存为什么不能“相似就直接返回”？时间敏感、实体敏感、否定/条件变化各举一例；<code>validate_hit</code> 看哪几项？校验不确定怎么处理、记录什么？</li>
+<li>批处理适合什么请求、不适合什么？部分失败怎么隔离？批处理对成本和延迟各有什么影响？为什么交互请求不排队等批？</li>
+<li>成本核算表有哪些列？单价占位为 null 时怎么算？成本公式与单位口径是什么？估算/实测、共享/额外怎么分？P50/P95 怎么算、缓存命中前后怎么对比？</li>
+<li>主路由失败、缓存不可用、语义校验不确定、预算耗尽、批处理部分失败各怎么回退或降级？缓存隔离底线是什么、护栏归哪章？本章明确不做什么，下一章 A11 问什么？</li>
+</ol>
+<p>参考思路：路由按规则表选逻辑档位；<code>Provider</code> 只示意统一返回形状，<code>StubProvider</code> 不接真实模型；失败回退一次，仍失败降级并记原因。预算 = 窗口 − 输出预留；裁剪保留 system 与当前 user；估算管预算，<code>usage</code> 管账；连当前 user 都超预算不静默截断。精确缓存键含档位、采样参数、归一化 prompt、版本、作用域；TTL 过期按未命中；敏感请求 <code>no_store</code>，租户级键不跨租户；缓存不可用 fail-open。语义缓存只生成候选，<code>validate_hit</code> 依次查 TTL 与作用域、时间、实体歧义/集合、否定与条件，不确定按未命中；跨租户返回 <code>below_threshold</code>。批处理只收可延后任务，单项失败隔离、有限重试；<code>ok</code>/<code>failed</code>/<code>empty</code> 三种状态。成本只含 input/output，<code>cache_hit</code> 是节省行、单列、不相加；单价 null 只给公式；P50/P95 用最近秩。降级五条：路由回退一次再降级、缓存故障 fail-open、校验不确定按未命中、预算不足拒绝、批处理单项失败隔离；护栏回 A4；真实工具只给地图、标未验证；下一章 A11 讲日志清洗与标注。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 L1 3–4 小时；L2 5–7 小时；L3 另计 1–3 小时或 1 周；CPU-only、离线、无 API/GPU/外部 DB/云；运行时无 API key、无模型或缓存服务（安装 pytest/ruff 联网一次）。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./09-fullstack-integration.html" class="pagination-link" aria-label="全栈联调">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">全栈联调</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./11-data-pipeline-annotation.html" class="pagination-link" aria-label="数据管道与标注">
+        <span class="nav-page-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

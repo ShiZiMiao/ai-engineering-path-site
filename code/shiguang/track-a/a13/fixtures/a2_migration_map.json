@@ -1,0 +1,76 @@
+{
+  "_notice": "构造示例/测试夹具，不是数据集；不用于业务读数/不进入案例圣经",
+  "source_engine": "sqlite",
+  "target_engine": "postgresql+pgvector",
+  "source_db_ref": "code/shiguang/track-a/a02/data/rag.sqlite3",
+  "source_schema": {
+    "chunks": [
+      "chunk_id TEXT PRIMARY KEY",
+      "doc_id TEXT NOT NULL",
+      "doc_type TEXT NOT NULL",
+      "strategy TEXT NOT NULL",
+      "text TEXT NOT NULL",
+      "start INTEGER NOT NULL",
+      "end INTEGER NOT NULL",
+      "vector BLOB NOT NULL"
+    ],
+    "index_meta": ["key TEXT PRIMARY KEY", "value TEXT NOT NULL"],
+    "chunks_fts": ["chunk_id UNINDEXED", "tokens"],
+    "meta_key": "chunk_count",
+    "vector_encoding": "array('d') BLOB; dim from a02/config.json embed_dim=256"
+  },
+  "target_schema": {
+    "a2_chunks": {
+      "columns": [
+        "chunk_id TEXT PRIMARY KEY",
+        "doc_id TEXT NOT NULL",
+        "doc_type TEXT NOT NULL",
+        "strategy TEXT NOT NULL",
+        "text TEXT NOT NULL",
+        "start INTEGER NOT NULL",
+        "end INTEGER NOT NULL",
+        "embedding vector(256) NOT NULL"
+      ],
+      "source": "chunks"
+    },
+    "a2_index_meta": {"columns": ["key TEXT PRIMARY KEY", "value TEXT NOT NULL"], "source": "index_meta"},
+    "a2_chunk_tokens": {"columns": ["chunk_id TEXT PRIMARY KEY", "tokens TEXT NOT NULL"], "source": "chunks_fts"}
+  },
+  "connection": {
+    "dsn_ref": "env:A13_A2_DB_DSN",
+    "password_ref": "env:A13_A2_DB_PASSWORD",
+    "pool_size": 5
+  },
+  "schema": {
+    "tables": ["a2_chunks", "a2_index_meta", "a2_chunk_tokens"],
+    "version_table": "schema_migrations"
+  },
+  "migration": {
+    "up_steps": [
+      "create_extension_vector",
+      "create_tables",
+      "backfill_rows_from_sqlite",
+      "create_indexes"
+    ],
+    "down_steps": ["drop_indexes", "drop_tables"],
+    "version_table": "schema_migrations"
+  },
+  "extensions": ["vector", "pgcrypto"],
+  "indexes": [
+    {"name": "idx_a2_chunks_embedding_hnsw", "column": "embedding", "method": "hnsw"},
+    {"name": "idx_a2_chunks_doc_id", "column": "doc_id", "method": "btree"}
+  ],
+  "backup": {
+    "before_migration": true,
+    "restore_command_ref": "ops/a13_restore_sqlite.sh",
+    "verified": true
+  },
+  "verify": ["row_count", "dimension_check", "nearest_neighbor_sample"],
+  "rollback": {
+    "trigger": "向量检索结果异常或迁移后行数不一致",
+    "keep_old_store": true,
+    "switch_back_ref": "ops/a13_switch_back_sqlite.sh",
+    "data_reconcile": "对切换期间新增文档按 doc_id 增量补写"
+  },
+  "verified_on_real_instance": false
+}

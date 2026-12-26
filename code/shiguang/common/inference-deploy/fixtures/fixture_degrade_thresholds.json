@@ -1,0 +1,58 @@
+{
+  "_notice": "测试夹具，不是数据集；不用于业务读数/不进入案例圣经",
+  "thresholds": {
+    "queue_ratio_warn": 0.5,
+    "p95_slo_s": 5.0,
+    "error_rate_warn": 0.05
+  },
+  "observation": {
+    "queue_ratio": 0.72,
+    "p95_total_s": 6.4,
+    "error_rate": 0.09
+  },
+  "ladder": [
+    {
+      "step": "queue_wait",
+      "trigger": "queue_ratio 达到 queue_ratio_warn",
+      "action": "新请求进入有限队列，超过 queue_limit 立即拒绝并返回 429",
+      "cost": "被拒请求由调用方重试或降级；尾延迟仍可能上升",
+      "recovery": "queue_ratio 回落到阈值以下并保持一个观测窗口"
+    },
+    {
+      "step": "shorten_output",
+      "trigger": "p95_total_s 达到 p95_slo_s",
+      "action": "把默认 max_output_tokens 降到服务端上限的一半，提示调用方缩短输出",
+      "cost": "回答长度受限，部分任务需拆分请求",
+      "recovery": "p95_total_s 回落到阈值以下且队列回落"
+    },
+    {
+      "step": "smaller_or_quantized_model",
+      "trigger": "error_rate 达到 error_rate_warn",
+      "action": "流量切到已过回归门禁的小模型或量化版本",
+      "cost": "质量有回退风险；必须已按评测协议复验并接入回归门禁",
+      "recovery": "错误率与延迟回到阈值内，经回归门禁确认后切回主版本"
+    },
+    {
+      "step": "async_or_cache",
+      "trigger": "持续过载（队列、P95、错误率同时超阈）",
+      "action": "低优先级请求转异步队列，命中缓存的请求直接返回缓存结果",
+      "cost": "交互体验下降，异步结果有延迟",
+      "recovery": "负载回落后按顺序逐级恢复，最后清空降级标记"
+    }
+  ],
+  "recovery_observation": {
+    "queue_ratio": 0.3,
+    "p95_total_s": 4.2,
+    "error_rate": 0.01
+  },
+  "rollback": {
+    "previous_version": "0.4.0",
+    "trigger": "降级版本质量或错误率超过回滚阈值",
+    "checklist": ["切回主版本配置引用", "确认回归门禁复验结果", "保留降级期间日志与指标"]
+  },
+  "degraded_version": {
+    "version_ref": "fixture-model-a-int4",
+    "quality_gate": "required",
+    "evaluation_evidence": "按评测协议复验并接入回归门禁（按名称引用，不写读数）"
+  }
+}

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="640" viewBox="0 0 1180 640" role="img" aria-labelledby="title desc">
+  <title id="title">语义缓存判定：候选生成与命中后校验（浅色）</title>
+  <desc id="desc">浅色版语义缓存判定：query 先按 scope 过滤（跨租户在候选前过滤，返回 below_threshold；no_store 不查），经字符 n-gram 余弦相似度找候选（阈值与 top-k）；候选必须依次过 TTL 与作用域、时间标记与新鲜度、歧义（或者/还是、多实体）与实体集合、否定/条件标记四道校验；全过才命中返回；任一不过或不确定则按未命中回源路由并记录拒绝原因。旁列三类误命中构造例子：今天/明天营业时间、SP001/SP003 成色、质量问题/非质量问题退换与满200/满100包邮。</desc>
+  <defs>
+    <marker id="arrow-a10s-1-light" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#52606d"/>
+    </marker>
+    <marker id="arrow-a10s-2-light" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#15803d"/>
+    </marker>
+  </defs>
+  <rect width="1180" height="640" fill="#ffffff"/>
+
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#1f2933">语义缓存：只生成候选，命中后必须校验</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" fill="#52606d">字符 n-gram 余弦只看字面，不是语义模型；校验不确定一律按未命中。构造示意。</text>
+
+  <!-- Step 1 -->
+  <rect x="40" y="100" width="180" height="80" rx="10" fill="#eef6ff" stroke="#2f6f9f" stroke-width="2"/>
+  <text x="130" y="128" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">新 query</text>
+  <text x="130" y="150" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">归一化 + 切词</text>
+  <text x="130" y="168" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#2f6f9f">scope 先查（no_store 不查）</text>
+
+  <!-- Step 2 -->
+  <rect x="250" y="100" width="230" height="80" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="365" y="128" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">相似度检索</text>
+  <text x="365" y="150" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">字符 1–2 gram 余弦</text>
+  <text x="365" y="168" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">≥ 阈值 0.55 → top 3 候选</text>
+
+  <!-- Gate column -->
+  <rect x="510" y="100" width="300" height="240" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="660" y="128" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">命中后校验 validate_hit</text>
+  <rect x="530" y="144" width="260" height="36" rx="8" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="660" y="167" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" fill="#1f2933">① TTL 过期？作用域一致？（lookup 前已按 scope 过滤）</text>
+  <rect x="530" y="190" width="260" height="36" rx="8" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="660" y="213" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" fill="#1f2933">② 时间标记与新鲜度一致？</text>
+  <rect x="530" y="236" width="260" height="36" rx="8" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="660" y="259" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" fill="#1f2933">③ 歧义与实体集合？（或者/还是、SPxxx）</text>
+  <rect x="530" y="282" width="260" height="36" rx="8" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="660" y="305" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" fill="#1f2933">④ 否定 / 条件标记一致？</text>
+
+  <!-- hit / reject -->
+  <rect x="860" y="100" width="280" height="76" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="1000" y="128" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">全过 → 命中，返回缓存答案</text>
+  <text x="1000" y="150" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">记 hits += 1；仍受 scope 限制</text>
+  <text x="1000" y="166" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#15803d">缓存节省计入成本核算表（只报用量）</text>
+
+  <rect x="860" y="196" width="280" height="76" rx="10" fill="#fef2f2" stroke="#b91c1c" stroke-width="2"/>
+  <text x="1000" y="224" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">任一不过 / 不确定 → 未命中</text>
+  <text x="1000" y="246" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">回源路由；不返回被拒答案</text>
+  <text x="1000" y="262" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#b91c1c">记录 rejected_reason，供 §7 账本与 §8 降级</text>
+
+  <!-- false hit examples -->
+  <rect x="40" y="390" width="540" height="150" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 4"/>
+  <text x="60" y="416" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">三类误命中（构造示例，答案均为合成，不是平台政策）</text>
+  <text x="60" y="440" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">时间敏感：“今天营业到几点？” → “明天营业到几点？”</text>
+  <text x="60" y="458" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">　　　　　时间词不同 → time_sensitive（TTL 短也不能替代校验）</text>
+  <text x="60" y="480" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">实体敏感：“SP001 的成色怎么样？” → “SP003 的成色怎么样？”</text>
+  <text x="60" y="498" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">　　　　　实体集合不同 → entity_mismatch</text>
+  <text x="60" y="520" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">否定/条件：“质量问题 15 天内可退换吗？” → “非质量问题…”；满 200 元 → 满 100 元</text>
+
+  <rect x="600" y="390" width="540" height="150" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 4"/>
+  <text x="620" y="416" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">拒绝原因与处理（构造示例）</text>
+  <text x="620" y="440" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">ttl_expired / scope_mismatch：过期或越界，直接不命中</text>
+  <text x="620" y="458" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">time_sensitive / entity_mismatch / negation_condition_changed</text>
+  <text x="620" y="476" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">uncertain：多实体、或者/还是、标记歧义 → 保守按未命中</text>
+  <text x="620" y="498" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">below_threshold：没有候选过阈值（含跨租户候选前被过滤）</text>
+  <text x="620" y="516" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">同一语义缓存遵守 no_store：鉴权/个性化/含 PII 不写入、不查询</text>
+
+  <!-- arrows -->
+  <path d="M 220 140 L 246 140" stroke="#52606d" stroke-width="2" fill="none" marker-end="url(#arrow-a10s-1-light)"/>
+  <path d="M 480 140 L 506 140" stroke="#52606d" stroke-width="2" fill="none" marker-end="url(#arrow-a10s-1-light)"/>
+  <path d="M 810 180 L 836 150 L 856 150" stroke="#15803d" stroke-width="2" fill="none" marker-end="url(#arrow-a10s-2-light)"/>
+  <text x="836" y="128" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#15803d">全过</text>
+  <path d="M 810 260 L 856 236" stroke="#52606d" stroke-width="2" fill="none" marker-end="url(#arrow-a10s-1-light)"/>
+  <text x="836" y="286" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#b91c1c">任一不过</text>
+  <path d="M 130 180 L 130 350 L 660 350 L 660 344" stroke="#52606d" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+  <text x="360" y="368" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">被拒或未命中 → 回源 §2 路由与 §3 预算</text>
+
+  <text x="40" y="580" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">图中阈值、候选数、实体与时间词清单均为构造配置；换成真实业务词表与嵌入模型时，需按数据重新校准阈值并保留回归集。</text>
+  <text x="40" y="604" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">不是真实平台政策，不是模型评测，不是生产缓存架构。</text>
+</svg>

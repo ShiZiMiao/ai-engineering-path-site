@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" role="img" aria-labelledby="title desc">
+  <title id="title">异步任务链路与可靠性（浅色）</title>
+  <desc id="desc">浅色版异步任务链路：客户端带 Idempotency-Key 发起 POST，服务端校验权限与租户后返回 202 与 job_id，任务写入内存存储并入队，worker 按状态机运行，失败时可重试并退避，成功后结果经 SSE 或轮询查询，同时向回调地址发送 HMAC 签名的 Webhook，本地回环接收器验签并按 event_id 去重；标注内存任务重启丢失、单进程边界。</desc>
+  <defs>
+    <marker id="arrow-a5j-light" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#52606d"/>
+    </marker>
+  </defs>
+  <rect width="1180" height="560" fill="#ffffff"/>
+
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#1f2933">异步任务：202 拿号、worker 排队、重试退避、幂等去重、签名回调</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" fill="#52606d">前台不站在灶台前等；同 key 同体复用同一 job，同 key 异体 409；内存实现单进程、重启丢失。</text>
+
+  <rect x="40" y="100" width="140" height="82" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <text x="52" y="126" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">客户端</text>
+  <text x="52" y="146" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">POST /escalations</text>
+  <text x="52" y="164" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">Idempotency-Key</text>
+
+  <rect x="204" y="100" width="154" height="82" rx="10" fill="#f0fdf4" stroke="#2f7d4f" stroke-width="2"/>
+  <text x="216" y="126" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">权限/租户/限流</text>
+  <text x="216" y="146" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">support 及以上</text>
+  <text x="216" y="164" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">tenant_id 只取主体</text>
+
+  <rect x="382" y="100" width="154" height="82" rx="10" fill="#eef6ff" stroke="#2f6f9f" stroke-width="2"/>
+  <text x="394" y="126" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">幂等键检查</text>
+  <text x="394" y="146" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">同体 → 同 job</text>
+  <text x="394" y="164" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#c2410c">异体 → 409</text>
+
+  <rect x="560" y="100" width="150" height="82" rx="10" fill="#eef6ff" stroke="#2f6f9f" stroke-width="2"/>
+  <text x="572" y="126" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">202 + job_id</text>
+  <text x="572" y="146" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">queued，Location 头</text>
+  <text x="572" y="164" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">任务写入内存存储</text>
+
+  <rect x="734" y="100" width="130" height="82" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <text x="746" y="126" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">内存队列</text>
+  <text x="746" y="146" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">deque</text>
+  <text x="746" y="164" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">单进程</text>
+
+  <rect x="888" y="100" width="130" height="82" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+  <text x="900" y="126" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">worker</text>
+  <text x="900" y="146" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">状态机</text>
+  <text x="900" y="164" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">重试 + 退避</text>
+
+  <rect x="1042" y="100" width="98" height="82" rx="10" fill="#f0fdf4" stroke="#2f7d4f" stroke-width="2"/>
+  <text x="1054" y="126" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">终态</text>
+  <text x="1054" y="146" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">succeeded</text>
+  <text x="1054" y="164" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#c2410c">failed</text>
+
+  <path d="M 180 141 L 204 141" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a5j-light)"/>
+  <path d="M 358 141 L 382 141" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a5j-light)"/>
+  <path d="M 536 141 L 560 141" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a5j-light)"/>
+  <path d="M 710 141 L 734 141" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a5j-light)"/>
+  <path d="M 864 141 L 888 141" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a5j-light)"/>
+  <path d="M 1018 141 L 1042 141" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a5j-light)"/>
+
+  <!-- 状态机第二行 -->
+  <rect x="734" y="222" width="130" height="66" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+  <text x="746" y="246" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#1f2933">retrying</text>
+  <text x="746" y="266" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">临时错误，限次</text>
+  <path d="M 940 182 L 940 200 L 799 200 L 799 222" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-a5j-light)"/>
+  <path d="M 864 255 L 888 255 L 888 182" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#arrow-a5j-light)"/>
+  <text x="664" y="318" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">queued → running → retrying → succeeded | failed</text>
+
+  <!-- 通知 -->
+  <rect x="1042" y="222" width="98" height="66" rx="10" fill="#fdf2f8" stroke="#be185d" stroke-width="2"/>
+  <text x="1054" y="246" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#1f2933">Webhook</text>
+  <text x="1054" y="266" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">HMAC 签名</text>
+  <path d="M 1091 182 L 1091 222" stroke="#be185d" stroke-width="2" marker-end="url(#arrow-a5j-light)"/>
+
+  <rect x="40" y="222" width="470" height="120" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="58" y="248" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">查询与通知</text>
+  <text x="58" y="270" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">GET /api/v1/jobs/{job_id}：状态、attempts、result、error_code、webhook_status；跨租户 404</text>
+  <text x="58" y="290" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">GET /api/v1/jobs/{job_id}/events：SSE 推送 {job_id,seq,status,attempts}，结束发 [DONE]</text>
+  <text x="58" y="310" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">callback_url 仅允许本地回环；请求头 X-A05-Timestamp / X-A05-Signature / X-A05-Event-Id</text>
+  <text x="58" y="330" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#475569">接收端：验签 + 时间窗口 + event_id 去重；投递失败重试，webhook_status 单独记</text>
+
+  <!-- 边界 -->
+  <rect x="560" y="360" width="580" height="128" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+  <text x="578" y="388" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">内存实现边界（教学简化）</text>
+  <text x="578" y="410" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">任务、幂等记录、队列、会话、限流计数都在进程内存：单进程、重启丢失、多实例不共享。</text>
+  <text x="578" y="430" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">worker 由命令/测试驱动，不启动后台线程；客户端不能通过请求体指定失败注入。</text>
+  <text x="578" y="450" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">生产持久化、外部队列/死信、分布式限流、托管 Webhook、HTTPS/SSRF 防护：L3 地图，未验证。</text>
+  <text x="578" y="472" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">口径：教学桩；合成账号/租户与构造请求夹具；不新增数据事实。</text>
+
+  <rect x="40" y="360" width="480" height="128" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="58" y="388" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">为什么要幂等</text>
+  <text x="58" y="410" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">客户端超时重发或代理重试，请求可能到两次；同一 Idempotency-Key 复用 job_id，</text>
+  <text x="58" y="430" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">worker 用 job_id 做一次且仅一次的业务落点（至少一次投递 + 幂等执行）。</text>
+  <text x="58" y="450" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">同 key 不同请求体 → 409 idempotency_conflict；key 不是认证凭证。</text>
+  <text x="58" y="472" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">回链：A3 审批幂等键（概念）、基础册第 62 章重试退避（客户端侧）、第 59 章 SSE 报文。</text>
+</svg>

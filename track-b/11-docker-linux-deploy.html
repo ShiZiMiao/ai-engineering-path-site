@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>11&nbsp; Docker、Linux 与上线部署 – AI 工程之路 · 方向 B：AI 算法</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./12-inference-optimization.html" rel="next">
+<link href="./10-business-metrics-experiment.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-7f7a761fbcf0e90f58cfa8d9ee79860b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-1bc72603ff3ce24096cb019407b2e565.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-7f7a761fbcf0e90f58cfa8d9ee79860b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./11-docker-linux-deploy.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 B：AI 算法</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 B：AI 算法</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-recommender-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">推荐系统全链路</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-feature-platform.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">特征平台与实时特征</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-recommender-advanced.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">推荐模型进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-search-algorithm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">搜索算法</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-advertising-algorithm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">广告算法</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-risk-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">风控与异常检测</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-ab-experiment-causal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">A/B 实验与因果</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-business-metrics-experiment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">业务指标与实验体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-docker-linux-deploy.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-compliance-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">合规与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-launch-retro-portfolio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">上线、复盘与作品集</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">11.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#上线链路从代码到可访问服务" id="toc-上线链路从代码到可访问服务" class="nav-link" data-scroll-target="#上线链路从代码到可访问服务"><span class="header-section-number">11.2</span> 上线链路：从代码到可访问服务</a></li>
+  <li><a href="#linux-服务五要素进程端口文件权限与本地服务" id="toc-linux-服务五要素进程端口文件权限与本地服务" class="nav-link" data-scroll-target="#linux-服务五要素进程端口文件权限与本地服务"><span class="header-section-number">11.3</span> Linux 服务五要素：进程、端口、文件、权限与本地服务</a></li>
+  <li><a href="#容器镜像配置与环境" id="toc-容器镜像配置与环境" class="nav-link" data-scroll-target="#容器镜像配置与环境"><span class="header-section-number">11.4</span> 容器镜像、配置与环境</a></li>
+  <li><a href="#配置环境变量与密钥" id="toc-配置环境变量与密钥" class="nav-link" data-scroll-target="#配置环境变量与密钥"><span class="header-section-number">11.5</span> 配置、环境变量与密钥</a></li>
+  <li><a href="#上线拓扑反向代理https域名与防火墙" id="toc-上线拓扑反向代理https域名与防火墙" class="nav-link" data-scroll-target="#上线拓扑反向代理https域名与防火墙"><span class="header-section-number">11.6</span> 上线拓扑：反向代理、HTTPS、域名与防火墙</a></li>
+  <li><a href="#日志健康检查与进程管理" id="toc-日志健康检查与进程管理" class="nav-link" data-scroll-target="#日志健康检查与进程管理"><span class="header-section-number">11.7</span> 日志、健康检查与进程管理</a></li>
+  <li><a href="#cicd-与回滚" id="toc-cicd-与回滚" class="nav-link" data-scroll-target="#cicd-与回滚"><span class="header-section-number">11.8</span> CI/CD 与回滚</a></li>
+  <li><a href="#存储上线路线sqlite-到-postgresql-与-pgvector" id="toc-存储上线路线sqlite-到-postgresql-与-pgvector" class="nav-link" data-scroll-target="#存储上线路线sqlite-到-postgresql-与-pgvector"><span class="header-section-number">11.9</span> 存储上线路线：SQLite 到 PostgreSQL 与 pgvector</a></li>
+  <li><a href="#共享最小代码与测试" id="toc-共享最小代码与测试" class="nav-link" data-scroll-target="#共享最小代码与测试"><span class="header-section-number">11.10</span> 共享最小代码与测试</a></li>
+  <li><a href="#常见失败与排查" id="toc-常见失败与排查" class="nav-link" data-scroll-target="#常见失败与排查"><span class="header-section-number">11.11</span> 常见失败与排查</a></li>
+  <li><a href="#下一章接口从能上线到跑得快" id="toc-下一章接口从能上线到跑得快" class="nav-link" data-scroll-target="#下一章接口从能上线到跑得快"><span class="header-section-number">11.12</span> 下一章接口：从能上线到跑得快</a></li>
+  <li><a href="#l3真实镜像vpshttpsci-与数据库地图" id="toc-l3真实镜像vpshttpsci-与数据库地图" class="nav-link" data-scroll-target="#l3真实镜像vpshttpsci-与数据库地图"><span class="header-section-number">11.13</span> 🔴 L3：真实镜像、VPS、HTTPS、CI 与数据库地图</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：B10、B2、B1 + 基础册第 11/12/13/15/36 章 ｜ <strong>设备</strong>：CPU 笔记本，离线（首次装 pytest/ruff 联网一次） ｜ <strong>层级</strong>：L1 必读 · L2 标准 · L3 🔴 可跳过</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：进程/端口/权限、健康检查与优雅停机、反向代理与 TLS 终止、配置与密钥分离、不可变镜像、结构化日志、发布门禁与回滚是原理层；Docker/nginx/Caddy/systemd/证书/CI/PostgreSQL/pgvector 是工具层，只给地图与链接。</li>
+<li><strong>前置</strong>：B10；B2（评测协议、模型能力回归门禁、复现清单）与 B1（数据卡、复现清单）是《这份工作的真实一天》与发布门禁的上游交付物，只按名称回链；基础册第 11/12/13/15/36 章直接前置；基础册第 6/10/21/62 章支撑；基础册第 53/54 章回链；基础册第 51 章只指向下一章。</li>
+<li><strong>本章目标</strong>：能画上线链路；能核对本机服务五要素；能检查镜像、配置与密钥；能校验反向代理/HTTPS；能设计日志、发布门禁与回滚并接入 B2 回归门禁；能写通用存储切换检查单。</li>
+<li><strong>产出物</strong>：<code>code/shiguang/common/docker-linux/</code> 公共包；<code>code/shiguang/track-b/b11/</code> 编排、回环演练、练习与测试；不加外部图。</li>
+<li><strong>核心概念</strong>：Linux 进程/文件/网络与本地服务；容器镜像、配置与环境；上线部署（反向代理/HTTPS/日志/进程管理/CI-CD 与回滚）；“真实一天”不计簇。</li>
+<li><strong>层级</strong>：L1 = 链路 + 进程/回环 + 配置密钥 + 最小链；L2 = 镜像清单 + 反向代理/HTTPS + 日志 + 发布门禁与回滚 + 存储检查单 + 工程门；L3 = 🔴 真实环境地图，可跳过。</li>
+<li><strong>数据与边界</strong>：不新增数据事实/ID/schema/seed/读数；“这份工作的真实一天”一节只按名称回链 B2/B10 交付物；夹具均为测试夹具；B 册没有既有 SQLite 降级存储，《存储上线路线》一节只做通用检查单，不连真实数据库、不装 PostgreSQL。</li>
+<li><strong>范围与算力</strong>：不重讲基础册第 11/12/13/15/21/36/62 章同层；不展开 B12/B13/B14 与基础册第 51 章；CPU-only、离线（首次装 pytest/ruff 联网一次），优先本机回环 <code>127.0.0.1</code>，不允许监听时用 <code>fallback</code> 并写 <code>skip</code>（不算通过）；无 GPU/API key/Docker/云服务器；L3 标“未验证”。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="11.1">
+<h2 data-number="11.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">11.1</span> 这份工作的真实一天</h2>
+<p>周三上午九点半，算法工程师拿着上周评测通过的版本：B2 留下的评测协议、回归门禁结果与复现清单，B10 的指标口径、看板与报告都在。负责人问：“这版能不能上线？出了问题十分钟内能不能回滚、能不能查到哪一层？”</p>
+<p>工程师按顺序核对。<strong>配置与密钥</strong>：端口、日志级别哪些外置；密钥只写引用名，<code>.env.example</code> 只有键名与占位值。<strong>版本与镜像</strong>：发布版本与构建标识（如 <code>service:0.2.0</code>，不用 <code>latest</code>），再看镜像静态清单——基础镜像固定标签、非 root、复制范围受 <code>.dockerignore</code> 约束、声明端口与健康检查；没有 Docker 只做静态检查。</p>
+<p><strong>本机服务</strong>：起最小回环服务，核对进程、端口、健康响应里的版本号与结构化日志；<code>/health</code> 返回 200 还不够，版本对不上可能是旧进程还占着端口。<strong>代理与 HTTPS</strong>：反向代理的上游端口、转发头、HTTPS 重定向、证书路径与自动续期；防火墙只放行 80 和 443，应用端口不对公网暴露。<strong>日志</strong>：时间、级别、请求 ID、路由、状态、耗时；口令、令牌与个人信息不进日志。</p>
+<p><strong>门禁与回滚</strong>：发布门禁任一红线不过就阻断，B2 的回归门禁结果缺失或为 <code>skip</code> 也阻断；回滚清单写明上一版本、旧配置引用与数据回退步骤。<strong>存储检查</strong>：B 册没有既有 SQLite 降级存储，《存储上线路线》一节只做通用存储切换检查单演练，不连接真实数据库、不装 PostgreSQL，不写“已完成迁移”。再演练一次失败发布：把发布清单副本去掉回归门禁字段或换成缺陷夹具，看门禁退出码非 0，按“进程 → 端口 → 反向代理 → 证书 → 日志 → 存储”分层定位，恢复后回绿。傍晚交发布记录、回滚清单与标 <code>skip</code> 的检查及原因。</p>
+<p>下面从《上线链路》起是 Docker、Linux 与上线部署的公共核心，镜像、部署与层级口径以公共源为准。</p>
+<!-- BEGIN SHARED -->
+</section>
+<section id="上线链路从代码到可访问服务" class="level2" data-number="11.2">
+<h2 data-number="11.2" class="anchored" data-anchor-id="上线链路从代码到可访问服务"><span class="header-section-number">11.2</span> 上线链路：从代码到可访问服务</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能画出从代码到可访问服务的上线链路，说出每段职责与故障落点；能解释“在我机器上能跑”为什么不等于可上线。</p>
+</blockquote>
+<p>本地脚本能跑只证明“代码在这台机器、这个终端、这组环境变量下能跑”。<strong>上线部署</strong>（Deployment，把固定版本代码、配置与依赖放到目标环境稳定提供服务；类比：定稿排版印刷上柜）要回答三个问题：请求经过哪几段？每段拿什么证据？出故障先回滚还是先定位？</p>
+<p>本章沿三个概念簇展开：<strong>C-DEP-1 Linux 进程/文件/网络与本地服务</strong>；<strong>C-DEP-2 容器镜像、配置与环境</strong>；<strong>C-DEP-3 上线部署（反向代理/HTTPS/日志/进程管理/CI/CD 与回滚）</strong>。完整链路如 <a href="#fig-dep-1-chain" class="quarto-xref">图&nbsp;<span>11.1</span></a>：用户与域名 → DNS → 防火墙/安全组 → 反向代理与 HTTPS → 进程/服务 → 存储。<strong>部署</strong>（把某版本放到目标环境）与<strong>发布</strong>（切换流量或启用新版本）分开说；本章以发布门禁与回滚为主，灰度、金丝雀只点名。</p>
+<div id="fig-dep-1-chain" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dep-1-chain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    U[用户 / 域名] --&gt; D[DNS：域名解析到入口 IP]
+    D --&gt; F[防火墙 / 安全组：只放行 80/443]
+    F --&gt; R[反向代理 / HTTPS：统一入口与 TLS 终止]
+    R --&gt; P[进程 / 服务：监听本机端口]
+    P --&gt; S[存储：本地文件或数据库]
+    L[结构化日志 + 请求 ID] -.-&gt; R
+    L -.-&gt; P
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dep-1-chain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;11.1: 上线链路：用户/域名 → DNS → 防火墙/安全组 → 反向代理与 HTTPS → 进程/服务 → 存储；每段的输入输出与证据决定故障时先查哪一层。
+</figcaption>
+</figure>
+</div>
+<div id="tbl-dep-1-layers" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dep-1-layers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.1: 上线链路各层职责与故障落点
+</figcaption>
+<div aria-describedby="tbl-dep-1-layers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>层</th>
+<th>职责</th>
+<th>输入 → 输出</th>
+<th>故障时先看什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DNS</td>
+<td>把域名解析到入口地址</td>
+<td>域名 → IP</td>
+<td>解析记录、TTL、是否指向旧机器</td>
+</tr>
+<tr class="even">
+<td>防火墙/安全组</td>
+<td>只开放必要端口</td>
+<td>公网流量 → 允许/拒绝</td>
+<td>放行端口、来源网段、规则顺序</td>
+</tr>
+<tr class="odd">
+<td>反向代理/HTTPS</td>
+<td>接受外部请求、转发上游、终止 TLS</td>
+<td>HTTPS 请求 → 上游 HTTP 请求</td>
+<td>代理错误日志、证书有效期、上游端口</td>
+</tr>
+<tr class="even">
+<td>进程/服务</td>
+<td>执行逻辑并响应健康检查</td>
+<td>请求 → 响应</td>
+<td>进程存活、退出码、端口占用、健康响应</td>
+</tr>
+<tr class="odd">
+<td>存储</td>
+<td>持久化数据</td>
+<td>读写请求 → 数据</td>
+<td>连接配置、磁盘空间、迁移状态、备份</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>排查顺序是<strong>先看链路哪段返回错误</strong>，再在该层内定位：服务起不来先看进程与启动日志；代理 502 先确认上游进程与端口；证书过期先看证书路径与续期任务。</p>
+<p><strong>在我机器上能跑</strong>依赖四样本地条件：目录与权限、当前终端的环境变量、已装好的依赖版本、没有别的进程占用端口。上线要把这些条件写进清单：版本、配置、依赖、启动方式、健康检查、日志位置与回滚目标。</p>
+</section>
+<section id="linux-服务五要素进程端口文件权限与本地服务" class="level2" data-number="11.3">
+<h2 data-number="11.3" class="anchored" data-anchor-id="linux-服务五要素进程端口文件权限与本地服务"><span class="header-section-number">11.3</span> Linux 服务五要素：进程、端口、文件、权限与本地服务</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能解释端口被占、进程没退、换机器找不到文件、关了终端服务就停四类现象；能按 README 起停本机回环最小服务并读健康状态、端口、退出码与日志。</p>
+</blockquote>
+<p>基础册第 11 章与基础册第 12 章讲过 Linux 文件树、权限、进程与网络诊断的基础命令，本节只把它们放到上线语境。本节进入第一个概念簇 <strong>C-DEP-1 Linux 进程/文件/网络与本地服务</strong>：一个能对外工作的服务由五件事决定（<a href="#fig-dep-2-process" class="quarto-xref">图&nbsp;<span>11.2</span></a>）：<strong>进程</strong>（Process，正在运行的程序实例；类比：值班的店员）、<strong>端口</strong>（Port，进程在网络上的取餐窗口）、<strong>文件</strong>（服务读取的配置、代码与日志落盘位置）、<strong>权限</strong>（谁能读写哪些文件、以哪个用户运行）、<strong>网络</strong>（监听地址与端口、能否被代理访问）。<strong>退出码</strong>（Exit Code，进程结束时返回的整数，0 通常表示正常结束，非 0 表示失败）与<strong>信号</strong>（Signal，操作系统发给进程的通知，如请求终止）决定停机和重启方式。</p>
+<div id="fig-dep-2-process" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dep-2-process-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<p><code>{mermaid flowchart LR     W[启动目录 + 环境变量 + 配置文件] --&gt; P[进程：pid、运行用户、权限]     P --&gt; H[监听 127.0.0.1:端口]     H --&gt; K[健康检查 /health]     P --&gt; G[结构化日志落盘]     P --&gt; E[退出码 / 信号 / 优雅停机]</code></p>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dep-2-process-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;11.2: 本机服务的五个要素：启动目录、环境变量与配置文件决定进程行为；进程监听回环端口；健康检查与结构化日志提供运行证据；退出码与停机信号决定重启方式。
+</figcaption>
+</figure>
+</div>
+<p><strong>本机回环最小服务</strong>（Loopback Service，只监听 <code>127.0.0.1</code> 的本地服务；类比：只在店内试营业的柜台）是 L1/L2 练习对象：用标准库起 HTTP 服务，提供 <code>/health</code> 与 <code>/version</code>，日志写成 JSON 行；不需要 Docker、服务器或外网。共享包 <code>code/shiguang/common/docker-linux/</code> 的 <code>mini_service.py</code> 就是这个服务，启动与探测命令见共享代码一节。<strong>健康检查</strong>（Health Check，向约定路径发请求并检查状态码与响应字段；类比：班前点名）回答“现在能不能接活”，不只是“进程存在”。</p>
+<div id="tbl-dep-2-five" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dep-2-five-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.2: 本机服务常见现象与证据
+</figcaption>
+<div aria-describedby="tbl-dep-2-five-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>现象</th>
+<th>常见原因</th>
+<th>先看证据</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>端口被占</td>
+<td>旧进程仍在监听同一端口</td>
+<td>启动日志、监听端口与 pid</td>
+</tr>
+<tr class="even">
+<td>进程没退或已死</td>
+<td>启动失败或主进程退出</td>
+<td>退出码、启动日志</td>
+</tr>
+<tr class="odd">
+<td>换机器找不到文件</td>
+<td>相对路径依赖启动目录</td>
+<td>启动目录、配置绝对路径</td>
+</tr>
+<tr class="even">
+<td>关了终端服务就停</td>
+<td>前台进程随会话结束收到终止信号</td>
+<td>进程管理器、重启策略</td>
+</tr>
+<tr class="odd">
+<td>版本没切换</td>
+<td>旧进程占着端口，新版本没起来</td>
+<td>健康响应里的 <code>version</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>优雅停机</strong>（Graceful Shutdown，收终止信号后停收新请求、完成在途请求再退出；类比：打烊先接待完客人再关门）用信号处理和超时控制实现，避免请求被硬切断。共享 <code>health</code> 子命令既能读状态夹具，也能只连 <code>127.0.0.1</code> 做一次真实探测；<code>--url</code> 不可达记 <code>fail</code>、退出 1（不是 <code>skip</code>）；不允许监听时用 <code>--fixture</code> 夹具，或在 <code>c03</code> 用 <code>fallback</code> 输出 <code>skip</code> 并写原因。</p>
+</section>
+<section id="容器镜像配置与环境" class="level2" data-number="11.4">
+<h2 data-number="11.4" class="anchored" data-anchor-id="容器镜像配置与环境"><span class="header-section-number">11.4</span> 容器镜像、配置与环境</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能区分虚拟环境、容器与虚拟机，说清镜像、容器、镜像仓库与分层构建；能按静态清单检查 Dockerfile 与 <code>.dockerignore</code> 并指出至少三类风险（无 Docker，不声称实跑镜像）。</p>
+</blockquote>
+<p>这是第二个概念簇 <strong>C-DEP-2 容器镜像、配置与环境</strong>。<strong>虚拟环境</strong>（隔离 Python 解释器与依赖的目录）、<strong>容器</strong>（把程序、依赖与运行环境打包后隔离运行的进程）与<strong>虚拟机</strong>（虚拟出整台计算机并运行独立操作系统）解决不同层次的问题（<a href="#tbl-dep-3-isolation" class="quarto-xref">表&nbsp;<span>11.3</span></a>）：venv 管依赖冲突，容器管运行环境一致，虚拟机隔离整台系统、更重。容器共享宿主内核，启动快、体积小，但不自动管好配置、密钥、持久化与安全加固。</p>
+<div id="tbl-dep-3-isolation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dep-3-isolation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.3: 虚拟环境、容器与虚拟机的边界
+</figcaption>
+<div aria-describedby="tbl-dep-3-isolation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>方案</th>
+<th>解决什么</th>
+<th>不解决什么</th>
+<th>类比</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>虚拟环境</td>
+<td>Python 依赖与解释器隔离</td>
+<td>系统库、运行环境差异</td>
+<td>只装好一套工具的工位</td>
+</tr>
+<tr class="even">
+<td>容器</td>
+<td>依赖与运行环境打包一致</td>
+<td>配置/密钥管理、数据持久化、安全加固</td>
+<td>封好并贴上标签的集装箱</td>
+</tr>
+<tr class="odd">
+<td>虚拟机</td>
+<td>整台系统隔离</td>
+<td>更重、启动慢，仍需配置与密钥管理</td>
+<td>单独租一间带全套设备的房子</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>镜像</strong>（Image，只读构建产物，含运行所需文件与启动指令；类比：集装箱的装箱单和封条）经<strong>镜像仓库</strong>（Registry，存储与分发镜像的服务；类比：港口仓库）分发；运行实例叫<strong>容器</strong>。镜像按层构建，<strong>分层构建</strong>（每条构建指令一层，未变化的层可复用缓存）与<strong>构建上下文</strong>（构建时能访问到的目录范围）决定构建速度与泄漏风险。<strong>Dockerfile</strong> 是构建指令清单，<code>.dockerignore</code> 排除不应进入上下文的文件。<strong>不可变镜像</strong>（同一标签产物不再被覆盖，变更发新标签；类比：每版合同编号唯一）与<strong>可复现构建</strong>（固定输入、依赖与基础镜像标签下重新得到等价产物）让回滚有明确目标。</p>
+<p>无 Docker 时，本章用<strong>静态清单校验</strong>（读 Dockerfile 与 <code>.dockerignore</code> 按契约检查关键指令；不执行 <code>docker build</code>，结果不等于构建或运行成功）替代实跑。检查项与风险见共享 <code>image</code> 子命令：基础镜像固定标签、<code>WORKDIR</code>、<code>COPY</code> 范围、最后一条 <code>USER</code> 非 root、<code>EXPOSE</code> 与 <code>HEALTHCHECK</code>、<code>.dockerignore</code> 覆盖 <code>.env</code>/<code>.git</code>/<code>.venv</code>/日志与缓存、镜像标签带版本或哈希而非 <code>latest</code>；通过不等于镜像安全或构建成功。</p>
+</section>
+<section id="配置环境变量与密钥" class="level2" data-number="11.5">
+<h2 data-number="11.5" class="anchored" data-anchor-id="配置环境变量与密钥"><span class="header-section-number">11.5</span> 配置、环境变量与密钥</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能写配置与密钥分离清单，区分配置、环境变量与密钥；能说明 <code>.env.example</code> 中密钥键只列键名与占位值、其他键不得含密钥值、密钥不得进代码/镜像/日志/仓库，并用共享 <code>config</code> 子命令检查。</p>
+</blockquote>
+<p><strong>配置</strong>（Config，随环境变化的非敏感设置，如监听端口、日志级别、开关；类比：不同门店的营业时间表）与<strong>密钥</strong>（Secret，访问外部资源或数据所需的凭据，如 API key、数据库口令；类比：保险柜钥匙）必须分开。<strong>环境变量</strong>（进程启动时从环境中读到的键值对）是注入配置与密钥的常见方式；镜像、源码与日志只出现配置键与<strong>密钥引用名</strong>（如 <code>SHIGUANG_API_KEY</code>，真正值在运行环境里），不出现密钥值（<a href="#tbl-dep-4-config" class="quarto-xref">表&nbsp;<span>11.4</span></a>）。</p>
+<div id="tbl-dep-4-config" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dep-4-config-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.4: 配置、环境变量与密钥的存放边界
+</figcaption>
+<div aria-describedby="tbl-dep-4-config-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>例子</th>
+<th>放哪里</th>
+<th>能否进仓库/镜像/日志</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>配置</td>
+<td>端口、日志级别、开关</td>
+<td>配置文件或环境变量</td>
+<td>可（非敏感）</td>
+</tr>
+<tr class="even">
+<td>密钥引用名</td>
+<td><code>SHIGUANG_API_KEY</code></td>
+<td>配置与 <code>.env.example</code></td>
+<td>可（只写键名）</td>
+</tr>
+<tr class="odd">
+<td>密钥值</td>
+<td>API key、数据库口令</td>
+<td>运行环境或密钥管理服务</td>
+<td>不可</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>共享 <code>config</code> 子命令按契约检查：配置必需键是否齐全；<code>credential_refs</code> 是否只放合法环境变量引用名；配置是否出现明文密钥样式（如 <code>sk-</code> 开头令牌、含口令连接串、<code>password=...</code>）；<code>listen_port</code> 是否在 1–65535；<code>.env.example</code> 中必需密钥键齐全且为占位值（其他键可写普通值，但不得命中密钥样式）；可选的环境变量值文件是否缺键或仍是占位值。密钥不进 Git、镜像、日志与错误信息；本机用未提交的 <code>.env</code> 或系统环境变量；轮换时改值不改键名并记录生效版本。缺环境变量值文件时该项 <code>skip</code>，<code>status</code> 记 <code>ok_with_skip</code>（不是全通过），退出码 1。</p>
+</section>
+<section id="上线拓扑反向代理https域名与防火墙" class="level2" data-number="11.6">
+<h2 data-number="11.6" class="anchored" data-anchor-id="上线拓扑反向代理https域名与防火墙"><span class="header-section-number">11.6</span> 上线拓扑：反向代理、HTTPS、域名与防火墙</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能解释 TLS 终止、为什么应用端口不直接暴露、防火墙最小放行原则；能用结构化配置夹具校验反向代理与 HTTPS 清单，并区分静态校验与真实引擎执行。</p>
+</blockquote>
+<p><strong>反向代理</strong>（Reverse Proxy，站在服务前统一接收外部请求、按规则转发给内部上游；类比：门口前台兼安检）负责统一入口、按域名或路径转发、补充转发头、终止 TLS 与处理静态资源。<strong>上游</strong>（Upstream，代理后面真正处理请求的服务，如监听 <code>127.0.0.1:8080</code> 的本机进程）只监听回环地址，应用端口不直接对公网暴露。<strong>转发头</strong>（Forwarded Headers，代理告诉上游原始协议、客户端地址与请求标识的头，如 <code>Host</code>、<code>X-Forwarded-For</code>、<code>X-Forwarded-Proto</code>、<code>X-Request-Id</code>）让上游生成正确链接并串起日志。</p>
+<p><strong>HTTPS</strong> 用 TLS 保护传输并验证身份。<strong>TLS</strong> 是 HTTPS 底层的加密传输协议，负责加密内容并校验对端身份；<strong>证书</strong>是站点的身份证明，写有域名与有效期，过期或域名不匹配会让握手失败。<strong>TLS 终止</strong>（TLS Termination，在反向代理上解密外部 HTTPS 请求，再把内部请求转给上游；类比：前台拆掉外包装、核验身份后把单据送进后场）让证书集中管理，上游只处理明文回环流量。<strong>DNS</strong>（Domain Name System，把域名解析成入口 IP 的系统）决定用户找到哪台入口；<strong>防火墙/安全组</strong>（Firewall / Security Group，控制哪些端口与来源可进入的规则；类比：门卫的放行名单）只放行 80 与 443，管理入口不进公网白名单。证书路径、有效期与<strong>续期</strong>（Renewal，在证书过期前自动重新签发并重载代理；手动续期容易忘，过期会让 HTTPS 直接失败）必须列进检查清单。</p>
+<p>无真实 nginx/Caddy 时，<code>proxy</code> 子命令对结构化配置夹具做静态校验：域名是否为空或占位值；<code>upstream</code> 是否在允许的回环主机与合法端口；监听端口是否只含 80/443 且包含 443；转发头是否齐全；HTTPS 是否启用、是否开启 HTTP 到 HTTPS 重定向、证书路径是否非空；续期方式与自动续期是否为真；暴露端口与上游端口是否超出允许范围；代理健康检查路径是否指向 <code>/health</code>。缺续期字段时输出 <code>skip</code> 并写原因。静态校验只回答“配置清单写对了没有”，不是“真实代理已握手成功”；工具层只给 nginx、Caddy、Let’s Encrypt 等官方入口，配置语法请查最新文档。</p>
+</section>
+<section id="日志健康检查与进程管理" class="level2" data-number="11.7">
+<h2 data-number="11.7" class="anchored" data-anchor-id="日志健康检查与进程管理"><span class="header-section-number">11.7</span> 日志、健康检查与进程管理</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能设计结构化日志字段与脱敏规则；能解释请求 ID 如何串起一次请求；能用进程状态、退出码、端口与日志排查服务起不来、502 与版本未切换。</p>
+</blockquote>
+<p><strong>结构化日志</strong>（Structured Log，每条日志是带固定字段的 JSON 行；类比：统一格式的值班记录表）让日志可检索、可聚合、可关联。最小字段见 <a href="#tbl-dep-5-log" class="quarto-xref">表&nbsp;<span>11.5</span></a>。日志落盘要写清目录与保留策略；<strong>日志轮转</strong>（按大小或日期切分并清理旧日志）避免磁盘被占满。脱敏在先：口令、令牌、连接串、个人信息一律不进日志，请求体只记必要字段与长度。共享 <code>mini_service.py</code> 返回 <code>X-Request-Id</code> 并把请求字段写成 JSON 行。</p>
+<div id="tbl-dep-5-log" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dep-5-log-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.5: 结构化日志最小字段
+</figcaption>
+<div aria-describedby="tbl-dep-5-log-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>字段</th>
+<th>含义</th>
+<th>脱敏/边界</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ts</code></td>
+<td>时间</td>
+<td>保留</td>
+</tr>
+<tr class="even">
+<td><code>level</code></td>
+<td>级别</td>
+<td>保留</td>
+</tr>
+<tr class="odd">
+<td><code>request_id</code></td>
+<td>请求 ID，随响应头与日志传递</td>
+<td>保留</td>
+</tr>
+<tr class="even">
+<td><code>route</code></td>
+<td>路由路径</td>
+<td>不记完整查询串里的敏感参数</td>
+</tr>
+<tr class="odd">
+<td><code>status</code></td>
+<td>状态码</td>
+<td>保留</td>
+</tr>
+<tr class="even">
+<td><code>latency_ms</code></td>
+<td>延迟毫秒</td>
+<td>保留</td>
+</tr>
+<tr class="odd">
+<td><code>error_type</code></td>
+<td>错误分类</td>
+<td>不写原始令牌或口令</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>进程管理器</strong>（Process Manager，负责启动、监控、失败重启与日志接管的程序；类比：值班排班表）让服务在异常退出后恢复，并限制重启风暴；systemd 等工具属工具层。无管理器时，可前台起服务并记录 pid、端口、健康响应与退出码。排查“服务起不来”：看启动日志与退出码 → 看端口是否被占 → 看配置与必需环境变量 → 看依赖与权限。“502”说明代理连不上上游：先查上游进程、端口与健康检查。“版本没切换”常见原因是旧进程仍占端口，用 <code>version</code> 核对。</p>
+</section>
+<section id="cicd-与回滚" class="level2" data-number="11.8">
+<h2 data-number="11.8" class="anchored" data-anchor-id="cicd-与回滚"><span class="header-section-number">11.8</span> CI/CD 与回滚</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能列出发布门禁应包含的检查，把回归门禁与复现清单接入发布流程；能演示一次失败发布并按版本/配置/迁移回滚。</p>
+</blockquote>
+<p><strong>CI/CD</strong>（Continuous Integration / Continuous Delivery，持续集成把代码检查与测试自动化，持续交付把构建、验证与发布串成可重复流水线；类比：交接班清单与固定验收流程）把上线前检查变成门禁。<strong>发布门禁</strong>（Release Gate，版本进入发布前的必过检查集合；类比：登机前安检，任一红线不过就不放行）至少包含：lint、格式、测试、编译、发布清单检查、健康检查，以及上游的模型能力回归门禁与复现清单引用。任一红线失败，或回归门禁结果缺失/为 <code>skip</code>，门禁都以非零退出码阻断发布。</p>
+<p><strong>回滚</strong>（Rollback，发布失败时按版本、配置或数据迁移步骤恢复到上一个已知可用状态；类比：按撤销按钮回到上一版；本章指服务版本、配置与数据迁移的回滚，不指训练 checkpoint 回退）必须在发布前准备好：上一个版本或镜像标签、旧配置引用、数据迁移回退步骤、回滚触发条件与负责人。<strong>迁移</strong>（按版本化步骤把数据结构从旧形态改到新形态）往往最难自动回退，回滚清单要写清切换期间新增数据怎么对账。共享 <code>release</code> 子命令读取发布清单夹具，检查：必填字段、版本与构建标识（拒绝 <code>latest</code>）、密钥扫描与只放引用、健康检查、日志字段、回归门禁与复现清单引用、发布前检查项、回归门禁结果、回滚字段；存储迁移段缺省 <code>skip</code>（<code>ok_with_skip</code>）；回归门禁结果缺失或 <code>skip</code> 记 <code>fail</code>，阻断发布。</p>
+</section>
+<section id="存储上线路线sqlite-到-postgresql-与-pgvector" class="level2" data-number="11.9">
+<h2 data-number="11.9" class="anchored" data-anchor-id="存储上线路线sqlite-到-postgresql-与-pgvector"><span class="header-section-number">11.9</span> 存储上线路线：SQLite 到 PostgreSQL 与 pgvector</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能写通用存储上线切换检查单并跑配置校验；能说清 SQLite 与 PostgreSQL/pgvector 的配置、迁移、备份与回滚差异；不连接真实数据库、不安装 PostgreSQL。</p>
+</blockquote>
+<p>基础册第 21 章讲了 SQL 与 SQLite 的边界（<strong>嵌入</strong>与<strong>向量检索</strong>的定义见基础册第 53、54 章）。本地阶段常用 SQLite 或本地文件存储，结构简单、零运维；上线后若需要并发写入、远程访问、权限管理与向量检索，常见路线是 <strong>PostgreSQL</strong> 加 <strong>pgvector</strong>（PostgreSQL 的向量扩展）。<strong>向量</strong>是一串数字（如 128 个数），<strong>嵌入</strong>（Embedding）把文本等对象表示成向量，语义相近的对象向量也相近；<strong>向量列</strong>就是存这些数字数组的表列，<strong>向量维度</strong>就是数组长度（所有行必须一致）。<strong>连接串</strong>（DSN，描述数据库地址、库名与认证方式的字符串）必须用引用名注入而非明文写进配置；<strong>扩展</strong>（给数据库增加功能的模块，如向量类型）与<strong>索引</strong>（加速查询的数据结构，向量列常用近似最近邻索引：不全量比对，先找最像的几个）随迁移一起版本化；备份与恢复要验证可恢复；验证查询核对行数、向量维度是否与嵌入模型一致、近邻抽样是否合理。数据量小、单机本地可用 SQLite；需要多实例、远程连库或向量检索再考虑 PostgreSQL/pgvector。</p>
+<p><strong>存储上线切换</strong>（Storage Cutover，把持久化从旧存储切到新存储并验证与回退；类比：换仓库并清点库存）的通用五步检查单见共享 <code>storage</code> 子命令：连接配置与密钥引用、schema 与迁移（含 up/down 与版本表）、扩展与索引覆盖、迁移前备份与恢复验证、验证查询与回滚计划（保留旧存储、切回步骤、新增数据对账）。真实 PostgreSQL/pgvector 的选择、安装与迁移验证只在 L3 地图给前提与风险并标未验证；L2 只做通用检查单，不声称已完成切换或已上线。已有降级存储需完整迁移时，按项目补充导出、增量同步与回切演练，不要把检查单通过当成迁移完成。</p>
+</section>
+<section id="共享最小代码与测试" class="level2" data-number="11.10">
+<h2 data-number="11.10" class="anchored" data-anchor-id="共享最小代码与测试"><span class="header-section-number">11.10</span> 共享最小代码与测试</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能按 README 从零跑通六个子命令并读懂 <code>status</code>/退出码（L1）；能注入缺陷看门禁从通过变失败，说明这些是软件测试与配置静态检查，不是真实 Docker/代理/数据库执行（L2）。</p>
+</blockquote>
+<p>共享代码在 <code>code/shiguang/common/docker-linux/</code>，只用 Python 3.12 标准库，开发依赖 pytest 与 ruff，CPU-only、离线、无 API key；不调用 Docker、不连接真实数据库、不访问外网。目录含 <code>main.py</code>（<a href="#tbl-dep-6-cli" class="quarto-xref">表&nbsp;<span>11.6</span></a>）、各检查模块、<code>mini_service.py</code>、<code>fixtures/</code>、<code>tests/</code>、README 与自检文档。<code>fixtures/</code> 全部是<strong>测试夹具，不是数据集；不用于业务读数/不进入案例圣经</strong>。默认参数指向夹具，直接可跑（含本机回环最小服务的启动与探测）：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cd</span> code<span class="op">/</span>shiguang<span class="op">/</span>common<span class="op">/</span>docker-linux</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> config <span class="op">--</span>env fixtures<span class="op">/</span>fixture_env_values<span class="op">.</span><span class="fu">env</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> image</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> proxy</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> health</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> release</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> storage</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>python mini_service<span class="op">.</span><span class="fu">py</span> <span class="op">--</span>port <span class="dv">8080</span> <span class="op">--</span>version <span class="dv">0.2</span><span class="op">.</span><span class="dv">0</span> <span class="op">--</span>env local <span class="op">--</span>log logs<span class="op">/</span>app<span class="op">.</span><span class="fu">log</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># 另开一个终端：python main.py health --url http://127.0.0.1:8080/health</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pytest <span class="op">-</span>q</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m ruff check <span class="op">.</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m ruff format <span class="op">--</span>check <span class="op">.</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m compileall <span class="op">-</span>q <span class="op">.</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>mini_service.py</code> 只监听 <code>127.0.0.1</code>，Ctrl+C/SIGTERM 走优雅停机；<code>health --url</code> 只接受回环地址，不可达记 <code>fail</code>、退出 1；不允许监听时用 <code>--fixture</code> 或 <code>fallback</code>（<code>skip</code> 不算通过）。</p>
+<div id="tbl-dep-6-cli" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dep-6-cli-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.6: 共享 CLI 子命令与检查边界
+</figcaption>
+<div aria-describedby="tbl-dep-6-cli-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>子命令</th>
+<th>检查什么</th>
+<th>失败或 skip 的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>config</code></td>
+<td>必需键、密钥引用、明文扫描、<code>.env.example</code></td>
+<td>明文令牌 fail；缺 <code>--env</code> 时 <code>env_values</code> skip（<code>ok_with_skip</code>）</td>
+</tr>
+<tr class="even">
+<td><code>image</code></td>
+<td>Dockerfile、<code>.dockerignore</code>、标签版本</td>
+<td><code>latest</code>、root、<code>COPY .</code> 或忽略不全 fail</td>
+</tr>
+<tr class="odd">
+<td><code>proxy</code></td>
+<td>域名、上游、转发头、HTTPS、证书、续期、端口</td>
+<td>缺续期项 skip（<code>ok_with_skip</code>）；暴露多余端口 fail</td>
+</tr>
+<tr class="even">
+<td><code>health</code></td>
+<td>健康夹具或 <code>127.0.0.1</code> 回环探测</td>
+<td>版本不符、延迟超限、进程未运行、<code>--url</code> 不可达 fail</td>
+</tr>
+<tr class="odd">
+<td><code>release</code></td>
+<td>发布清单、密钥、日志字段、回滚、可选存储迁移段</td>
+<td>回归门禁缺失/<code>skip</code>/fail 或回滚缺失 fail</td>
+</tr>
+<tr class="even">
+<td><code>storage</code></td>
+<td>连接引用、schema、迁移、扩展、索引、备份、验证、回滚</td>
+<td>明文 DSN、缺迁移/备份 fail</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>bash/macOS/Linux 把 <code>python</code> 换成 <code>python3.12</code>，进入目录的写法相同。C3 专属的薄封装在 <code>code/shiguang/track-c/c03/</code>（在 <code>c03</code> 目录运行）：<code>deploy_pipeline.py</code> 依次调用上述六个检查并汇总 <code>status</code>；<code>deploy_drill.py</code> 用子进程跑回环演练（<code>loopback</code>、<code>port-busy</code>、<code>fallback</code>）；<code>practice.py</code> 是 4 个 TODO 练习起点（pytest 未实现时自动 skip）。契约 <code>fixtures/contract.json</code> 只放字段与规则配置（各段必需键、引用名格式、扫描正则、占位值、回环主机、端口/转发头、禁用标签与忽略模式、回滚字段、存储验证项）。契约缺段、缺字段或文件不存在时退出码为 2。<code>status</code> 四值：<code>ok</code>（退出 0）、<code>ok_with_skip</code>、<code>skip</code>、<code>fail</code>（后三者退出 1）；<code>skip</code> 带原因。结果 JSON 带 <code>status</code>、<code>failed</code>、<code>skipped</code>、<code>blocking_skips</code> 与夹具声明。改夹具或临时契约注入缺陷（明文密钥、缺回滚版本、缺证书续期、缺迁移字段），可观察门禁先失败再恢复。pytest 与 ruff 是软件测试，验证程序行为与边界，不衡量模型能力，也不代表真实 Docker、nginx 或 PostgreSQL 执行结果。</p>
+</section>
+<section id="常见失败与排查" class="level2" data-number="11.11">
+<h2 data-number="11.11" class="anchored" data-anchor-id="常见失败与排查"><span class="header-section-number">11.11</span> 常见失败与排查</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：给三个上线症状能说出先查哪一层、看什么证据、对应哪个检查。</p>
+</blockquote>
+<p>排查顺序固定：先确认链路哪层出错 → 再查该层进程/端口/配置/证书/日志证据 → 再决定修复还是回滚；回滚前保留现场（日志、退出码、当前版本、配置引用）。常见症状见 <a href="#tbl-dep-7-triage" class="quarto-xref">表&nbsp;<span>11.7</span></a>。</p>
+<div id="tbl-dep-7-triage" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dep-7-triage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.7: 常见上线失败与排查顺序
+</figcaption>
+<div aria-describedby="tbl-dep-7-triage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>症状</th>
+<th>首查层</th>
+<th>证据</th>
+<th>对应检查</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>服务起不来</td>
+<td>进程/服务</td>
+<td>退出码、启动日志、端口占用</td>
+<td><code>health</code> 夹具或本机探测</td>
+</tr>
+<tr class="even">
+<td>端口被占</td>
+<td>端口</td>
+<td>启动日志“地址已使用”、监听端口、连接探测成功</td>
+<td>换端口或停旧进程；<code>health</code> 端口匹配</td>
+</tr>
+<tr class="odd">
+<td>502 Bad Gateway</td>
+<td>反向代理 → 上游</td>
+<td>上游进程、监听端口、代理错误日志</td>
+<td><code>proxy</code> 与 <code>health</code></td>
+</tr>
+<tr class="even">
+<td>证书过期/HTTPS 失败</td>
+<td>反向代理/HTTPS</td>
+<td>证书路径、有效期、续期任务</td>
+<td><code>proxy</code> 续期项</td>
+</tr>
+<tr class="odd">
+<td>版本没切换 / 旧进程未停</td>
+<td>进程/端口</td>
+<td>健康响应 <code>version</code>、旧进程占用</td>
+<td><code>health</code> 版本匹配</td>
+</tr>
+<tr class="even">
+<td>配置缺失或密钥泄漏</td>
+<td>配置/环境</td>
+<td>必需键、引用名、明文扫描</td>
+<td><code>config</code></td>
+</tr>
+<tr class="odd">
+<td>镜像过大或含敏感文件</td>
+<td>镜像构建</td>
+<td>基础镜像标签、<code>COPY</code> 范围、<code>.dockerignore</code></td>
+<td><code>image</code></td>
+</tr>
+<tr class="even">
+<td>发布后功能退化</td>
+<td>发布门禁</td>
+<td>测试、回归门禁、日志字段、回滚清单</td>
+<td><code>release</code></td>
+</tr>
+<tr class="odd">
+<td>迁移后查询异常</td>
+<td>存储</td>
+<td>行数、维度、索引、备份与回滚步骤</td>
+<td><code>storage</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="下一章接口从能上线到跑得快" class="level2" data-number="11.12">
+<h2 data-number="11.12" class="anchored" data-anchor-id="下一章接口从能上线到跑得快"><span class="header-section-number">11.12</span> 下一章接口：从能上线到跑得快</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出本章交付物如何成为下一段的输入。</p>
+</blockquote>
+<p>本章交付可上线、可回滚、可定位的底座：固定版本与构建标识、配置与密钥分离、反向代理与 HTTPS 清单、结构化日志与请求 ID、发布门禁与回滚清单、存储切换检查单。服务能上线且能回滚之后，下一问是部署与推理优化：引擎怎么选、量化与批处理如何影响吞吐与延迟、GPU 成本怎么压下来；这些问题不改变本章的发布纪律。</p>
+</section>
+<section id="l3真实镜像vpshttpsci-与数据库地图" class="level2" data-number="11.13">
+<h2 data-number="11.13" class="anchored" data-anchor-id="l3真实镜像vpshttpsci-与数据库地图"><span class="header-section-number">11.13</span> 🔴 L3：真实镜像、VPS、HTTPS、CI 与数据库地图</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L3，可跳过，不影响后续）</strong>：能说出真实环境的前提、风险与验收点；不要求购买云资源、域名或证书，不要求 Docker，不纳入统一验收。</p>
+</blockquote>
+<p>真实环境只在主路径之外，以下内容均标<strong>未验证</strong>，可跳过；地图见 <a href="#tbl-dep-8-l3" class="quarto-xref">表&nbsp;<span>11.8</span></a>。</p>
+<div id="tbl-dep-8-l3" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dep-8-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.8: L3 真实环境地图（均未验证、可跳过）
+</figcaption>
+<div aria-describedby="tbl-dep-8-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>环境</th>
+<th>前提</th>
+<th>主要风险</th>
+<th>验收点</th>
+<th>官方入口</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VPS/云服务器</td>
+<td>选 CPU/内存/磁盘/带宽/备份；配安全组</td>
+<td>暴露多余端口、默认配置未加固</td>
+<td>只开放必要端口、公网可经域名访问</td>
+<td>各云厂商文档（写作时主流做法）</td>
+</tr>
+<tr class="even">
+<td>域名/DNS</td>
+<td>域名解析到入口地址</td>
+<td>未生效、TTL 未过期、证书域名不匹配</td>
+<td>解析正确、证书覆盖域名</td>
+<td>DNS 服务商文档</td>
+</tr>
+<tr class="odd">
+<td>Docker 构建运行</td>
+<td>固定基础镜像与标签、非 root、挂载配置与密钥</td>
+<td>上下文泄漏、标签被覆盖、日志/数据未持久化</td>
+<td>镜像可重建、容器非 root、健康检查通过</td>
+<td>Dockerfile reference <a href="https://docs.docker.com/reference/dockerfile/" class="uri">https://docs.docker.com/reference/dockerfile/</a></td>
+</tr>
+<tr class="even">
+<td>反向代理/HTTPS</td>
+<td>upstream、转发头、重定向、自动续期</td>
+<td>证书路径错、续期失败、端口暴露多</td>
+<td>重定向生效、证书有效、只开 80/443</td>
+<td>nginx <a href="https://nginx.org/en/docs/" class="uri">https://nginx.org/en/docs/</a>；Caddy <a href="https://caddyserver.com/docs/" class="uri">https://caddyserver.com/docs/</a>；Let’s Encrypt <a href="https://letsencrypt.org/docs/" class="uri">https://letsencrypt.org/docs/</a>；systemd <a href="https://systemd.io/" class="uri">https://systemd.io/</a></td>
+</tr>
+<tr class="odd">
+<td>CI 流水线</td>
+<td>lint/格式/测试/编译/发布检查/健康检查</td>
+<td>门禁有跳过分支、密钥进日志</td>
+<td>失败即阻断、日志无密钥</td>
+<td>GitHub Actions <a href="https://docs.github.com/actions" class="uri">https://docs.github.com/actions</a></td>
+</tr>
+<tr class="even">
+<td>PostgreSQL/pgvector</td>
+<td>实例、账号权限、扩展安装权限、备份演练</td>
+<td>连接串明文、迁移锁表、索引耗时、回切丢增量</td>
+<td>检查单逐项验证、可切回</td>
+<td>PostgreSQL <a href="https://www.postgresql.org/docs/" class="uri">https://www.postgresql.org/docs/</a>；pgvector <a href="https://github.com/pgvector/pgvector" class="uri">https://github.com/pgvector/pgvector</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>写作时主流做法是用容器镜像与固定标签发布、反向代理做 TLS 终止与自动续期、进程管理器监督、结构化日志带请求 ID、CI/CD 发布门禁并按版本/配置/迁移回滚、PostgreSQL/pgvector 作生产存储；工具与配置 2–3 年一变，请查最新官方文档。 <!-- END SHARED --></p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先做练习，再验收，最后自检。命令以 <code>code/shiguang/common/docker-linux/README.md</code> 与 <code>code/shiguang/track-b/b11/README.md</code> 为准；共享正文《共享最小代码与测试》一节会同时提到各册薄封装（如 <code>track-c/c03/</code> 与 <code>track-b/b11/</code>），本章练习与代码以 <code>code/shiguang/track-b/b11/</code> 为准，命令按 <code>b11/README.md</code> 执行。夹具是测试夹具，不是数据集。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）链路与分层定位</strong>：画上线链路，标每段职责与故障先看什么；说明“在我机器上能跑”为何不等于可上线；给“服务起不来 / 502 / 证书过期”各说先查层与证据。</li>
+<li><strong>（L1）共享最小链与 b11 编排</strong>：公共包按 README 跑六个子命令（<code>config</code> 带 <code>--env fixtures/fixture_env_values.env</code> 使 <code>status=ok</code>；不带 <code>--env</code> 为 <code>ok_with_skip</code>、退出 1）；在 <code>b11</code> 跑 <code>python release_pipeline.py</code> 读汇总与退出码；说明夹具不是真实 Docker/nginx/CI 结果。</li>
+<li><strong>（L1）本机进程与配置密钥</strong>：<code>b11</code> 跑 <code>python loopback_drill.py loopback</code>（pid、端口、<code>version</code>、优雅停机 <code>exit_code=0</code>、日志事件）与 <code>python loopback_drill.py port-busy</code>（旧进程占端口、新版本绑定失败、旧端口仍返回旧版本）；不能监听时跑 <code>python loopback_drill.py fallback</code> 写 <code>skip</code> 原因；在公共包目录（<code>code/shiguang/common/docker-linux</code>）依次跑 <code>python main.py config</code>（缺 <code>--env</code>，<code>ok_with_skip</code>、退出 1）、<code>python main.py config --env fixtures/fixture_env_values.env</code>（<code>ok</code>、退出 0）、<code>python main.py config --config fixtures/fixture_config_bad_secret.json</code>（明文密钥，退出 1），写配置/密钥分离清单与 runbook。</li>
+<li><strong>（L2）镜像与代理静态校验</strong>：在公共包目录跑 <code>python main.py image --dockerfile fixtures/fixture_Dockerfile_bad --dockerignore fixtures/fixture_dockerignore_bad</code>（对照默认 <code>python main.py image</code>）说明 <code>FROM</code>/<code>WORKDIR</code>/<code>COPY</code>/<code>USER</code>/<code>EXPOSE</code>/<code>HEALTHCHECK</code> 各防什么、指出至少 3 类风险；跑 <code>python main.py proxy --proxy fixtures/fixture_proxy_bad.json</code>（对照默认 <code>python main.py proxy</code>），解释 upstream、转发头、HTTPS 重定向、证书、自动续期、端口暴露与 TLS 终止；说明 venv、容器、虚拟机边界。</li>
+<li><strong>（L2）日志、发布门禁接 B2 与回滚</strong>：设计日志字段与脱敏规则；在 <code>b11</code> 跑 <code>python release_pipeline.py --gate</code>，用公共 <code>evaluation</code> 的 <code>gate</code> 对正常夹具跑回归门禁，把 <code>regression_gate_status="pass"</code> 接入发布清单副本 <code>out/release_gated.json</code>，看发布门通过；再跑 <code>python release_pipeline.py --gate --candidate ../../common/evaluation/fixtures/fixture_candidate_degraded.json</code> 看先红（<code>f1</code> 退化阻断发布）；再用现成副本看阻断：<code>python release_pipeline.py --checks release --release fixtures/release_b11_no_gate.json</code>（缺 <code>regression_gate_status</code>）、<code>--release fixtures/release_b11_gate_skip.json</code>（<code>skip</code> 阻断）、<code>--release fixtures/release_b11_bad.json</code>（多个阻断项）；这些副本已放在 <code>b11/fixtures/</code>，不改公共夹具源；恢复后回绿；写回滚清单。</li>
+<li><strong>（L2）存储检查单与工程门</strong>：写通用存储上线切换检查单，写明“B 册没有既有 SQLite 降级存储，《存储上线路线》一节只做通用存储切换检查单演练，不连接真实数据库、不装 PostgreSQL”，不写“已完成迁移/已切换”；跑公共 <code>storage</code> 与 <code>b11</code> 的 <code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>；读者复跑后在自己的副本里补 <code>review-record.md</code> 运行记录，未跑项标“未验证”。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2）</strong> 说明本章与基础册第 11/12/13 章同层差异（只回链），并说明与 B2 回归门禁/复现清单、B10 指标看板/报告的衔接。</li>
+<li><strong>（L2/L3 🔴）</strong> 在临时目录改代理/发布/配置夹具，观察门禁变化，讨论哪些失败必须阻断发布；不改公共夹具源。</li>
+<li><strong>（L3 🔴）</strong> 在真实 VPS、Docker、CI 或 PostgreSQL/pgvector 上试跑一次，标“未验证”，不进验收；只记前提、风险与验证点。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li>写上线前检查单/发布包清单校验器：必填字段、版本与标签一致、<code>skip</code> 原因非空、回归门禁结果仅 <code>pass</code> 放行；构造通过/失败样例与测试。</li>
+<li>设计一次上线事故复盘：给 6 个症状（起不来、端口被占、502、证书过期、旧进程未停、迁移失败），写定位顺序、证据与回滚动作。</li>
+<li>读一篇容器可复现构建、HTTPS、发布回滚或 PostgreSQL 迁移的官方资料，写一页笔记对应本章三簇（标题、链接）。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>统一验收只看 L1/L2。</p>
+<p><strong>L1</strong>：能画上线链路与故障落点；能解释进程、端口、权限、退出码、健康检查与优雅停机；能区分 venv/容器/虚拟机与镜像/容器/镜像仓库；能写配置与密钥清单、runbook 与回滚清单；能按 <code>b11/README.md</code> 从零跑通公共包与 <code>b11</code> 最小链并读懂两套 <code>status</code>：公共模块与 <code>release_pipeline.py</code> 为 <code>ok</code>/<code>ok_with_skip</code>/<code>fail</code>/<code>skip</code>（<code>ok</code> 才退出 0，<code>ok_with_skip</code>/<code>skip</code>/<code>fail</code> 退 1，参数/输入/公共模块缺失为 <code>error</code> 退 2）；<code>loopback_drill.py</code> 为 <code>pass</code>/<code>fail</code>/<code>skip</code>（<code>pass</code> 退 0；<code>skip</code> 退 0 但表示兜底、不算通过；<code>fail</code> 退 1，参数/输入错误退 2）；能说明无 Docker、无服务器、无外网也能跑通。</p>
+<p><strong>L2</strong>：L1 全部；能检查镜像构建清单、反向代理/HTTPS 与最小暴露；能设计结构化日志与脱敏并排查常见故障；能设计发布门禁、接入 B2 回归门禁与复现清单并演练失败发布与回滚（先红后绿）；能写并校验通用存储检查单（B 册无既有 SQLite 降级存储）；能按 README 从零复跑并通过 <code>ruff check .</code>/<code>ruff format --check .</code>/<code>python -m compileall -q .</code>/<code>pytest</code>，在自己的运行记录副本里补齐 <code>review-record.md</code> 的实跑结果与未验证项。</p>
+<p><strong>L3（可选）</strong>：完成选做 2–3 或挑战 1–3 中至少一项；能说清本章与基础册第 11/12/13/15/21/36/51/62 章、B1/B2/B10、B12/B13/B14、同源公共章（A13/C3）的边界；能给出真实环境的地图与风险，标“未验证”。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<ol type="1">
+<li>上线链路有哪几层？服务起不来、502、证书过期分别先查哪一层？</li>
+<li>“我机器上能跑”为什么不等于是可上线？venv、容器、虚拟机各解决什么、不解决什么？</li>
+<li>配置、环境变量与密钥怎么分开？为什么密钥只能写引用名？镜像清单至少查哪几项？</li>
+<li>反向代理与 HTTPS 解决了什么？为什么应用端口不直接暴露？结构化日志至少要有哪些字段、怎么脱敏？</li>
+<li>发布门禁应包含哪些检查？B2 的回归门禁与复现清单怎么接入？失败时怎么按版本/配置/迁移回滚？</li>
+</ol>
+<p><strong>参考思路</strong>：起不来查进程与启动日志，502 查上游进程与端口，证书过期查路径与续期；上线固定版本、配置与密钥外置。venv 管依赖，容器管运行环境，虚拟机隔离整台系统；反向代理做入口与 TLS 终止，应用端口不暴露；日志脱敏；发布门禁含 lint/格式/测试/编译/发布清单/健康检查与回归门禁，回归门禁缺失或 <code>skip</code> 也阻断，失败按版本/配置/迁移回滚。降级存储是早期为绕开部署门槛临时用的简化存储；本册前九章没有引入这类存储，所以没有旧 SQLite 文件可迁，检查单只验证配置与步骤，不能写成真实迁移已完成。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 8–10 小时：L1 约 2–3 小时，L2 约 4–5 小时，L3 约 1.5–2 小时。CPU-only、离线；L1/L2 不需 Docker、真实服务器或 API key。</p>
+<p><strong>下一章问题</strong>：服务能上线、能回滚、出了事能分层定位之后，下一问是：推理慢、并发上来扛不住、GPU 成本压不下来怎么办？→ 《部署与推理优化》。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./10-business-metrics-experiment.html" class="pagination-link" aria-label="业务指标与实验体系">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">业务指标与实验体系</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./12-inference-optimization.html" class="pagination-link" aria-label="部署与推理优化">
+        <span class="nav-page-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

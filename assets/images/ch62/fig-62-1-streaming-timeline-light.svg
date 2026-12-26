@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="title desc">
+  <title id="title">图 62.1 流式输出：先渲染增量，完整才入历史（浅色）</title>
+  <desc id="desc">客户端向端点发送 stream:true 请求；端点用 SSE 依次返回多个 delta；页面每收到一段就累加并渲染，首字在 t1 出现；收到结束标记后，才把完整 assistant 文本写入历史。下方对比非流式：总时长相近，但首字晚得多。</desc>
+  <rect width="960" height="560" fill="#ffffff"/>
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#1f2933">图 62.1 流式不是更快，是更早：先渲染增量，完整才入历史</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" fill="#52606d">同一条连接上，服务端分段推送；页面先看到第一段，结束标记到了才把整轮写入 messages。</text>
+
+  <!-- client -->
+  <rect x="40" y="100" width="250" height="120" rx="12" fill="#eef6ff" stroke="#2f6f9f" stroke-width="2"/>
+  <text x="58" y="128" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="700" fill="#1f2933">页面 / chat_stream()</text>
+  <text x="58" y="154" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" fill="#1f2933">收到一段就 acc += delta</text>
+  <text x="58" y="176" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" fill="#1f2933">st.empty().markdown(acc)</text>
+  <text x="58" y="198" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">页面只负责画，不保存历史</text>
+
+  <!-- endpoint -->
+  <rect x="670" y="100" width="250" height="120" rx="12" fill="#f0fdf4" stroke="#2f7d4f" stroke-width="2"/>
+  <text x="688" y="128" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="700" fill="#1f2933">端点</text>
+  <text x="688" y="154" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" fill="#1f2933">Content-Type: text/event-stream</text>
+  <text x="688" y="176" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#1f2933">data: {"choices":[{"delta":…}]}</text>
+  <text x="688" y="198" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#1f2933">data: [DONE]</text>
+
+  <!-- request arrow -->
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2f6f9f"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2f7d4f"/>
+    </marker>
+  </defs>
+  <path d="M 292 132 L 666 132" stroke="#2f6f9f" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="360" y="124" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#2f6f9f">POST /v1/chat/completions（stream: true）</text>
+  <path d="M 666 190 L 292 190" stroke="#2f7d4f" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="400" y="208" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#2f7d4f">多个 delta + 结束标记（同一连接）</text>
+
+  <!-- timeline -->
+  <text x="40" y="268" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">页面看到的内容</text>
+  <line x1="70" y1="390" x2="910" y2="390" stroke="#94a3b8" stroke-width="2"/>
+  <g font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#52606d">
+    <text x="78" y="414">t0</text>
+    <text x="278" y="414">t1</text>
+    <text x="548" y="414">t2</text>
+    <text x="718" y="414">t3</text>
+    <text x="878" y="414">t4</text>
+  </g>
+
+  <!-- non-stream bar -->
+  <rect x="78" y="438" width="640" height="26" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="92" y="456" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">非流式：整段等待，t3 才一次性出现</text>
+
+  <!-- streaming bar -->
+  <rect x="78" y="300" width="170" height="30" rx="6" fill="#fff7ed" stroke="#b45309"/>
+  <text x="90" y="320" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#b45309">等待首段</text>
+  <rect x="248" y="300" width="470" height="30" rx="6" fill="#dcfce7" stroke="#2f7d4f"/>
+  <text x="262" y="320" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#2f7d4f">逐段到达、逐段渲染（t1–t3）</text>
+
+  <!-- markers -->
+  <circle cx="278" cy="390" r="5" fill="#b45309"/>
+  <circle cx="718" cy="390" r="5" fill="#2f7d4f"/>
+  <circle cx="878" cy="390" r="5" fill="#2f6f9f"/>
+  <line x1="278" y1="330" x2="278" y2="382" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="718" y1="330" x2="718" y2="382" stroke="#2f7d4f" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="878" y1="330" x2="878" y2="382" stroke="#2f6f9f" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <!-- labels above -->
+  <rect x="214" y="344" width="128" height="26" rx="6" fill="#fff7ed" stroke="#b45309"/>
+  <text x="226" y="361" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#b45309">首字（TTFT）</text>
+  <rect x="636" y="344" width="164" height="26" rx="6" fill="#f0fdf4" stroke="#2f7d4f"/>
+  <text x="648" y="361" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#2f7d4f">[DONE] / finish_reason</text>
+  <rect x="806" y="344" width="120" height="26" rx="6" fill="#eef6ff" stroke="#2f6f9f"/>
+  <text x="818" y="361" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#2f6f9f">完整才入历史</text>
+
+  <!-- bottom notes -->
+  <rect x="40" y="486" width="880" height="50" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="56" y="508" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#1f2933">两件事分开看：首字时间（t0→t1）决定“等多久看到第一段”，总时长（t0→t3）决定“整段多久完成”。</text>
+  <text x="56" y="526" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">流式优化的是前者；总时长不一定缩短。结束标记之前断了，按“不完整”处理，不写入历史。</text>
+</svg>

@@ -1,0 +1,34 @@
+{
+  "_notice": "测试夹具，不是数据集；不用于业务读数/不进入案例圣经",
+  "source_engine": "sqlite",
+  "target_engine": "postgresql+pgvector",
+  "connection": {
+    "dsn_ref": "env:SHIGUANG_DB_DSN",
+    "password_ref": "env:SHIGUANG_DB_PASSWORD",
+    "pool_size": 5
+  },
+  "schema": {"tables": ["documents", "chunks", "embeddings"], "version_table": "schema_migrations"},
+  "migration": {
+    "up_steps": ["create_tables", "create_extension_vector", "backfill_rows", "create_indexes"],
+    "down_steps": ["drop_indexes", "drop_tables"],
+    "version_table": "schema_migrations"
+  },
+  "extensions": ["vector", "pgcrypto"],
+  "indexes": [
+    {"name": "idx_embeddings_vector", "column": "embedding", "method": "hnsw"},
+    {"name": "idx_embeddings_doc", "column": "doc_id", "method": "btree"}
+  ],
+  "backup": {
+    "before_migration": true,
+    "restore_command_ref": "ops/restore_sqlite.sh",
+    "verified": true
+  },
+  "verify": ["row_count", "dimension_check", "nearest_neighbor_sample"],
+  "rollback": {
+    "trigger": "向量检索结果异常或迁移后行数不一致",
+    "keep_old_store": true,
+    "switch_back_ref": "ops/switch_back_sqlite.sh",
+    "data_reconcile": "对切换期间新增文档做增量补写"
+  },
+  "verified_on_real_instance": false
+}

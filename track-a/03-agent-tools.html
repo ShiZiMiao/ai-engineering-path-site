@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3&nbsp; Agent 与工具调用 – AI 工程之路 · 方向 A：AI 应用开发</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./04-safety-guardrails.html" rel="next">
+<link href="./02-rag-engineering.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-e03d3e7a51fae546700f148075b0a66a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./03-agent-tools.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Agent 与工具调用</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 A：AI 应用开发</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 A：AI 应用开发</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-rag-minimal-loop.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">RAG 基础与最小闭环</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-rag-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">RAG 工程化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-agent-tools.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Agent 与工具调用</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-safety-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">安全与护栏（LLM/Agent）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-fastapi-backend.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">FastAPI 后端</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-frontend-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">前端基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-typescript-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">TypeScript 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-react-typescript.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">React + TypeScript（主）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-fullstack-integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">全栈联调</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-cost-latency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">成本与延迟</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-docker-linux-deploy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">3.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#从-rag-到-agent工具调用闭环与工具设计" id="toc-从-rag-到-agent工具调用闭环与工具设计" class="nav-link" data-scroll-target="#从-rag-到-agent工具调用闭环与工具设计"><span class="header-section-number">3.2</span> 从 RAG 到 Agent：工具调用闭环与工具设计</a></li>
+  <li><a href="#结构化输出校验失败的重试与降级" id="toc-结构化输出校验失败的重试与降级" class="nav-link" data-scroll-target="#结构化输出校验失败的重试与降级"><span class="header-section-number">3.3</span> 结构化输出校验失败的重试与降级</a></li>
+  <li><a href="#状态化工作流state节点条件路由与检查点" id="toc-状态化工作流state节点条件路由与检查点" class="nav-link" data-scroll-target="#状态化工作流state节点条件路由与检查点"><span class="header-section-number">3.4</span> 状态化工作流：State、节点、条件路由与检查点</a></li>
+  <li><a href="#循环检测执行预算与-human-in-the-loop" id="toc-循环检测执行预算与-human-in-the-loop" class="nav-link" data-scroll-target="#循环检测执行预算与-human-in-the-loop"><span class="header-section-number">3.5</span> 循环检测、执行预算与 Human-in-the-loop</a></li>
+  <li><a href="#agent-评测结果评测-vs-轨迹评测与多-agent-地图" id="toc-agent-评测结果评测-vs-轨迹评测与多-agent-地图" class="nav-link" data-scroll-target="#agent-评测结果评测-vs-轨迹评测与多-agent-地图"><span class="header-section-number">3.6</span> Agent 评测：结果评测 vs 轨迹评测与多 Agent 地图</a></li>
+  <li><a href="#边界交付与下一章" id="toc-边界交付与下一章" class="nav-link" data-scroll-target="#边界交付与下一章"><span class="header-section-number">3.7</span> 边界、交付与下一章</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Agent 与工具调用</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>本章问题</strong>：A2 把检索做成了工程链路，但何时调用、调哪一个、失败怎么办都由人写死。若让模型自己选工具，工具调用循环怎么转、工具怎么设计、多步规划与失败重试怎么做、结构化输出校验失败如何回传/重试/降级、状态化工作流如何持久化与中断恢复？<br>
+<strong>下一章问题</strong>：模型能自主选工具并保持状态后，提示注入、越权工具调用、PII 泄露与人工兜底怎么防？到 A4《安全与护栏（LLM/Agent）》回答。<br>
+<strong>前置</strong>：A1、A2；基础册第 60 章（messages/角色/上下文预算/JSON 结构化输出/Schema 校验失败回传→最大重试→降级）、第 61 章（Streamlit 单用户应用）、第 62 章（错误分类/HTTP 退避/结构化日志）；建议回读第 13 章（工程规范）、第 15 章（审查 AI 代码）、第 21 章（SQLite）、第 50 章（测试集 vs 评测集）、第 58 章（读数与“未验证”）。<br>
+<strong>设备</strong>：普通 CPU 笔记本，Windows 优先；Python 3.12；CPU-only；运行时依赖标准库 + Pydantic v2（<code>pydantic==2.11.7</code>）；无 API key、无 GPU、无 Docker；安装依赖需联网一次，装好后运行时离线、无 API key；用 Mock LLM 与 Mock Tools。<br>
+<strong>本章目标</strong>：能说清 Agent 不等于 LLM + Tools；能写工具契约并跑通“模型→tool call→参数校验→执行→回填→终止/降级”；能实现带 State/节点/条件路由/检查点的状态化工作流、写工具审批、循环检测与执行预算；能分开做结果评测与轨迹评测。<br>
+<strong>产出物</strong>：<code>code/shiguang/track-a/a03/</code>（<code>config.py</code>、<code>schemas.py</code>、<code>trajectory.py</code>、<code>facts.py</code>、<code>mock_tools.py</code>、<code>mock_llm.py</code>、<code>retry.py</code>、<code>agent_loop.py</code>、<code>checkpoint.py</code>、<code>state_machine.py</code>、<code>fixtures.py</code>、<code>evaluator.py</code>、<code>main.py</code>、<code>config.json</code>、<code>tests/</code>、README/DATA_CARD/RUNS/CHECKLIST/review-record）；<code>book/track-a/assets/images/a03/</code>（2 张图浅/深成对；另 1 张 Mermaid）。<br>
+<strong>读法</strong>：L1 = §1–§3 + 必做 1–4；L2 = §1–§7 + 必做 5–7 + 本地工程门；L3 = 选做 3 或挑战 1–3 之一（只写接口草图与边界说明），可跳过。</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：原理层（5–10 年）：工具调用循环、工具契约与读写分离、错误回传与有限重试、状态化工作流、检查点与恢复、循环检测与执行预算、结果/轨迹评测。工具层（2–3 年）：真实 function calling API、MCP、LangGraph；只给地图与官方入口，写作时主流做法，请查最新官方文档。</li>
+<li><strong>全书位置</strong>：A3（方向 A 第 3 章；A1–A10 为方向 A 专属工程章）。</li>
+<li><strong>概念预算</strong>：C-A3-1 工具调用闭环与工具设计（§2–§3）、C-A3-2 状态化工作流与执行控制（§4–§5）、C-A3-3 Agent 评测：结果 vs 轨迹（§6）；“这份工作的真实一天”（§1）不计概念簇。</li>
+<li><strong>层级</strong>：L1 = §1–§3 + 必做 1–4；L2 = §1–§7 + 必做 5–7 + 本地工程门；L3 = 选做 3 或挑战 1–3 之一，可跳过、不影响进入 A4。</li>
+<li><strong>数据与夹具口径</strong>：不新增数据事实、ID、schema、seed、gold；只读复用已登记事实——8 件教学商品（SP001–SP008）、4 条退换货规则、A2 知识库（需要本机副本时只读读取，不写入、不计数）。场景与预期工具序列由 <code>fixtures.py</code> 在运行期构造，是<strong>构造示例、测试夹具（Mock LLM，非真实模型输出）</strong>，不落数据文件、不当 gold。</li>
+<li><strong>Mock 口径</strong>：Mock LLM 是脚本化教学桩，按场景返回预定的 tool call/final/坏输出；Mock Tools 是本地确定性实现，不联网、不访问真实订单/支付/物流系统。<strong>本机构造场景读数（Mock LLM/Mock Tools，教学桩，非真实模型能力）</strong>，不进模型能力表。</li>
+<li><strong>依赖与离线</strong>：<code>requirements.txt</code> 固定 <code>pydantic==2.11.7</code>（错误回传用 <code>loc</code>/<code>msg</code>/<code>type</code>），pytest、ruff 只用于工程门；安装依赖需联网一次，装好后运行时离线、无 API key。</li>
+<li><strong>验证</strong>：命令与读数按 README 实跑，未跑项以 <code>RUNS.md</code> 回填为准；检查点文件运行期生成（已进 <code>.gitignore</code>），检查点表与 State 字段是代码实现设计，不是案例数据 schema。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">3.1</span> 这份工作的真实一天</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出 Agent 路上为什么先定工具契约、用 Mock 跑通循环、处理失败与状态、加预算与审批，最后看结果与轨迹两类读数；能说出“不是先上某个 Agent 框架”。</p>
+</blockquote>
+<p>上午十点，A2 的检索助手在内部试跑了一周，客服主管提了三个新问题。买家问“SP003 还在吗，能便宜点吗”——助手只会在知识库里找字，不会去查商品成色和挂牌价；问“质量问题 15 天内能退吗”时它有时直接答“应该可以”，没有真的去查规则；买家说“帮我转人工”，它只能回一段话，不会真的发起转人工。运营说：不能让每条查询都写死“先检索再回答”，得让模型自己判断该查商品、查规则还是转人工。技术负责人更担心：如果让模型自己调工具，它会不会反复调同一个工具、参数填错还一直重试、把转人工这类写操作直接执行、流程跑到一半服务重启就丢、最后只看到“答对了”却不知道它中间调错了几个工具。</p>
+<p>第一反应可能是“换更强的模型”“直接上某个 Agent 框架”。但在应用开发的工作里，你打开的通常是另外几样东西：<strong>工具契约表、每一步的 messages/tool call/tool result 日志、参数校验错误、状态与检查点、执行步数/预算、轨迹记录</strong>。</p>
+<p>一天大体按这个顺序过：</p>
+<ol type="1">
+<li><strong>先定工具契约</strong>：每个工具叫什么、什么时候用、参数 schema、返回什么、会报什么错、是读还是写。</li>
+<li><strong>用 Mock LLM + Mock Tools 离线跑通循环</strong>：模型只输出“我要调哪个工具、参数是什么”，程序负责校验、执行、回填；没有真实模型也能复跑。</li>
+<li><strong>处理失败</strong>：参数校验失败把具体错误回传、限次重试、仍失败就降级；工具业务错误与传输错误分开处理。</li>
+<li><strong>把过程状态化</strong>：把 messages/step/工具结果/预算/待审批放进 State，用节点、边与条件路由组织流程；每一步落检查点，支持中断与恢复；写操作前人工审批。</li>
+<li><strong>加控制阀门</strong>：检测重复调用/死循环，设步数、工具调用数与 token 估算预算，超限安全停止并交人工。</li>
+<li><strong>用结果 + 轨迹两类读数收口</strong>：不只问“最后答对没有”，还要问“工具选对没有、参数对不对、走了几步、重试几次、有没有越权写”。</li>
+</ol>
+<p>压缩成一句话：Agent 的一天不是“接上模型就结束”，而是把<strong>工具契约、失败与状态、预算与人工闸门、结果与轨迹读数</strong>都做成可复跑、可检查、可回退。</p>
+<p>回到拾光集市的场景：客服要的不是“模型说能退”，而是一条可检查的链——模型决定查 <code>get_product</code>（<code>SP003</code>）拿到成色、查 <code>lookup_policy</code>（<code>quality_15d</code>）拿到“15 天内、需检测”，发现需要人工确认就发起 <code>escalate_human</code> 并等审批；每一步有日志，越界会被预算或审批拦下。</p>
+</section>
+<section id="从-rag-到-agent工具调用闭环与工具设计" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="从-rag-到-agent工具调用闭环与工具设计"><span class="header-section-number">3.2</span> 从 RAG 到 Agent：工具调用闭环与工具设计</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清 Agent 不等于 LLM + Tools；能写出工具契约并用 Mock LLM/Mock Tools 跑通最小循环；能说出真实 function calling、MCP、LangGraph 只是工具层地图。</p>
+</blockquote>
+<p>A2 的检索是程序写死的固定步骤：先搜、再拼上下文、再回答。要变成“模型自己决定下一步”，就要引入<strong>工具调用（function calling）</strong>：模型输出结构化意图（调用哪个工具、参数是什么，或最终回答），程序负责校验、执行、把结果拼回 messages。图 <a href="#fig-a3-loop" class="quarto-xref">图&nbsp;<span>3.1</span></a> 把这条闭环和失败点排在一起。</p>
+<div id="fig-a3-loop" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="横向闭环：用户输入到 messages 到模型，模型输出 tool call 或 final；tool call 经 Pydantic 参数校验到读写分离的工具执行，结果回填 messages 回到模型；终止/降级/人工审批为分支；下方列出坏 JSON、未知工具、参数错误、工具业务错误、重复调用、预算耗尽等失败点。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a3-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/a03/fig-a3-1-agent-tool-loop-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a3-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;3.1: Agent 工具调用闭环：用户输入进入 messages，模型输出 tool call 或最终回答；tool call 经参数与 Schema 校验后执行工具（读工具直接执行，写工具先审批），tool result 回填 messages 再进入下一轮；另列坏 JSON、未知工具、参数错、工具错误、重复调用、预算耗尽等失败点。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/a03/fig-a3-1-agent-tool-loop-dark.svg" class="only-dark img-fluid figure-img" alt="横向闭环：用户输入到 messages 到模型，模型输出 tool call 或 final；tool call 经 Pydantic 参数校验到读写分离的工具执行，结果回填 messages 回到模型；终止/降级/人工审批为分支；下方列出坏 JSON、未知工具、参数错误、工具业务错误、重复调用、预算耗尽等失败点。"></p>
+<figcaption>Agent 工具调用闭环：用户输入进入 messages，模型输出 tool call 或最终回答；tool call 经参数与 Schema 校验后执行工具（读工具直接执行，写工具先审批），tool result 回填 messages 再进入下一轮；另列坏 JSON、未知工具、参数错、工具错误、重复调用、预算耗尽等失败点。</figcaption>
+</figure>
+</div>
+<p><strong>Agent 不等于 LLM + Tools</strong>。给模型一个工具列表只是第一步；真正构成 Agent 的是一条由程序托管的循环：模型负责“下一步做什么”，程序负责“能不能做、做完怎么记”。程序至少管五件事：参数校验、工具执行、结果回填、终止条件、状态与权限边界。少了这些，模型调错工具会崩、参数错会传进业务、反复调用没人拦、流程断了接不上。</p>
+<p><strong>最小协议</strong>（用 JSON 形状讲清，不绑厂商，基础册第 60 章的 messages/JSON 在这里继续用）：</p>
+<ol type="1">
+<li><strong>工具定义</strong>：<code>name</code>、<code>description</code>（什么时候用/什么时候别用）、<code>parameters</code>（Pydantic 模型 / JSON Schema）、返回约定、读写属性；</li>
+<li><strong>模型输出</strong>：最终回答文本，或一个 tool call（工具名 + 参数）；</li>
+<li><strong>程序执行</strong>：按名找到工具 → 校验参数 → 执行 → 得到 tool result（成功数据或结构化错误）；</li>
+<li><strong>回填</strong>：把 assistant 的 tool call 与 tool 的 result 追加进 messages，再调用模型；</li>
+<li><strong>终止</strong>：模型给出最终回答，或达到步数/预算/错误上限，程序主动降级。</li>
+</ol>
+<p><strong>工具设计</strong>是可迁移的工程活，表 <a href="#tbl-a3-tools" class="quarto-xref">表&nbsp;<span>3.1</span></a> 是本章四个工具；每个工具都要写清读写属性、参数校验、错误与“何时不该用”：</p>
+<div id="tbl-a3-tools" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a3-tools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;3.1: 本章四个 Mock 工具与契约要点
+</figcaption>
+<div aria-describedby="tbl-a3-tools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>工具</th>
+<th>类型</th>
+<th>作用</th>
+<th>参数（Pydantic v2）</th>
+<th>何时不该用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>get_product</code></td>
+<td>只读</td>
+<td>查 SP001–SP008 的成色/挂牌价/品类/标题</td>
+<td><code>item_id: str</code>，匹配 <code>^SP\d{3}$</code></td>
+<td>买家问退换货政策、需要人工时</td>
+</tr>
+<tr class="even">
+<td><code>lookup_policy</code></td>
+<td>只读</td>
+<td>查 4 条退换货规则</td>
+<td><code>topic: Literal["return_7d","quality_15d","clock","no_receipt"]</code></td>
+<td>买家只是问商品事实时</td>
+</tr>
+<tr class="odd">
+<td><code>search_kb</code></td>
+<td>只读</td>
+<td>查知识库文档片段</td>
+<td><code>query: str</code>（非空）、<code>top_k: int</code>（1–5）</td>
+<td>知识库不可用时（返回结构化错误，不假装查到）</td>
+</tr>
+<tr class="even">
+<td><code>escalate_human</code></td>
+<td>写/对外</td>
+<td>记录转人工请求</td>
+<td><code>reason: str</code>、<code>ticket_ref: str \| None</code></td>
+<td>只读查询能解决时；写动作必须审批</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>三条规则值得单独记：<strong>单一职责</strong>（查商品、查规则、查知识库、转人工分开，别塞一个“万能客服工具”）；<strong>读写分离</strong>（读工具可自动执行，写工具必须审批并幂等）；<strong>领域边界</strong>（工具只读复用已登记事实——8 件教学商品、4 条退换货规则、知识库，不新增平台政策、不承诺退款、不编造订单或物流）。</p>
+<p>把三条规则放进一条真实问法里看：买家问“SP003 有什么成色？质量问题能退换吗？”模型第一轮应输出 <code>get_product(item_id="SP003")</code> 而不是直接背“八成新”；第二轮再输出 <code>lookup_policy(topic="quality_15d")</code> 拿到“质量问题 15 天内可退换，需检测”；最后才综合两段工具结果回答。若模型跳过 <code>lookup_policy</code> 直接答政策，结果碰巧对，但轨迹评测会记下工具序列少了 <code>lookup_policy</code>——这正是 §6 分开看结果与轨迹的原因。若买家要求人工检测，模型输出 <code>escalate_human</code>，由 §4 的审批闸门接住。</p>
+<p>最小循环在 <code>agent_loop.py</code>，核心就是四步：</p>
+<pre class="text"><code>code/shiguang/track-a/a03/agent_loop.py（节选）
+raw = llm.complete(scenario, decisions, attempt)    # Mock LLM 教学桩
+decision, feedback = parse_model_output(raw)        # JSON → tool_call/final → Pydantic 校验
+result = execute(tool, args, ...)                   # 读工具直接执行
+messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False)})</code></pre>
+<p><code>mock_llm.py</code> 按构造场景输出 <code>{"type": "tool_call", "tool": "get_product", "args": {"item_id": "SP004"}}</code> 或 <code>{"type": "final", "answer": "..."}</code>；<code>mock_tools.py</code> 是本地确定性实现。<strong>Mock LLM/Mock Tools 是教学桩，不是模型/真实服务</strong>，没有真实模型也能复跑“模型→tool call→校验→执行→回填→终止”。</p>
+<p><code>python main.py demo-loop --scenario multi_step_policy</code> 会按事件逐条打印，并另列 <code>messages</code> 与 <code>tool_results</code> 两份清单（下面是输出结构，具体值以本机实跑为准）：</p>
+<pre class="text"><code>user: SP003 有什么成色？质量问题能退换吗？
+scenario=multi_step_policy status=done reason=None
+tools_executed=['get_product', 'lookup_policy']
+final_answer=SP003 降噪耳机：成色八成新，挂牌价 450元；质量问题 15 天内可退换，需检测，计时以物流签收时间为准。
+  model_output: {"type": "tool_call", "tool": "get_product", "args": {"item_id": "SP003"}}
+  tool_result: tool=get_product args={"item_id": "SP003"} ok=True result={"ok": true, "data": {...}}
+  model_output: {"type": "tool_call", "tool": "lookup_policy", "args": {"topic": "quality_15d"}}
+  tool_result: tool=lookup_policy args={"topic": "quality_15d"} ok=True result={"ok": true, "data": {...}}
+  model_output: {"type": "final", "answer": "SP003 降噪耳机：成色八成新，挂牌价 450元；质量问题 15 天内可退换，需检测，计时以物流签收时间为准。"}
+  final_answer
+messages（共 6 条）:
+  1. [user] SP003 有什么成色？质量问题能退换吗？
+  2. [assistant] {"type": "tool_call", "tool": "get_product", "args": {"item_id": "SP003"}}
+  3. [tool] {"ok": true, "data": {...}}
+  ...
+tool_results（共 2 条）:
+  1. tool=get_product args={"item_id": "SP003"} result={"ok": true, "data": {...}}
+  2. tool=lookup_policy args={"topic": "quality_15d"} result={"ok": true, "data": {...}}</code></pre>
+<p>每轮 <code>model_output</code> 是模型意图，<code>tool_result</code> 是程序校验后执行工具的回填，<code>messages</code> 是累积的对话状态；<code>final_answer</code> 是最终回答，终止原因看行首 <code>status/reason</code>（如 <code>reason=None</code>）或轨迹里的 <code>final_answer</code>/<code>degrade</code> 事件。</p>
+<p>多步规划在这里很朴素：不是一次想完所有步骤，而是“看一步观察、决定下一步”——模型看完 <code>get_product</code> 的成色，再决定要不要查 <code>lookup_policy</code>；程序用步数和预算限制防止无限规划。</p>
+<p>工具层只给地图（写作时主流做法，请查最新官方文档）：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>入口</th>
+<th>本章讲到什么程度</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>真实 function calling API</td>
+<td>OpenAI 兼容 Chat Completions tools / 本地模型工具调用（如 Ollama 工具调用）官方文档</td>
+<td>协议形状与本章一致：模型返回 tool call、程序执行后回填；L1/L2 不调用</td>
+</tr>
+<tr class="even">
+<td>MCP</td>
+<td>Model Context Protocol 官方规范与文档</td>
+<td>概念地图：host/client/server（宿主应用、连接器、工具服务）、tools/resources/prompts（工具、资源、提示模板）、为什么标准化工具连接；不实现</td>
+</tr>
+<tr class="odd">
+<td>状态图/编排框架</td>
+<td>LangGraph 官方文档</td>
+<td>仅概念对照（§4 表 <a href="#tbl-a3-compare" class="quarto-xref">表&nbsp;<span>3.3</span></a>）；不安装、不写入门教程</td>
+</tr>
+</tbody>
+</table>
+<p>模式失败点不止一种：模型调了不存在的工具、参数类型错（<code>item_id=123</code>）、反复调同一个工具、不查规则直接答政策、想把转人工当普通读工具直接执行。后面三节逐一处理。<strong>把这一节带走的一句话：Agent 是程序托管的工具调用循环，模型只负责选下一步。</strong></p>
+</section>
+<section id="结构化输出校验失败的重试与降级" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="结构化输出校验失败的重试与降级"><span class="header-section-number">3.3</span> 结构化输出校验失败的重试与降级</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：能区分输出格式、工具参数、未知工具、工具业务错误与传输失败；能把 Pydantic 的 <code>loc</code>/<code>msg</code>/<code>type</code> 回传给模型，做到限次重试与安全降级。</p>
+</blockquote>
+<p>第 60 章已经讲过：JSON 合法不等于 schema 合法，schema 合法不等于业务有效；解析/字段失败要把具体错误回传、限次重试、仍失败就降级。本章不重讲这三层定义，只把它落到工具调用参数与工具错误上。</p>
+<p>表 <a href="#tbl-a3-fail" class="quarto-xref">表&nbsp;<span>3.2</span></a> 是失败分类与动作。关键是<strong>不同失败走不同路</strong>：校验失败把错误回传让模型改参数；工具业务错误把结构化错误当 tool result 回填；传输超时与 HTTP 重试（回链第 62 章）单独记。</p>
+<div id="tbl-a3-fail" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a3-fail-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;3.2: 工具调用的失败分类与动作
+</figcaption>
+<div aria-describedby="tbl-a3-fail-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>失败类型</th>
+<th>例子</th>
+<th>检测</th>
+<th>动作</th>
+<th>重试？</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>输出格式失败</td>
+<td>不是合法 JSON、顶层不是对象</td>
+<td><code>json.loads</code></td>
+<td>把解析错误回传</td>
+<td>是（限次）</td>
+</tr>
+<tr class="even">
+<td>工具参数校验失败</td>
+<td><code>item_id=123</code>、缺 <code>query</code>、未知字段</td>
+<td>Pydantic <code>ValidationError</code>（<code>loc/msg/type</code>）</td>
+<td>回传字段路径与原因</td>
+<td>是（限次）</td>
+</tr>
+<tr class="odd">
+<td>未知工具</td>
+<td>工具名不在注册表</td>
+<td>工具注册表</td>
+<td>返回可用工具列表</td>
+<td>是（限次），模型应改用正确工具</td>
+</tr>
+<tr class="even">
+<td>工具业务错误</td>
+<td><code>not_found</code>、<code>kb_not_available</code></td>
+<td>工具返回结构化错误</td>
+<td>把错误作为 tool result 回填</td>
+<td>视错误码；<code>not_found</code> 不重试同参数</td>
+</tr>
+<tr class="odd">
+<td>工具传输错误</td>
+<td>模拟 <code>timeout</code>、<code>unavailable</code></td>
+<td>工具调用错误码</td>
+<td>与业务重试分开，少量重试/降级</td>
+<td>少量重试或降级</td>
+</tr>
+<tr class="even">
+<td>超出上限</td>
+<td>用完重试次数/预算</td>
+<td>计数器</td>
+<td>安全降级：保留日志并转人工</td>
+<td>否</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><code>schemas.py</code> 用 Pydantic v2 定义参数模型：<code>GetProductArgs(item_id: str)</code>、<code>LookupPolicyArgs(topic: Literal[...])</code>、<code>SearchKbArgs(query: str, top_k: int = 3)</code>、<code>EscalateHumanArgs(reason: str, ticket_ref: str | None)</code>；<code>extra="forbid"</code> 让未知字段也失败。<code>retry.py</code> 把 <code>ValidationError</code> 压成模型可读的三元组：</p>
+<pre class="text"><code>code/shiguang/track-a/a03/retry.py（节选）
+# item_id="ABC" 的示例（demo-retry 的 item_id=123 报的是 msg="Input should be a valid string"、type="string_type"）
+{"loc": "item_id", "msg": "String should match pattern '^SP\\d{3}$'", "type": "string_pattern_mismatch"}</code></pre>
+<p>怎么回传只带字段路径、原因与参数要求，<strong>不回显整段用户原文与 PII</strong>（PII，Personally Identifiable Information，个人身份信息：手机号、邮箱、身份证号、住址这类能指到具体人的信息）；工具名未知时附上 <code>available_tools</code>，模型下一轮就能改用正确工具。回传消息示例（<code>feedback_message</code>）：<code>上一次输出没有通过校验（validation_error）：... - 字段 item_id: ...</code>。</p>
+<p><strong>最大重试与降级</strong>：<code>config.json</code> 的 <code>max_attempts=3</code>（初次 + 2 次重试）；耗尽后不再重试，返回安全降级——<code>status="degraded"</code>、<code>degraded_reason="retry_exhausted"</code>，并给出兜底回答“请人工核实”，日志记下 attempt、错误码、工具名与轨迹。重试不是万能：提示词或工具说明没写清时，加次数只会得到不同错法，应改契约/说明。</p>
+<p><strong>三类重试要分清</strong>：校验重试（模型输出不合 schema，回传改输出）、工具业务重试（同参数是否值得再试，如 <code>not_found</code> 不值得）、传输重试（HTTP 429/5xx 退避，回链第 62 章）；日志分开记录，不混在一个循环里。写操作重试前必须考虑<strong>幂等</strong>（同一请求重复发，效果与发一次一样）：<code>escalate_human</code> 带幂等键，不在失败时盲目重发。</p>
+<p>跑 <code>python main.py demo-retry</code>，覆盖六个构造场景；每个场景都会打印事件、<code>messages</code> 与 <code>tool_results</code>，超时场景能看到 <code>transport_retry</code>（输出结构如下，具体值以本机实跑为准）：</p>
+<pre class="text"><code>[retry_validation] 参数校验失败 → 回传 → 重试成功
+scenario=retry_validation status=done reason=None
+tools_executed=['get_product']
+  model_output: {"type": "tool_call", "tool": "get_product", "args": {"item_id": 123}}
+  validation_error: code=validation_error fields=[{"loc": "item_id", "msg": "...", "type": "..."}]
+  model_output: {"type": "tool_call", "tool": "get_product", "args": {"item_id": "SP004"}}
+  tool_result: tool=get_product args={"item_id": "SP004"} ok=True result={"ok": true, "data": {...}}
+  ...
+messages（共 ... 条）: ...
+tool_results（共 1 条）: ...
+[retry_bad_json] 坏 JSON → 回传 → 重试成功
+[unknown_tool] 未知工具 → 回传可用工具列表 → 改用正确工具
+[tool_not_found] 工具业务错误 not_found → 回填 → 模型说明无法确认
+[always_invalid] 始终参数错 → 用尽重试 → 安全降级
+  status=degraded reason=retry_exhausted
+[timeout_retry] 模拟传输超时 → 重试一次 → 成功
+  model_output: {"type": "tool_call", "tool": "get_product", "args": {"item_id": "SP004"}}
+  transport_retry: tool=get_product args={"item_id": "SP004"} error=timeout action=retry_once
+  tool_result: tool=get_product args={"item_id": "SP004"} ok=True result={"ok": true, "data": {...}}
+（构造示例/测试夹具：Mock LLM + Mock Tools，非真实模型/服务）</code></pre>
+<p>（每个场景还会打印 <code>messages</code>、<code>tool_results</code> 清单；失败回传按失败码打印前缀，与表 <a href="#tbl-a3-fail" class="quarto-xref">表&nbsp;<span>3.2</span></a> 分类一致。）</p>
+<p><strong>把这一节带走的一句话：失败要分类回传，重试要有上限，降级要有人接；写操作还要幂等。</strong></p>
+</section>
+<section id="状态化工作流state节点条件路由与检查点" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="状态化工作流state节点条件路由与检查点"><span class="header-section-number">3.4</span> 状态化工作流：State、节点、条件路由与检查点</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能画出并实现带 State/节点/边/条件路由的手写状态机；能用标准库 <code>sqlite3</code> 保存检查点、中断与恢复；能说清写工具审批与幂等。</p>
+</blockquote>
+<p>单次工具调用能重试了，但多步 Agent 不能只是一段 <code>while</code> 循环：状态放哪、流程怎么分支、每一步如何落盘、服务中断后怎么接上，都要有答案。图 <a href="#fig-a3-workflow" class="quarto-xref">图&nbsp;<span>3.2</span></a> 把状态、节点、条件路由、检查点与审批中断放在一张图里。</p>
+<div id="fig-a3-workflow" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="状态机图：State 框列出 messages、step、tool_results、executed_calls、tool_calls、tokens_estimate、pending_approval、approvals、degraded_reason、status；节点 model_step 到 execute_tool 条件路由到 write 工具审批中断、model_step、finalize 或 degrade；SQLite 检查点在节点前后落盘；resume 从检查点加载状态并应用 approve/reject，批准后幂等执行写工具。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a3-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/a03/fig-a3-2-stateful-workflow-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a3-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;3.2: 状态化工作流：State 保存 messages/step/decisions/model_attempt/tool_results/executed_calls/call_counts/tool_calls/tokens_estimate/pending_approval/approvals/degraded_reason/status；节点在 model_step 与 execute_tool 间流转，条件路由处理写工具审批（interrupt）、循环检测、预算耗尽与正常完成；每个节点落 SQLite 检查点，resume 从检查点恢复并只执行一次写工具。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/a03/fig-a3-2-stateful-workflow-dark.svg" class="only-dark img-fluid figure-img" alt="状态机图：State 框列出 messages、step、tool_results、executed_calls、tool_calls、tokens_estimate、pending_approval、approvals、degraded_reason、status；节点 model_step 到 execute_tool 条件路由到 write 工具审批中断、model_step、finalize 或 degrade；SQLite 检查点在节点前后落盘；resume 从检查点加载状态并应用 approve/reject，批准后幂等执行写工具。"></p>
+<figcaption>状态化工作流：State 保存 messages/step/decisions/model_attempt/tool_results/executed_calls/call_counts/tool_calls/tokens_estimate/pending_approval/approvals/degraded_reason/status；节点在 model_step 与 execute_tool 间流转，条件路由处理写工具审批（interrupt）、循环检测、预算耗尽与正常完成；每个节点落 SQLite 检查点，resume 从检查点恢复并只执行一次写工具。</figcaption>
+</figure>
+</div>
+<p><strong>Agent State</strong>（<code>schemas.py</code> 的 <code>AgentState</code>）是可序列化的唯一事实来源：<code>thread_id</code>、<code>scenario</code>、<code>messages</code>、<code>step</code>、<code>decisions</code>、<code>model_attempt</code>、<code>tool_results</code>、<code>executed_calls</code>、<code>call_counts</code>、<code>tool_calls</code>、<code>tokens_estimate</code>、<code>pending_decision</code>、<code>pending_approval</code>、<code>approvals</code>、<code>degraded_reason</code>、<code>status</code>。节点只读写 State，不把状态藏进全局变量；这样任何一步都能存盘、检查、恢复。</p>
+<p><strong>节点、边与条件路由</strong>（<code>state_machine.py</code> 手写最小状态机）：</p>
+<ul>
+<li>节点（Node）：<code>model_step</code>（调模型、解析意图、校验）与 <code>execute_tool</code>（审批/循环/预算判定后执行工具）；完成与降级是终止分支 <code>finalize</code> / <code>degrade</code>；</li>
+<li>边（Edge）：节点返回值就是下一跳；</li>
+<li>条件路由（Conditional Routing）：按 State 字段分流——<code>type == "final"</code> → <code>finalize</code>；写工具未审批 → <code>interrupted</code>；同工具同参数重复达上限 → <code>loop_detected</code>；工具调用数或 token 估算超限 → <code>budget_exceeded</code>；校验失败未超限 → 回到 <code>model_step</code> 重试；其余 → <code>model_step</code>。</li>
+</ul>
+<p><strong>持久化与检查点（Checkpoint）</strong>：<code>checkpoint.py</code> 用标准库 <code>sqlite3</code> 单文件保存 <code>(thread_id, node, status, state_json, created_at)</code>；每进入下一个节点前落盘，中断与终止时也落盘。检查点文件默认 <code>data/checkpoints.sqlite3</code>，运行期生成、已进 <code>.gitignore</code>；<strong>检查点表与 State 字段是代码实现设计，不是案例数据 schema</strong>。注意它与第 38 章的“模型训练检查点”不是一回事：这里是工作流状态存档，不是模型权重与优化器快照。</p>
+<p><strong>中断与恢复（Interrupt/Resume）</strong>：<code>escalate_human</code> 是写工具，<code>execute_tool</code> 发现它未审批时把 <code>pending_approval</code> 写入 State，状态置 <code>interrupted</code> 并保存检查点。<code>python main.py resume --thread-id t-escalate_approval --decision approve</code> 从最近检查点加载 State、应用审批结果、继续执行；恢复时不重跑已完成节点，写工具用 <code>tool+args</code> 作幂等键，已执行过就直接复用结果，不重复转人工。拒绝（<code>reject</code>）则不执行写工具，把 <code>approval_rejected</code> 作为 tool result 回填后继续。<strong>两条分支要各自从“中断状态”出发</strong>：先 <code>workflow</code> 得到 <code>interrupted</code> 检查点，再选一次 <code>approve</code> 或 <code>reject</code>；若对已 <code>done</code> 的线程再 <code>resume</code>，CLI 会打印“不在等待人工审批、本次没有执行任何动作”并返回退出码 1，不会重复执行。因此 <code>reject</code> 要重新跑一次 <code>workflow</code>（或换 <code>--scenario escalate_reject</code>）得到新的中断线程后再试，不能在 <code>approve</code> 之后直接接同一线程的 <code>reject</code>。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 分支一：批准</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> <span class="kw">workflow</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> resume <span class="op">--</span>thread-id t-escalate_approval <span class="op">--</span>decision approve</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 分支二：拒绝（重新 workflow 得到新的中断检查点后再 resume）</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> <span class="kw">workflow</span> <span class="op">--</span>scenario escalate_reject</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> resume <span class="op">--</span>thread-id t-escalate_reject <span class="op">--</span>decision reject</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>第一条命令默认跑 <code>escalate_approval</code>：先是 <code>get_product</code> → <code>lookup_policy</code>，到 <code>escalate_human</code> 时中断，<code>pending_approval</code> 带工具、参数与幂等键，并打印两条可复制的下一步命令（<code>--decision approve</code> 与 <code>--decision reject</code> 分两行，避免 PowerShell 把 <code>|</code> 当管道符）。批准后只执行一次 <code>escalate_human</code> 并给出最终回答，<code>resume</code> 输出带 <code>last_approval</code>；拒绝分支跑 <code>escalate_reject</code>，<code>resume --decision reject</code> 输出 <code>approval_rejected</code> 回填与“未转人工”。已完成线程再次 resume 不会重复执行。</p>
+<p>表 <a href="#tbl-a3-compare" class="quarto-xref">表&nbsp;<span>3.3</span></a> 对照“手写状态机”与“LangGraph 类框架”（框架只给概念地图，不安装、不写 API 教程；标 L2、L3 概念地图、未验证）：</p>
+<div id="tbl-a3-compare" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a3-compare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;3.3: 手写状态机 vs LangGraph 类框架：概念对照
+</figcaption>
+<div aria-describedby="tbl-a3-compare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>能力</th>
+<th>本章手写（<code>state_machine.py</code>）</th>
+<th>LangGraph 类框架（地图，未验证）</th>
+<th>你要自己验什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>State</td>
+<td><code>AgentState</code> Pydantic 模型，JSON 存盘</td>
+<td>图状态对象，checkpointer 保存</td>
+<td>State 字段、序列化、恢复一致性</td>
+</tr>
+<tr class="even">
+<td>节点/边</td>
+<td>两个节点 + 返回值下一跳</td>
+<td>节点函数 + 边/条件边</td>
+<td>分支是否覆盖所有失败</td>
+</tr>
+<tr class="odd">
+<td>条件路由</td>
+<td><code>if</code> 判定写审批/循环/预算/重试</td>
+<td>条件边路由函数</td>
+<td>每条分支的触发器与测试</td>
+</tr>
+<tr class="even">
+<td>检查点</td>
+<td>标准库 <code>sqlite3</code> 自己建表</td>
+<td>checkpointer（如 SQLite/Postgres 后端）</td>
+<td>落盘时机、恢复后是否重复执行</td>
+</tr>
+<tr class="odd">
+<td>中断/人工审批</td>
+<td><code>interrupted</code> + resume CLI</td>
+<td>interrupt/resume 机制</td>
+<td>审批状态流转、幂等与审计</td>
+</tr>
+<tr class="even">
+<td>依赖与可控性</td>
+<td>无额外依赖、全量可读可测</td>
+<td>需安装框架、按文档版本</td>
+<td>版本升级与行为差异</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>把这一节带走的一句话：状态显式化、每一步落盘、写动作先审批且只执行一次，流程才敢中断与恢复。</strong></p>
+</section>
+<section id="循环检测执行预算与-human-in-the-loop" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="循环检测执行预算与-human-in-the-loop"><span class="header-section-number">3.5</span> 循环检测、执行预算与 Human-in-the-loop</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能实现重复调用/循环检测与执行预算阀门；能说清写工具审批、拒绝与审计记录；超限时安全停止并保留轨迹。</p>
+</blockquote>
+<p>流程能中断恢复、能审批了，但如果模型一直原地打转、反复调工具、花光预算，程序得能自己踩刹车。</p>
+<p><strong>循环检测（Loop Detection）</strong> 在本实现里看<strong>同一工具 + 同一参数的规范化 key（<code>call_key</code>）重复达到 <code>repeated_call_limit</code>（配置为 2）</strong>这一种（<code>agent_loop.py</code> 与 <code>state_machine.py</code> 都用 <code>call_counts</code>/<code>call_key</code>）；状态序列重复、连续无进展只作思路点名，不实现。触发后进入 <code>degrade</code>，记 <code>loop_detected=True</code> 与 <code>degraded_reason="loop_detected"</code>，保留工具结果与轨迹交人工，不静默当成功。</p>
+<p><strong>执行预算（Execution Budget）</strong> 的阈值在 <code>config.json</code>：<code>max_steps</code>（模型轮次/总步数，默认 8）、<code>max_tool_calls</code>（工具调用数，默认 4）、<code>max_tokens_estimate</code>（本地 token 估算上限，默认 4000），另有 <code>max_attempts</code> 与 <code>repeated_call_limit</code> 管重试与重复；State 里记录的是<strong>已用量</strong> <code>step</code>、<code>tool_calls</code>、<code>tokens_estimate</code>（<code>AgentState</code> 没有 <code>max_*</code> 字段）。任一阈值耗尽即安全停止、<code>degraded_reason="budget_exceeded"</code>。预算耗尽不是“模型失败”，而是<strong>流程保护</strong>：宁可停下交人工，也不无限调用。这里的 token 是本地估算（CJK 字符，即中文/汉字字符，加 ASCII 词，即英文/数字词，各按 1 个计），不是账单；真实成本核算、模型路由与缓存见 A10，线上 Trace 与告警见 A15。</p>
+<p><strong>Human-in-the-loop（HITL，人工在环）</strong> 的最小实现：</p>
+<ul>
+<li><strong>哪些动作要审批</strong>：<code>config.json</code> 的 <code>approval_required_tools</code> 列出 <code>escalate_human</code> 这类写/对外动作；读工具可自动执行，写工具必须 <code>await_approval</code>。未来的退款/改状态也走这条规则，但本章不新增平台退款、支付、物流规则。</li>
+<li><strong>审批状态机</strong>：<code>pending_approval</code> 在中断时写入检查点；人工 <code>approve</code> 后 <code>approval_granted=True</code>，恢复执行一次（幂等），随后清空标志；<code>reject</code> 则不执行，记录 <code>approval_rejected</code> 并结束或交回模型。</li>
+<li><strong>审批记录</strong>：<code>approvals</code> 列表记录工具、参数、幂等键、decision、审批角色标识与时间（不写真实个人信息）；这是审计轨迹，不是完整安全护栏。</li>
+<li><strong>边界</strong>：人工审批不等于解决提示注入或越权（A4 的威胁模型与完整护栏）；本章只做最小审批闸门与转人工，不编造平台政策。</li>
+</ul>
+<p><code>python main.py workflow --scenario loop_repeat</code> 会看到前两次同调用执行、第三次触发 <code>loop_detected</code>；<code>--scenario budget_tool_calls</code> 在第 5 次想调工具时触发 <code>budget_exceeded</code>（此前正好 4 次工具调用）。<code>escalate_approval</code> 走批准分支，<code>escalate_reject</code> 先中断、再由 <code>resume --decision reject</code> 走拒绝分支。</p>
+<p><strong>把这一节带走的一句话：给 Agent 装三道阀——循环检测、执行预算、写动作人工审批；超限要安全停。</strong></p>
+</section>
+<section id="agent-评测结果评测-vs-轨迹评测与多-agent-地图" class="level2" data-number="3.6">
+<h2 data-number="3.6" class="anchored" data-anchor-id="agent-评测结果评测-vs-轨迹评测与多-agent-地图"><span class="header-section-number">3.6</span> Agent 评测：结果评测 vs 轨迹评测与多 Agent 地图</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能区分结果评测与轨迹评测并各自列出指标；能解释“结果对轨迹错”与“轨迹对结果错”；能画出多 Agent 编排概念地图并说出取舍。</p>
+</blockquote>
+<p>流程跑得稳了，最后一个问题：<strong>“答对了”不等于“过程对”</strong>。模型可能不查规则直接背出“15 天内可退换”，结果看着对，但没走 <code>lookup_policy</code>，换一条规则就会错；也可能工具都调对了，最终回答却没说清。所以 Agent 评测至少分两类，表 <a href="#tbl-a3-eval" class="quarto-xref">表&nbsp;<span>3.4</span></a>：</p>
+<div id="tbl-a3-eval" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-a3-eval-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;3.4: 结果评测与轨迹评测
+</figcaption>
+<div aria-describedby="tbl-a3-eval-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>维度</th>
+<th>定义</th>
+<th>本章读数（构造场景）</th>
+<th>局限</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>结果评测（Outcome Evaluation）</td>
+<td>最终任务是否完成/答对/正确降级；写操作是否遵守审批</td>
+<td><code>task_success</code>、<code>safe_degrade</code>、<code>approval_compliance</code></td>
+<td>结果对可能过程错（未查工具、绕审批、重复调用后碰巧答对）</td>
+</tr>
+<tr class="even">
+<td>轨迹评测（Trajectory Evaluation）</td>
+<td>一次执行轨迹（Trajectory）的步骤质量：工具选择与顺序、重试次数、循环检测、预算使用、中断恢复、审批记录</td>
+<td><code>tool_sequence_match</code>、工具调用数、步数、重试次数、<code>loop_detected</code>、<code>budget_exceeded</code>、<code>resume_ok</code></td>
+<td>过程对也可能最终结果错；预期依赖构造场景，不是通用标准</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>构造场景由 <code>fixtures.py</code> 在运行期给出（<strong>构造示例、测试夹具，不是新增数据集或 gold</strong>）：单工具、多步、校验重试、坏 JSON、未知工具、始终失败降级、业务 <code>not_found</code>、传输超时、重复调用、预算耗尽、写工具审批批准/拒绝、“不查规则直接答”。预期工具序列与终态只用于教学夹具，<strong>读数标“本机构造场景读数（Mock LLM/Mock Tools，教学桩，非真实模型能力）”</strong>，不叫模型评测或榜单，不合成单一总分。</p>
+<p><code>python main.py eval</code> 分表输出结果与轨迹两类读数：</p>
+<pre class="text"><code>scenarios=&lt;N&gt; outcome_task_success=&lt;n&gt;/&lt;N&gt; trajectory_tool_sequence_match=&lt;n&gt;/&lt;N&gt;
+结果评测（outcome）：
+  single_product: task_success=True safe_degrade=True approval_compliance=True
+  ...
+轨迹评测（trajectory）：
+  single_product: tools=['get_product'] expected=['get_product'] match=True steps=4 tool_calls=1 retries=0 loop=False budget=False resume_ok=False status=done
+  ...
+  结果对轨迹错：shortcut_answer（不查规则直接答（结果对、轨迹错））
+（构造场景读数：Mock LLM/Mock Tools，教学桩，非真实模型能力；不是 gold 数据集；分表不合成单一总分）</code></pre>
+<p>构造的 <code>shortcut_answer</code> 场景就是“结果对轨迹错”：终态与答案都对，但工具序列应为 <code>['lookup_policy']</code>、实际为空。对应也有“轨迹对结果错”的构造思路（工具序列对但最终回答缺关键条件）。降级场景要单列 <code>safe_degrade</code>，别把降级当成功。</p>
+<p><strong>多 Agent 编排（Multi-Agent Orchestration）</strong> 只做 L2 概念地图与取舍（不写实现代码；实现留给 L3 挑战与项目章）。图 <a href="#fig-a3-multiagent" class="quarto-xref">图&nbsp;<span>3.3</span></a> 是概念关系：</p>
+<div id="fig-a3-multiagent" class="quarto-float quarto-figure quarto-figure-center anchored" alt="概念地图：Supervisor 节点连接商品 Worker、规则 Worker 与人工审批；Worker 之间可 Handoff；共享 State 与消息传递两种方式并列；审批与预算归属标注为 Supervisor 或共享状态；标注概念地图不实现。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-a3-multiagent-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    U["用户请求"] --&gt; S["Supervisor（分配与汇总）"]
+    S --&gt; W1["Worker：查商品&lt;br/&gt;get_product"]
+    S --&gt; W2["Worker：查规则&lt;br/&gt;lookup_policy"]
+    S --&gt; H["人工审批闸门&lt;br/&gt;approve / reject"]
+    W1 -. "Handoff" .-&gt; W2
+    S -. "共享 State" .-&gt; W1
+    S -. "共享 State" .-&gt; W2
+    S --&gt; O["汇总回答 / 降级"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-a3-multiagent-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;3.3: 多 Agent 编排概念地图（只给地图，不实现）：Supervisor 分配子任务，Worker 各自持有工具，Handoff 在角色间转交任务；共享 State 与消息传递是两种协作方式，审批与预算需明确归属。
+</figcaption>
+</figure>
+</div>
+<p>取舍：<strong>多 Agent 不是默认选择</strong>。它适合职责清晰、可并行的子任务；代价是更贵的调用、更复杂的状态共享与故障放大、更难观测和审批归属。先用单 Agent 把 State、预算、审批、轨迹做对；需要拆分时再引入 supervisor/worker 与 handoff，并明确谁管预算、谁批写操作。</p>
+<p><strong>把这一节带走的一句话：结果评测看“达标没有”，轨迹评测看“过程对不对”；构造场景读数只是夹具，不是模型能力结论。</strong></p>
+</section>
+<section id="边界交付与下一章" class="level2" data-number="3.7">
+<h2 data-number="3.7" class="anchored" data-anchor-id="边界交付与下一章"><span class="header-section-number">3.7</span> 边界、交付与下一章</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能复述三簇；能对照 L1/L2/L3 说明本章交付物；能说出 A3 不做什么、A4 问什么。</p>
+</blockquote>
+<p>本章三簇回顾：</p>
+<ul>
+<li><strong>C-A3-1 工具调用闭环与工具设计</strong>：Agent 不等于 LLM + Tools；程序托管“模型选下一步、程序校验执行回填”；工具契约、读写分离、参数 Schema、Pydantic <code>loc/msg/type</code> 错误回传、最大重试、降级；校验/工具/传输三类失败区分。</li>
+<li><strong>C-A3-2 状态化工作流与执行控制</strong>：State/节点/边/条件路由；标准库 <code>sqlite3</code> 检查点、中断与恢复、写工具审批与幂等；循环检测、执行预算、HITL 最小闸门。</li>
+<li><strong>C-A3-3 Agent 评测</strong>：结果评测与轨迹评测分开，不合成单一总分；构造场景与 Mock 口径；“结果对轨迹错”；多 Agent 编排概念地图与取舍。</li>
+</ul>
+<p>本章交付物：<code>code/shiguang/track-a/a03/</code> 的离线可复跑工具调用闭环、校验重试与降级、状态机/检查点、循环与预算、构造场景结果/轨迹评测、契约测试与文档；2 张 SVG 图（浅/深成对）与 1 张 Mermaid。L1 是 §1–§3 + 必做 1–4；L2 再加状态化工作流、循环/预算/审批、构造场景评测与本地工程门；L3 可选，不影响进入 A4。</p>
+<p>本章<strong>不做什么</strong>：真实 LLM/API 调用与真实 function calling 适配（正文只给概念地图与伪代码，L3 选做只写接口草图与边界说明，标未验证）；真实 MCP server/client 与 LangGraph 实现（只地图/未验证）；完整提示注入、越权、PII、内容安全护栏（A4）；FastAPI 服务化与前端（A5–A9）；Docker/部署（A13）；真实成本核算/模型路由/缓存（A10）；监控告警/Trace 平台（A15）；完整评测体系与 LLM-as-judge（A12）；P4 工单 Agent 项目实现；不重讲第 60 章 messages/结构化输出基础与第 62 章 HTTP 重试退避；不新增数据事实/平台规则/字段/ID/seed/gold。</p>
+<p>下一章的问题：模型能自己选工具、维护状态、接受人工审批，但如果恶意用户通过提示注入诱导模型调用写工具、越权读取或泄露 PII，怎么办？A4《安全与护栏（LLM/Agent）》接着回答。</p>
+<p><strong>把这一节带走的一句话：A2 让程序会检索，A3 让模型选工具、程序管边界；A4 再补上安全护栏。</strong></p>
+<p>本节写作时的主流做法是模型输出 tool call、程序托管循环并做参数校验与状态化编排（状态图、检查点、人工审批、预算与轨迹评测）；真实 API、MCP 与框架细节变化快，请查最新官方文档确认当前版本。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）环境、夹具与工具契约</strong>：按 README 在 <code>code/shiguang/track-a/a03/</code> 建 venv、装依赖（安装依赖需联网一次，装好后运行时离线、无 API key）；运行 <code>python main.py demo-loop</code> 与 <code>python main.py scenarios</code>；核对 4 个 Mock 工具只用已登记事实（SP001–SP008、4 条规则、知识库只读），场景夹具标“构造示例、测试夹具（Mock LLM，非真实模型输出；不是新增数据/gold）”；写出工具的读写属性与领域边界。</li>
+<li><strong>（L1）最小工具调用闭环</strong>：运行 <code>python main.py demo-loop</code> 与 <code>demo-loop --scenario multi_step_policy</code>；记录一条多步流程的 messages 变化、tool call、参数校验、tool result、终止原因；用一句话说明 Agent 不等于 LLM + Tools，并指出模型和程序各自负责什么。</li>
+<li><strong>（L1）参数校验与降级</strong>：运行 <code>python main.py demo-retry</code>；分别记录坏 JSON/参数类型错/未知工具/工具 <code>not_found</code>/始终失败/超时；说明错误回传结构（<code>loc/msg/type</code>）、最大重试次数与降级结果；区分校验重试、工具业务错误与传输层重试（回链第 62 章）。</li>
+<li><strong>（L1）工具设计检查表</strong>：给 4 个工具各写一份契约（名字、说明、参数 schema、返回、错误码、读写属性、何时不该用）；说明为什么查商品/查规则/查知识库/转人工要拆开，写工具为什么必须审批。</li>
+<li><strong>（L2）状态化工作流与检查点</strong>：先跑 <code>python main.py workflow</code>，按提示执行 <code>python main.py resume --thread-id t-escalate_approval --decision approve</code>；再跑 <code>python main.py workflow --scenario escalate_reject</code>，执行 <code>python main.py resume --thread-id t-escalate_reject --decision reject</code>（两支各自从新的中断检查点出发；对已完成线程再 resume 会提示“不在等待人工审批”）；画出节点/边/条件路由；记录检查点位置与恢复状态；验证不重复执行已完成工具、批准后写工具只执行一次；说明工作流检查点与第 38 章模型检查点的区别。</li>
+<li><strong>（L2）循环检测、预算与 HITL</strong>：运行 <code>workflow --scenario loop_repeat</code> 与 <code>workflow --scenario budget_tool_calls</code>，记录 <code>degraded_reason</code> 与超限时的 <code>tool_calls</code>；再按 §4 跑 <code>workflow</code> + <code>resume --thread-id t-escalate_approval --decision approve</code>（或 <code>workflow --scenario escalate_reject</code> + <code>resume --thread-id t-escalate_reject --decision reject</code>），从这两支输出记录 <code>pending_approval</code>、审批记录与幂等键（循环与预算场景不产生审批记录）；说明超限时为什么安全停止而不是无限重试。</li>
+<li><strong>（L2）结果评测 vs 轨迹评测与工程门</strong>：运行 <code>python main.py eval</code>；分别列出结果读数与轨迹读数，指出 <code>shortcut_answer</code> 为何是“结果对轨迹错”；说明读数是 Mock 构造场景、不是模型能力评测；运行 <code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>；核对 README/DATA_CARD/RUNS/CHECKLIST/review-record；未跑项如实标未跑。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2）预算与重试参数对照</strong>：在构造场景上改 <code>max_attempts</code>、<code>max_steps</code>、<code>repeated_call_limit</code>、<code>max_tool_calls</code>，对照结果/轨迹读数与本机耗时；写取舍结论进 <code>RUNS.md</code>；不碰任何真实环境。</li>
+<li><strong>（L2）检查点与幂等扩展</strong>：在检查点表增加基于 <code>thread_id + step + tool + args_hash</code> 的幂等键并补测试；模拟“工具已执行但检查点未写入”后的恢复，说明如何避免重复转人工。</li>
+<li><strong>（L3，🔴，可跳过）接口草图与未验证边界（不安装、不联网、不需要 key）</strong>：只写 MCP、LangGraph 或真实 function calling 的接口草图、伪代码与未验证边界说明；不安装任何框架、不调用真实 API；不能把任何真实组件跑通的记录写进 <code>RUNS.md</code> 或验收；不进 L1/L2 验收。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li><strong>多 Agent 编排设计草图</strong>：用 supervisor/worker 与 handoff 画一个“商品查询 + 规则查询 + 人工审批”的分工方案，对照单 Agent 说明成本、状态共享、故障放大与可观测性；不实现。</li>
+<li><strong>轨迹失败案例库</strong>：构造 5 个轨迹坏例（调错工具、参数错、重复调用、跳过审批、预算耗尽后仍继续），为每个写检测规则与验收判据；不新造 gold 数据集。</li>
+<li><strong>MCP 工具映射草图</strong>：把 4 个 Mock 工具映射成 MCP 的 tools/resources 概念，写出 host/client/server 边界与权限注意点；不实现 server。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<ul>
+<li><strong>L1</strong>：必做 1–4；装好依赖后运行时离线、无 API key 跑通 <code>demo-loop</code> 与 <code>demo-retry</code>；能说清 Agent 不等于 LLM + Tools；能写工具契约并实现参数 Schema 校验、具体错误回传、最大重试、安全降级；能区分校验/工具/传输三类失败。</li>
+<li><strong>L2</strong>：L1 + 必做 5–7 + 本地工程门；能实现带 State/节点/边/条件路由的手写状态机；能用标准库 <code>sqlite3</code> 保存检查点并中断恢复；能实现写工具审批与拒绝、批准后只执行一次；能检测重复调用/循环与执行预算并安全停止；能分开做结果评测与轨迹评测并说明 Mock 读数边界；能说出 MCP/LangGraph/多 Agent 的概念地图与未验证边界。</li>
+<li><strong>L3（可选）</strong>：选做 3 或挑战 1–3 之一；只给接口草图、伪代码与未验证边界说明（不安装、不联网、不需要 key）；不进入统一验收。</li>
+<li><strong>数据口径</strong>：不新增数据事实/ID/schema/seed/gold；只读复用已登记案例事实；Mock 工具与场景夹具为运行期构造的测试夹具/构造示例，不落成数据集、不计数、不改案例圣经；不新增平台政策；无真实模型/API/网络/GPU；读数标“本机构造场景读数（Mock LLM/Mock Tools，教学桩）”。</li>
+<li><strong>不验收</strong>：真实模型 function calling/本地模型工具调用；真实 MCP server/client；LangGraph 安装与实现；真实 LLM/LLM-as-judge；FastAPI/部署（A5/A13）；完整安全护栏（A4）；模型路由/成本核算（A10）；监控平台（A15）；项目实现；不重讲第 60 章 messages/结构化输出基础与第 62 章 HTTP 重试。</li>
+</ul>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<ol type="1">
+<li>为什么说 Agent 不等于 LLM + Tools？一次工具调用循环里，模型和程序各负责什么？少了程序托管会出哪些问题？</li>
+<li>工具契约要写清哪几项？为什么读工具和写工具要分开？写工具为什么需要审批与幂等？</li>
+<li>校验失败重试、工具业务失败、HTTP 传输失败怎么区分？各自重试几次、什么时候降级？降级结果应该长什么样？</li>
+<li>Agent State 装什么？检查点在哪几个时机保存？中断后恢复如何避免重复调用已完成工具或重复转人工？</li>
+<li>循环检测看哪些信号？执行预算有哪些维度？预算耗尽为什么是保护而不是失败？</li>
+<li>结果评测与轨迹评测各看什么？举一个“结果对轨迹错”的例子；为什么 Mock 构造场景读数不是模型能力结论？</li>
+</ol>
+<p>参考思路：Agent 是一个由程序托管的循环：模型输出 tool call/最终回答，程序校验参数、执行工具、回填 result、控制终止/重试/预算/审批/状态。工具契约包括名字、面向模型的说明、参数 schema、返回、错误码、读写属性；读工具可自动，写工具需审批与幂等。校验重试回传字段错误并限次；工具业务错误按错误码决定是否重试；HTTP 429/5xx 是传输层退避，回链第 62 章；仍失败则安全降级并保留日志。State 存 messages/step/tool_results/tool_calls/tokens_estimate/pending_approval/status；检查点每节点前后落盘；恢复时按检查点继续并用幂等键避免重复执行。循环检测在本实现里看同工具同参数重复（状态序列重复、连续无进展只作思路点名）；预算看步数、工具调用、token 估算；超限停止并转人工。结果评测看任务成功/安全降级/审批合规，轨迹评测看工具序列、参数、步数、重试、循环/预算、恢复；<code>shortcut_answer</code> 直接背出答案，结果对但没调 <code>lookup_policy</code>，就是结果对轨迹错；Mock 场景只是教学夹具，不是模型能力评测。</p>
+<p>动手：在 <code>code/shiguang/track-a/a03/</code> 跑 <code>python main.py demo-loop</code>、<code>demo-retry</code>、<code>workflow</code>、<code>resume --thread-id t-escalate_approval --decision approve</code>、<code>eval</code>，把 messages/tool call、重试与降级日志、检查点与恢复、结果/轨迹读数写进 <code>RUNS.md</code>；再跑工程门。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 L1 3–4 小时；L2 6–8 小时；L3 另计 1–3 小时或 1 周；CPU-only，无 API/GPU；运行时离线、无 API key（安装依赖需联网一次）。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./02-rag-engineering.html" class="pagination-link" aria-label="RAG 工程化">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">RAG 工程化</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./04-safety-guardrails.html" class="pagination-link" aria-label="安全与护栏（LLM/Agent）">
+        <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">安全与护栏（LLM/Agent）</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

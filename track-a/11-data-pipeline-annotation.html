@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>11&nbsp; 数据管道与标注 – AI 工程之路 · 方向 A：AI 应用开发</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./12-evaluation-system.html" rel="next">
+<link href="./10-cost-latency.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-e03d3e7a51fae546700f148075b0a66a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./11-data-pipeline-annotation.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">数据管道与标注</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 A：AI 应用开发</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 A：AI 应用开发</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-rag-minimal-loop.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">RAG 基础与最小闭环</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-rag-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">RAG 工程化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-agent-tools.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Agent 与工具调用</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-safety-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">安全与护栏（LLM/Agent）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-fastapi-backend.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">FastAPI 后端</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-frontend-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">前端基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-typescript-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">TypeScript 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-react-typescript.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">React + TypeScript（主）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-fullstack-integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">全栈联调</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-cost-latency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">成本与延迟</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-docker-linux-deploy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">11.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#数据管道与标注从日志到训练集" id="toc-数据管道与标注从日志到训练集" class="nav-link" data-scroll-target="#数据管道与标注从日志到训练集"><span class="header-section-number">11.2</span> 数据管道与标注：从日志到训练集</a></li>
+  <li><a href="#清洗去重与切分顺序决定会不会泄漏" id="toc-清洗去重与切分顺序决定会不会泄漏" class="nav-link" data-scroll-target="#清洗去重与切分顺序决定会不会泄漏"><span class="header-section-number">11.3</span> 清洗、去重与切分：顺序决定会不会泄漏</a></li>
+  <li><a href="#时间窗泄漏与数据测试" id="toc-时间窗泄漏与数据测试" class="nav-link" data-scroll-target="#时间窗泄漏与数据测试"><span class="header-section-number">11.4</span> 时间窗、泄漏与数据测试</a></li>
+  <li><a href="#标注流程一致性一致率与仲裁" id="toc-标注流程一致性一致率与仲裁" class="nav-link" data-scroll-target="#标注流程一致性一致率与仲裁"><span class="header-section-number">11.5</span> 标注：流程、一致性、一致率与仲裁</a></li>
+  <li><a href="#数据卡复现与边界" id="toc-数据卡复现与边界" class="nav-link" data-scroll-target="#数据卡复现与边界"><span class="header-section-number">11.6</span> 数据卡、复现与边界</a></li>
+  <li><a href="#共享最小代码与测试" id="toc-共享最小代码与测试" class="nav-link" data-scroll-target="#共享最小代码与测试"><span class="header-section-number">11.7</span> 共享最小代码与测试</a></li>
+  <li><a href="#常见失败与排查" id="toc-常见失败与排查" class="nav-link" data-scroll-target="#常见失败与排查"><span class="header-section-number">11.8</span> 常见失败与排查</a></li>
+  <li><a href="#下一章接口从数据到评测" id="toc-下一章接口从数据到评测" class="nav-link" data-scroll-target="#下一章接口从数据到评测"><span class="header-section-number">11.9</span> 下一章接口：从数据到评测</a></li>
+  <li><a href="#l3什么时候需要-spark-与分布式" id="toc-l3什么时候需要-spark-与分布式" class="nav-link" data-scroll-target="#l3什么时候需要-spark-与分布式"><span class="header-section-number">11.10</span> 🔴 L3：什么时候需要 Spark 与分布式</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">数据管道与标注</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：A4、A5、A10；基础册第 13/15/20/28/47 章 ｜ <strong>设备</strong>：CPU 笔记本，离线 ｜ <strong>层级</strong>：L1 必读 · L2 标准 · L3 🔴 可跳过</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：数据契约、许可过滤、清洗/去重先于切分、时间窗与泄漏、数据测试、标注一致性与仲裁、数据卡是原理层（5–10 年稳定）；pandas、校验库、MinHash/LSH、Spark/分布式批处理、标注平台是工具层（2–3 年一变），只给地图与官方链接。</li>
+<li><strong>前置</strong>：A4（PII 与不记录原文）、A5（结构化日志字段与租户边界）、A10（用量、缓存命中/拒绝与回退记录）；基础册第 13/15/20/28/47 章；基础册第 50 章（kappa、测试集/评测集）、第 60 章（<code>usage</code> 与上下文预算）、第 62 章（结构化日志）为建议回读。</li>
+<li><strong>本章目标</strong>：能画出请求日志到训练集的链路与契约；能说清许可与脱敏边界、清洗去重切分顺序；能跑数据测试、算一致率与 kappa、写仲裁与数据卡；能区分数据测试、软件测试与模型评测。</li>
+<li><strong>产出物</strong>：<code>code/shiguang/common/data-pipeline/</code> 公共命令链与测试（只读复用）；<code>code/shiguang/track-a/a11/</code> 只读派生视图、数据测试报告、构造双标演算与数据卡；不新增外部图。</li>
+<li><strong>核心概念</strong>：数据流与契约；标注与一致性（kappa 是工具）；数据测试与数据卡；§1 为场景引子，不新增概念。</li>
+<li><strong>层级</strong>：L1 = 画链路与契约 + 跑通只读视图的 schema/分布检查 + 注入故障看红与修复；L2 = 双标 kappa 与仲裁 + 数据卡/复现清单 + 本地工程门；L3 = 🔴 只给 Spark/分布式地图，可跳过，不影响 A12 及后续。</li>
+<li><strong>数据边界</strong>：请求日志与用量记录均为构造示例；派生视图只读 A10 构造用量日志，不改源、不落盘；<code>fixtures/fixture_request_log.csv</code> 等为构造示例/测试夹具，不是数据集；不写平台真实日志或真实 PII。</li>
+<li><strong>范围边界</strong>：不重讲基础册第 20/28/47/50/60 章；不展开 A12 评测、A13–A16；本章不涉及算法题、手撕或系统设计。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="11.1">
+<h2 data-number="11.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">11.1</span> 这份工作的真实一天</h2>
+<p>上午十点，A10 把成本与延迟的账记完后，技术负责人把上一章留下的记录发来：“访问日志、token 用量、缓存命中与拒绝原因、回退标记都在这儿。能不能直接标一批意图分类和转人工的数据进训练集？找两个人标，行不行？”</p>
+<p>工程师先看清手里是什么：访问日志字段沿用 A5 的结构化口径——<code>event</code>、<code>request_id</code>、<code>user_id</code>、<code>tenant_id</code>、<code>role</code>、<code>method</code>、<code>route</code>、<code>status</code>、<code>latency_ms</code>、<code>error_code</code>，且不记 Authorization、Cookie、token、密码、请求体原文与原始 PII；用量与缓存记录沿用上一章的构造日志。字段名对应关系：A5 日志用 <code>tenant_id</code>，A10 用量日志的派生视图用 <code>tenant</code>（同一租户）并按 <code>request_id</code> 一行一个请求；a11 的构造请求日志夹具另起字段 <code>rec_id</code>（唯一键）、<code>group_id</code>（分组）、<code>ts</code>、<code>note_text</code>、<code>label</code>、<code>license</code>，由契约映射到角色。这些是构造示例，不是平台真实日志。</p>
+<p>一天按“一条日志变成可训练数据”的顺序过：先对契约——派生视图把 <code>request_id</code> 作唯一键、<code>tenant</code> 作分组列（夹具里对应 <code>rec_id</code> 与 <code>group_id</code>），没有日期、文本、标签与 split 角色就填 <code>null</code>，检查 <code>skip</code> 并写原因；再过许可与脱敏——许可不明来源整源排除、<code>[手机号]</code> 等占位符按规则丢弃并记入台账；然后清洗、精确/近重复去重、切分，同一租户（<code>tenant</code>/<code>tenant_id</code>/<code>group_id</code>）的记录作同一组、不跨 split；接着跑 schema、分布、泄漏三类数据测试，注入跨 split 重复看红与修复；再说标注——写指南与版本号、试标校准、双标算一致率与 kappa，低一致先修指南不加人，争议仲裁并记录理由；最后填数据卡与复现清单。</p>
+<p>下午回答那个问题：“不能直接进训练集。”还缺契约、许可与脱敏、去重与切分防泄漏、数据测试、标注指南与一致性记录、数据卡与复现清单；这批记录也只覆盖部分路由与构造场景，不代表全量。边界收好：评测归 A12，日志平台与看板归 A15，隐私合规归 A16。<code>fixtures/fixture_request_log.csv</code> 是构造示例/测试夹具，不是数据集。</p>
+<p>下面 §2 起是数据管道的通用方法：日志字段沿用 A5 的结构化日志口径与上一章的构造用例，数据与切分口径以公共源为准。</p>
+<!-- BEGIN SHARED -->
+</section>
+<section id="数据管道与标注从日志到训练集" class="level2" data-number="11.2">
+<h2 data-number="11.2" class="anchored" data-anchor-id="数据管道与标注从日志到训练集"><span class="header-section-number">11.2</span> 数据管道与标注：从日志到训练集</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能画出端到端数据流（含文本语料的许可过滤与数据测试）；能指出数据契约、计数台账与数据卡各自在哪一步；能说出模型指标异常时先回查数据哪一步。</p>
+</blockquote>
+<p>拿到一份日志或导出表，常见的第一反应是“先训个模型试试”。更常见的现实是：模型指标异常，根因在数据——重复样本进了验证集、清洗前后计数对不上、时间列混用。把原始记录送到训练集的全过程固定成一条<strong>数据管道</strong>（Data Pipeline，按固定顺序把原始记录加工成训练可用数据；类比：后厨从进货验收到留样，每一步有单据），异常才有地方查。这是本节的第一个概念簇 <strong>C-DP-1 数据流与契约</strong>（C-DP 是本书给这三个核心概念编的短号，下文沿用）。</p>
+<p>完整链路如 <a href="#fig-dp-1-pipeline" class="quarto-xref">图&nbsp;<span>11.1</span></a> 所示：原始日志/导出/语料 → 数据契约 → 许可过滤 → 清洗 → 精确/近重复去重 → 切分 → 数据测试 → 数据卡 → 训练集。<strong>数据契约</strong>（Data Contract，先约定各列角色、类型与合法取值的只读约定；类比：收货单上写明每箱是什么、多少、什么规格）放在链路入口，不修改源数据，只规定“这一列是编号、那一列是时间、哪一列是分组、文本与标签在哪里、split 在哪一列”。契约里没有默认的 seed 与切分方式，比例和种子由调用方显式给出。文本语料在清洗前多一道许可过滤，切分后多一道数据测试；带标签的数据还要经过标注/仲裁分支，但这条分支不改变文本语料的主链顺序。</p>
+<div id="fig-dp-1-pipeline" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dp-1-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[原始日志 / 导出 / 语料] --&gt; C[数据契约]
+    C --&gt; L[许可过滤]
+    L --&gt; B[清洗]
+    B --&gt; D[精确去重]
+    D --&gt; N[近重复去重]
+    N --&gt; E[切分]
+    E --&gt; T[数据测试：schema / 分布 / 泄漏]
+    T --&gt; G[数据卡]
+    G --&gt; H[训练集]
+    F[标注 / 仲裁（有标签分支）] -.-&gt; G
+    LD[计数台账 ledger] -.-&gt; L
+    LD -.-&gt; B
+    LD -.-&gt; D
+    LD -.-&gt; N
+    LD -.-&gt; E
+    LD -.-&gt; T
+    LD -.-&gt; G
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dp-1-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;11.1: 数据管道全链路：原始记录 → 数据契约 → 许可过滤 → 清洗 → 精确/近重复去重 → 切分 → 数据测试（缺角色标 skip）→ 数据卡 → 训练集；有标签数据另走标注/仲裁分支（虚线）；计数台账横贯每一步。
+</figcaption>
+</figure>
+</div>
+<p>每一步都要说清三件事：<strong>输入、输出、失败代价</strong>。许可过滤的输入是带来源与许可标记的语料，输出是排除许可不明来源后的语料，失败代价是许可不明数据混进训练；清洗的输入是许可过滤后的行，输出是规范化后的行，失败代价是脏行进入训练或好行被误删；去重的输入是清洗后的行，输出是去重后的行，失败代价是同一内容跨 train/val 出现，验证读数虚高；切分的输入是去重后的行，输出是带 <code>split</code> 列的行，失败代价是未来或同组信息泄漏；数据测试的输入是带 split 的行，输出是 <code>pass</code>/<code>fail</code>/<code>skip</code> 报告，失败代价是坏数据在训练后才暴露。标注与仲裁解决“标签从哪里来、口径一致不一致”，只对有标签数据执行。数据卡（Data Card，一页纸记录来源、许可、字段、计数、切分、seed、偏差与不适用场景；类比：食品包装上的配料表与保质期）把整条链路的决定固定下来。<strong>计数台账</strong>（ledger，记录每一步进出条数与丢弃原因的表；类比：每道工序都要签字的流转单）跟着链路走，不预填数字，以实际运行结果为准。<strong>数据版本</strong>（data version，数据、契约、台账与 seed 的可追溯快照；类比：留样编号）让人能回到某一次的具体状态。</p>
+<p>契约的列角色是数据测试的开关。<code>id_col</code> 是唯一键；<code>time_col</code> 是时间列，决定能否做时间切分与时间顺序检查；<code>group_col</code> 是分组列（如同一用户、同一来源），决定能否做分组切分与分组重叠检查；<code>text_col</code> 是待去重或待检查的文本列；<code>label_col</code> 是标签列；<code>split_col</code> 标出 train/val/test。同一列可以只承担一个主要角色；字段多了之后，把哪些列允许进特征、哪些列禁止进特征也写在契约里。某个角色在数据里不存在时填 <code>null</code>，对应检查输出 <code>skip</code> 并写明原因，而不是假装通过。角色写错比不写更糟：把 <code>order_id</code> 当唯一键，会把同一订单的多条明细误判成重复主键。</p>
+<p>用基础册第 20 章的订单样本说明“只读举例”即可：<code>order_id</code>、<code>item_id</code>、<code>quantity</code>、<code>unit_price</code>、<code>status</code> 五个字段里，<code>(order_id, item_id)</code> 才是业务键，不能只拿 <code>order_id</code> 当唯一键；<code>quantity</code>、<code>unit_price</code> 是数值列，<code>status</code> 有缺失。表里没有时间、分组与文本列，所以契约里 <code>time_col</code>、<code>group_col</code>、<code>text_col</code> 只能为 <code>null</code>，时间切分不能做。这里只读字段含义，不新增字段、不改原表口径。</p>
+</section>
+<section id="清洗去重与切分顺序决定会不会泄漏" class="level2" data-number="11.3">
+<h2 data-number="11.3" class="anchored" data-anchor-id="清洗去重与切分顺序决定会不会泄漏"><span class="header-section-number">11.3</span> 清洗、去重与切分：顺序决定会不会泄漏</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能识别并修复四种顺序错误；能解释“去重先于切分”“fit 只在 train”；能核对计数台账并对上口径。</p>
+</blockquote>
+<p>去重与切分的概念、Jaccard/shingle 的定义、最小清洗步骤见基础册第 47 章与基础册第 28 章；这里只补管道层面的<strong>顺序、许可入口与计数台账</strong>。顺序固定为：<strong>许可过滤 → 清洗 → 精确去重 → 近重复去重 → 切分 → 只在 train 上拟合统计量与预处理</strong>。顺序不是风格问题，反了就会泄漏。判断顺序是否写对，可以看每步的输出：清洗后的行进入去重，去重后的行才带 split 标记；如果某一步需要看到全量统计量，而全量又包含验证或测试集，这一步就必须往后挪到切分之后，并且只允许在 train 上拟合。</p>
+<p><strong>许可过滤</strong>（license filtering）是文本语料的入口闸：生产语料按<strong>来源</strong>统一判定许可，许可不明的来源整源排除，而不是逐条猜；逐条猜会把法律判断混进清洗规则。行字段 <code>license</code> 只记录来源的许可标签（例如教学语料里的 <code>synthetic-a</code>、<code>synthetic-b</code> 与 <code>unknown</code>；<code>unknown</code> 来源在准入前整源排除）。整源排除时要在台账与数据卡里记下来源名、条数、判断依据与残余风险。公共最小实现按契约 <code>license_col</code> 与白名单逐行校验并记 <code>dropped.clean.license</code>，它验证的是同一条规则在行级如何落地；真实项目两种写法都应保留来源级决策记录。</p>
+<p>清洗处理格式与噪声：剥 HTML、统一空白与分隔符、统一类别别名、去掉空文本或过短文本、按契约丢弃含 PII 占位符的行。清洗规则越狠，丢掉的业务信息越多，必须按业务口径写进数据卡。<strong>精确去重</strong>（exact deduplication）与<strong>近重复去重</strong>（near-duplicate deduplication，字符 5-gram 的 Jaccard 相似度）的算法回链基础册第 47 章；这里只强调三点：一是清洗在去重之前，清洗会产生新的同文；二是阈值由来源与契约给出（如 0.9），写进契约与数据卡，不拍脑袋（0.9 是文本语料示例；公共夹具用 3-gram / 0.7，只为验证函数行为）；三是去重在切分之前，否则近重复会跨 split 出现。夹具规模可以全量比较，大规模语料要换 LSH 或 MinHash 先找候选，见文末 L3 地图。共享代码里的 <code>fixtures/</code> 是<strong>测试夹具，不是数据集；不用于业务读数/不作为验收标准答案/不新增数据登记条目</strong>。</p>
+<p>切分方式（随机、时间、分组）的适用场景与示例见基础册第 28 章；这里只规定契约层面：三种切分都要求 <code>ratios</code> 与 <code>seed</code> 显式写入契约，没有默认值；时间切分还要求 <code>time_col</code> 存在，缺时间列时只能报错或 <code>skip</code>，不能假装按时间切。</p>
+<p>四种常见顺序错误：</p>
+<ol type="1">
+<li><strong>先切分、后全局去重</strong>：同一文本或近重复分别落进 train 与 val，验证读数虚高。修法：先去重，再切分。</li>
+<li><strong>先切分、后全表插补或标准化</strong>：全表统计量含 val/test 信息，等于把未来信息塞进 train。修法：切分后只在 train 拟合，val/test 只做变换。</li>
+<li><strong>先去重、切分、再清洗</strong>：清洗会把不同脏文本变成同一条，清洗后才出现新的重复。修法：清洗在去重之前。</li>
+<li><strong>先切分、再各自去重</strong>：只清理各自 split 内部，跨 split 的重复与近重复被保留。修法：跨 split 去重只能在切分前做，或在切分后做跨集泄漏检查并报告。</li>
+</ol>
+<p>计数台账的字段至少包括：<code>raw</code>、清洗后 <code>clean</code>、精确去重后 <code>dedup_exact</code>、近重复去重后 <code>dedup_near</code>、各 split 行数 <code>train</code>/<code>val</code>/<code>test</code>、最终 <code>final</code>，以及 <code>dropped</code> 里每一步的丢弃原因计数（许可、空/短文本、PII、精确重复、近重复）。读台账时先核对恒等式：<code>raw − clean</code> 等于 <code>dropped.clean</code> 各原因之和；<code>clean − dedup_exact</code> 等于 <code>dropped.exact_dedup</code>；<code>dedup_exact − dedup_near</code> 等于 <code>dropped.near_dedup</code>；<code>dedup_near</code> 等于 <code>final</code>，也等于 <code>train + val + test</code>。另有一套按“累计掉量”命名的统计（例如 <code>license_dropped</code>、<code>clean_dropped</code>、<code>exact_dropped</code>、<code>near_dropped</code>），满足 <code>raw − license_dropped − clean_dropped − exact_dropped − near_dropped = final</code>；两套口径不要混用。再核对每类丢弃原因是否与规则一致；规则改了而丢弃原因没变，说明统计位置放错或规则没有真正生效。台账不写“大概”“约”，只写运行产物；任何一处对不上，先怀疑口径统计或规则冲突，不要往下游找模型的原因。</p>
+</section>
+<section id="时间窗泄漏与数据测试" class="level2" data-number="11.4">
+<h2 data-number="11.4" class="anchored" data-anchor-id="时间窗泄漏与数据测试"><span class="header-section-number">11.4</span> 时间窗、泄漏与数据测试</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能说清观察窗、特征窗、标签窗；能写 schema、分布、泄漏三类数据测试并在注入故障时看到失败；能说清无时间列为何不能做时间切分。</p>
+</blockquote>
+<p><strong>时间窗</strong>（time window，取哪一段时间的数据；类比：只看这一季度的账）是时间切分的前提。预测任务通常有三个窗：观察窗（能看到多久的历史）、特征窗（从观察窗取哪些特征）、标签窗（用多长之后的什么结果作标签）。三者边界必须写清，否则特征里可能混入标签窗的信息。若数据只有 90 天汇总列、没有日期列，它只有“窗口口径”而没有可切分的时间点：不能做时间切分，也不能做时间顺序检查，对应检查只能写 <code>skip</code> 或标记为不适用。</p>
+<p><strong>数据泄漏</strong>（data leakage，训练或验证时用到了预测时拿不到的信息；类比：考试前偷看答案）的五类（目标、预处理、分组、时间、重复）与时间切分反例见基础册第 28 章；本节只补它在数据测试里的落点。<a href="#fig-dp-2-window" class="quarto-xref">图&nbsp;<span>11.2</span></a> 把时间窗和正确/错误顺序画在一起：错误顺序把特征窗伸进标签窗，或先用全量统计再做切分。</p>
+<div id="fig-dp-2-window" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dp-2-window-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph OK["正确顺序"]
+        W1[观察窗] --&gt; W2[特征窗] --&gt; W3[标签窗]
+        M1[清洗 / 去重] --&gt; M2[切分] --&gt; M3[只在 train 拟合]
+    end
+    subgraph BAD["错误顺序"]
+        X1[全表拟合统计量] --&gt; X2[切分]
+        X3[标签窗信息] -. 泄漏 .-&gt; X4[特征窗]
+        X5[跨集重复] -. 泄漏 .-&gt; X6[切分]
+    end
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dp-2-window-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;11.2: 时间窗与泄漏路径：观察窗、特征窗、标签窗的边界；下方对比先切分后全表拟合（泄漏）与清洗去重切分后只在 train 拟合（正确）。
+</figcaption>
+</figure>
+</div>
+<p><strong>数据测试</strong>（data test，用可执行断言检查数据是否满足契约与分布约束；类比：考前检查试卷有没有提前漏题）分三类（<a href="#tbl-dp-2-data-tests" class="quarto-xref">表&nbsp;<span>11.1</span></a>）。它既不是软件测试，也不是模型评测：软件测试验证程序行为（函数、接口、pytest 用例），模型评测衡量模型能力（F1、NDCG、Perplexity），数据测试检查的是“数据本身是否合格”。同名易混词也按基础册第 29/50 章区分：测试集是训练/验证/测试划分里最终留出的那一份，评测集是任何用于模型评测的数据集；软件回归测试检查改代码后旧功能是否正常，模型能力回归评测检查模型更新后原有能力是否退化。</p>
+<div id="tbl-dp-2-data-tests" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dp-2-data-tests-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.1: 三类数据测试对照
+</figcaption>
+<div aria-describedby="tbl-dp-2-data-tests-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>查什么</th>
+<th>例子</th>
+<th>状态与阈值来源</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>schema</td>
+<td>必需列、类型可解析、主键唯一、split 取值合法、时间可解析</td>
+<td>缺 <code>label</code> 列；<code>rec_id</code> 重复；<code>split</code> 出现 <code>test2</code></td>
+<td>契约 <code>required_cols</code>、<code>dtypes</code>、<code>allowed_values</code></td>
+</tr>
+<tr class="even">
+<td>分布</td>
+<td>缺失率、各 split 行数、标签分布越界或过度集中</td>
+<td>某列缺失 30%；test 只有 1 行；九成标签是同一类</td>
+<td>契约 <code>thresholds</code></td>
+</tr>
+<tr class="odd">
+<td>泄漏</td>
+<td>跨 split 精确/近重复、分组重叠、时间顺序越界、禁止特征进列</td>
+<td>train 最晚时间晚于 val 最早时间；<code>label_echo</code> 出现在特征表</td>
+<td>契约 <code>forbidden_features</code> 与阈值</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>每条测试只返回三种状态：<code>pass</code>、<code>fail</code>、<code>skip</code>。<code>fail</code> 表示违反契约或阈值，命令退出码非 0；<code>skip</code> 表示角色或阈值未配置（如 <code>time_col</code> 为 <code>null</code>、没有 <code>near_dup_threshold</code>），要写明原因，不能静默当成通过。污染检查（定义见基础册第 50 章）不在公共包 <code>check</code> 的三类输出里，属于文本语料场景的单独检查（见文本语料补充说明）；若做这项检查，无外部评测集时也必须输出 <code>skip</code> 并写明原因，不能伪装成 <code>pass</code>。读报告时要同时看 <code>skipped</code>。</p>
+<p>写测试时要避免两个极端：只写“能读进来”的冒烟检查，太松，注入重复也不会红；或者把阈值卡死成某个魔法数，换一批数据就误报。正确做法是阈值来自契约与数据卡，每个 <code>fail</code> 附上出错的行数或列名；修好数据后同一命令应当变绿，而不是换一条命令绕过去。</p>
+</section>
+<section id="标注流程一致性一致率与仲裁" class="level2" data-number="11.5">
+<h2 data-number="11.5" class="anchored" data-anchor-id="标注流程一致性一致率与仲裁"><span class="header-section-number">11.5</span> 标注：流程、一致性、一致率与仲裁</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能说清标注流程与指南版本；能写仲裁规则与抽检办法；能解释低一致时为什么先修指南而不是加人。</p>
+</blockquote>
+<p>这是第二个概念簇 <strong>C-DP-2 标注与一致性</strong>。一致率与 Cohen’s kappa 的公式、构造演算与“高一致率不等于高 kappa”的原理见基础册第 50 章（简单一致率见基础册第 28 章），本节不重推；这里只补管道里的<strong>标注流程、版本与仲裁</strong>。标注不是“多找几个人标”，而是一条有版本、有口径、有回溯的流程：标签定义 → 标注指南 → 试标/校准 → 双标 → 一致率与 kappa → 仲裁 → 回填。</p>
+<p><strong>标注指南</strong>（Labeling Guideline，每个标签的定义、取值、边界例与锚点样本的统一说明；类比：给两位阅卷老师同一份评分标准）是标签口径的唯一来源，每次改动留版本号；<strong>锚点样本</strong>（anchor examples）是写进指南、用来对准边界的典型例子。<strong>双标</strong>（double labeling，两位标注员对同一批样本各标一次；类比：两位老师批同一份卷子）用来量化口径分歧，<strong>一致率</strong>（raw agreement，两位标注员标签相同的比例）只看表面一致，<strong>科恩卡帕</strong>（Cohen’s kappa，扣掉碰巧一致后的稳定性指标）才是 kappa 工具；公共代码用 <code>python main.py kappa</code> 读两列双标表（<code>rater1</code>/<code>rater2</code>），输出 <code>raw_agreement</code>、<code>p_e</code>、<code>kappa</code> 与列联表。结论仍是：低一致时先别急着加标注员，先抽样看争议集中在哪些标签、是定义含糊还是边界例缺失，修订指南、补锚点样本、重新校准后再次双标。</p>
+<p><strong>仲裁</strong>（adjudication，对双标争议按指南与原始材料做最终判定）产出金标准（gold，经双标与仲裁确认的参考标签，不是天然真值），并记录理由。仲裁规则要写清：谁负责仲裁、哪些争议必须升级、如何记录理由、抽检比例是多少、回填后标签版本是否递增。一致率与 kappa 都要和“抽检”配套：仲裁产出金标准后仍要定期抽检，从已回填的金标准里再抽一小批，由第三人按同一指南复核，记录出入与原因；发现系统性偏差时，回退到指南版本并重新校准。标注记录至少保留：样本 ID、两位标注员（甲/乙或标注员 1/2）、指南版本、是否争议、仲裁结果与理由；这些记录本身就是数据版本的一部分。公共包的 <code>fixtures/fixture_double_label.csv</code>（10 行）与各册练习的 <code>constructed_double_label.csv</code>（16 行）都只是<strong>构造示例，不是数据集，也不是真实标注结果</strong>；两者行数与字段不同，不要混用。</p>
+</section>
+<section id="数据卡复现与边界" class="level2" data-number="11.6">
+<h2 data-number="11.6" class="anchored" data-anchor-id="数据卡复现与边界"><span class="header-section-number">11.6</span> 数据卡、复现与边界</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能独立填一页数据卡；能说清数据卡与复现清单的分工；能指出缺失项或错误边界。</p>
+</blockquote>
+<p>这是第三个概念簇 <strong>C-DP-3 数据测试与数据卡</strong> 的收口。基础册第 28 章已经讲过特征工程层面的数据质量与数据卡，这里只补管道级的计数与边界，不重复特征编码 API。最小数据卡模板见 <a href="#tbl-dp-4-datacard" class="quarto-xref">表&nbsp;<span>11.2</span></a>：来源、许可、字段、缺失与重复计数、切分、seed、偏差、不适用、维护命令、版本，每一项都要能被复查。</p>
+<div id="tbl-dp-4-datacard" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dp-4-datacard-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.2: 最小数据卡模板
+</figcaption>
+<div aria-describedby="tbl-dp-4-datacard-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>项</th>
+<th>填什么</th>
+<th>常见错误</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>来源</td>
+<td>生成脚本或导出路径、只读关系、是否派生</td>
+<td>把运行产物写成源数据</td>
+</tr>
+<tr class="even">
+<td>许可与隐私</td>
+<td>行字段许可标签、卡片许可标签（待确认 / 教学示例）、隐私结论、是否含真实个人信息</td>
+<td>写具体许可证名却无依据；把行字段值与卡片标签混写；漏写“待确认 / 教学示例”</td>
+</tr>
+<tr class="odd">
+<td>字段</td>
+<td>字段名、角色（id/时间/分组/文本/标签/split）、单位</td>
+<td>字段口径变了但卡片不改</td>
+</tr>
+<tr class="even">
+<td>计数</td>
+<td>raw、clean、去重、各 split 行数与丢弃原因</td>
+<td>只写最终行数，差值对不上</td>
+</tr>
+<tr class="odd">
+<td>切分与 seed</td>
+<td>切分方式、比例、seed、切分依据</td>
+<td>卡片没写 seed，别人复跑出不同行</td>
+</tr>
+<tr class="even">
+<td>偏差与不适用</td>
+<td>已知偏差、不能回答的问题、不能用于什么</td>
+<td>把教学样本写成业务结论</td>
+</tr>
+<tr class="odd">
+<td>维护命令与版本</td>
+<td>复跑命令、数据版本、契约版本</td>
+<td>命令缺输入路径；版本只写“最新”</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>复现清单</strong>（reproduction manifest，让人从零复跑并得到同一结果的记录；类比：实验报告附录）与数据卡分工不同：数据卡回答“这份数据是什么、能不能用”，复现清单回答“怎么跑、用的哪版代码、seed 与配置是什么、结果落在哪”。复现清单至少写代码 commit、数据版本与数据卡指针、seed 与 config、实际命令、结果位置；不联网、不依赖本机私有路径。<strong>切片清单</strong>（slice manifest，记录某个子集（切片）来源、行数、哈希与切分的清单）是文本语料里常见的派生件，只读派生、不改源，源数据变了要重写清单。</p>
+<p>边界要分层写进卡片：行字段 <code>license</code> 只是来源标签（如 <code>synthetic-a</code>、<code>synthetic-b</code>、<code>unknown</code>）；卡片“许可与隐私”栏统一写“数据许可：待确认 / 教学示例；合成数据，无第三方许可，无真实个人信息，不写具体许可证名”。派生视图只读复用、不改源、不发布为数据集；数据卡和复现清单是交付物，不是文档装饰；没有它们，「时间窗、泄漏与数据测试」一节的数据测试报告就没有落点。填卡片时优先写“不适用”：哪些问题这张数据答不了、哪些指标不该在这里报；这一步常能提前拦住把教学样本当业务结论的误用。</p>
+</section>
+<section id="共享最小代码与测试" class="level2" data-number="11.7">
+<h2 data-number="11.7" class="anchored" data-anchor-id="共享最小代码与测试"><span class="header-section-number">11.7</span> 共享最小代码与测试</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能按 README 跑通公共包命令链；能改契约让检查按预期 fail/skip；能说清这些是软件测试与数据测试，不是模型评测。</p>
+</blockquote>
+<p>共享代码在 <code>code/shiguang/common/data-pipeline/</code>，只用 Python 3.12 标准库，CPU-only、离线。目录里有 <code>main.py</code>（CLI：<code>clean-dedup-split</code>（别名 <code>data</code>）、<code>check</code>、<code>kappa</code>、<code>tests</code>）、<code>pipeline.py</code>（清洗、去重、切分、台账）、<code>checks.py</code>（三类数据测试）、<code>kappa.py</code>、<code>fixtures/</code>、<code>tests/</code> 与 README。默认参数指向 <code>fixtures/</code> 里的<strong>测试夹具，不是数据集；不用于业务读数/不作为验收标准答案/不新增数据登记条目</strong>，可直接跑通：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cd</span> code<span class="op">/</span>shiguang<span class="op">/</span>common<span class="op">/</span>data-pipeline</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> clean-dedup-split</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> check</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> kappa</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> tests</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pytest <span class="op">-</span>q</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>clean-dedup-split</code> 按固定顺序清洗、精确去重、近重复去重、切分，写出 <code>train/val/test</code> 与 <code>ledger.json</code>；<code>check</code> 读契约，输出 <code>schema</code>、<code>distribution</code>、<code>leakage</code> 三块状态、<code>reasons</code> 与 <code>skipped</code>；<code>kappa</code> 读两列双标表（<code>rater1</code>/<code>rater2</code>），输出 <code>raw_agreement</code>、<code>p_e</code>、<code>kappa</code> 与列联表；<code>tests</code> 是不依赖 pytest 的夹具自检；<code>pytest</code> 覆盖三类数据测试的通过、失败与 <code>skip</code> 语义。退出码：0 表示通过或仅有 <code>skip</code>，1 表示有 <code>fail</code>，2 表示参数或输入错误（如契约缺 <code>split.seed</code>）。</p>
+<p>契约的 <code>fixtures/contract.json</code> 只做角色映射：把 <code>id_col</code>、<code>time_col</code>、<code>group_col</code>、<code>text_col</code>、<code>label_col</code>、<code>split_col</code> 指向真实列名，阈值写在 <code>thresholds</code>，切分方式、比例与 seed 写在 <code>split</code>。缺角色或缺阈值时检查输出 <code>skip</code>，不静默通过。</p>
+<p>文本语料场景的只读派生语料、切片清单与污染检查不在本节命令链内，由文本语料示例单独说明（见文本语料补充说明）；本节只讲公共包这一套命令链，两套链的计数口径不要混用。</p>
+<p>共享代码的核心片段只有两类：清洗与去重按固定顺序串起来；检查函数返回 <code>pass</code>/<code>fail</code>/<code>skip</code>。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/common/data-pipeline/pipeline.py（片段：只展示顺序，省略台账字段）</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_pipeline(rows, contract):</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    ledger <span class="op">=</span> {<span class="st">"raw"</span>: <span class="bu">len</span>(rows)}</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    cleaned, clean_dropped <span class="op">=</span> clean_rows(rows, contract)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    exact_kept, exact_dropped <span class="op">=</span> exact_dedup(cleaned, contract)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    near_kept, near_dropped, _ <span class="op">=</span> near_dedup(exact_kept, contract)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    split_out <span class="op">=</span> split_rows(near_kept, contract)  <span class="co"># 顺序：清洗→去重→切分</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    ledger[<span class="st">"final"</span>] <span class="op">=</span> <span class="bu">len</span>(split_out)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> split_out, ledger, []</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>片段省略了 <code>ledger</code> 的 <code>clean</code>、<code>dedup_exact</code>、<code>dedup_near</code>、<code>dropped</code>、<code>split</code> 等字段，实际以 <code>python main.py clean-dedup-split</code> 写出的 <code>ledger.json</code> 为准。这里的 pytest 用例属于软件测试（验证函数行为），其中也夹带数据测试断言（schema、分布、泄漏）；它们不衡量模型能力，不构成模型评测。具体计数以本机运行输出为准，正文与 README 不预填读数。</p>
+</section>
+<section id="常见失败与排查" class="level2" data-number="11.8">
+<h2 data-number="11.8" class="anchored" data-anchor-id="常见失败与排查"><span class="header-section-number">11.8</span> 常见失败与排查</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：给三个症状能定位数据环节与对应测试；记住排查顺序。</p>
+</blockquote>
+<p>排查顺序固定为：还原数据流 → 对账计数台账 → 跑数据测试 → 抽样看原文 → 再看特征与模型。不要一开始就改模型或调参。常见症状与对应动作见 <a href="#tbl-dp-5-triage" class="quarto-xref">表&nbsp;<span>11.3</span></a>。</p>
+<div id="tbl-dp-5-triage" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dp-5-triage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;11.3: 常见失败与排查
+</figcaption>
+<div aria-describedby="tbl-dp-5-triage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>症状</th>
+<th>首查数据环节</th>
+<th>对应数据测试</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>验证指标异常好</td>
+<td>切分与去重</td>
+<td>泄漏：跨 split 精确/近重复、分组重叠</td>
+<td>先去重再切分；重跑泄漏检查</td>
+</tr>
+<tr class="even">
+<td>计数对不上</td>
+<td>清洗与去重</td>
+<td>台账差值核对</td>
+<td>逐条解释丢弃原因；修规则或统计</td>
+</tr>
+<tr class="odd">
+<td>契约漂移</td>
+<td>契约与上游</td>
+<td>schema：必需列、类型、取值</td>
+<td>更新契约与数据卡，补版本</td>
+</tr>
+<tr class="even">
+<td>时间列/时区错乱</td>
+<td>切分与时间窗</td>
+<td>泄漏：时间解析与顺序</td>
+<td>统一时区与格式；无日期列则 skip</td>
+</tr>
+<tr class="odd">
+<td>标签口径变化</td>
+<td>标注与指南</td>
+<td>分布：<code>allowed_labels</code>、<code>max_label_share</code>（标签角色启用时）；一致率另用 <code>main.py kappa</code> 或人工抽检，不冒充 <code>check</code> 三类</td>
+<td>升级指南版本；重新校准与仲裁</td>
+</tr>
+<tr class="even">
+<td>许可不明</td>
+<td>许可过滤/清洗</td>
+<td>清洗阶段 <code>dropped.clean.license</code> 计数；文本语料侧 <code>license</code> 白名单检查</td>
+<td>整源排除并记录依据与残余风险</td>
+</tr>
+<tr class="odd">
+<td>评测集混入训练</td>
+<td>污染检查（文本语料场景补充说明）</td>
+<td>污染检查：有评测集时命中 fail；无评测集时 skip 并写原因</td>
+<td>去污染后重查；不伪造通过</td>
+</tr>
+<tr class="even">
+<td>复跑结果不一致</td>
+<td>seed/配置/版本</td>
+<td>复现清单核对</td>
+<td>固定 seed、配置与数据版本</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>排查结果要写回数据卡或复盘记录：改了哪条规则、影响了哪些计数、哪些测试由红转绿、残余风险是什么。</p>
+</section>
+<section id="下一章接口从数据到评测" class="level2" data-number="11.9">
+<h2 data-number="11.9" class="anchored" data-anchor-id="下一章接口从数据到评测"><span class="header-section-number">11.9</span> 下一章接口：从数据到评测</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出本章产出与下一章接口各一项。</p>
+</blockquote>
+<p>本章交付一条可追溯的数据管道、一份三类数据测试报告、一页数据卡与一份复现清单（文本语料场景另交付只读派生切片清单，见文本语料补充说明）。若数据带标签，还要交付标注指南、双标/仲裁与抽检记录（见本章标注与仲裁一节）；没有人工标签的文本语料不产生这组记录。下一章要回答的问题是：数据通过测试之后，模型或结果到底怎么衡量？评测集如何切、哪些指标能回答业务问题、测试集为什么只报一次、评测和本章的数据测试与软件测试边界在哪里。带着数据卡与测试报告进入评测，才知道一个分数是在什么数据、什么切分、什么 seed 下得到的。评测失败时也要能沿原路回到本章：是数据泄漏、标签口径变了，还是评测集本身有问题。</p>
+</section>
+<section id="l3什么时候需要-spark-与分布式" class="level2" data-number="11.10">
+<h2 data-number="11.10" class="anchored" data-anchor-id="l3什么时候需要-spark-与分布式"><span class="header-section-number">11.10</span> 🔴 L3：什么时候需要 Spark 与分布式</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L3，可跳过，不影响后续）</strong>：能判断是否需要超出单机，并说出三个判断维度。</p>
+</blockquote>
+<p>判断维度有三个：数据量是否超出内存与磁盘、单机处理时限是否可接受、是否需要多机并行。分布式流程里要拆开看的是分片、shuffle 与 join、去重（全局哈希或近似去重）、以及切分与计数台账的汇总；很多先把数据缩到单机可处理的窗口或采样，比直接上集群更划算。Spark 仅作官方入口参考：<a href="https://spark.apache.org/docs/latest/">Apache Spark 文档</a>；近似去重（MinHash/LSH）只点名，开源实现入口参考 <a href="https://github.com/ekzhu/datasketch">Datasketch</a>（不安装；写作时主流做法，请查最新文档）。 <!-- END SHARED --></p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先做练习，再验收，最后自检。命令以 <code>code/shiguang/common/data-pipeline/README.md</code> 与 <code>code/shiguang/track-a/a11/README.md</code> 为准；请求日志、双标表与派生视图均为构造示例/测试夹具，不是数据集；派生视图不改源、不落盘。<code>a11/practice.py</code> 的 TODO 对应 <code>pytest</code> skipped，不是环境问题。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）离线环境与检查入口</strong>：在 <code>code/shiguang/track-a/a11/</code> 建 venv、装工程门依赖（仅 pytest/ruff）；运行 <code>python view.py</code>、<code>python run_checks.py</code>、<code>python -m pytest -q</code>、<code>python -m ruff check .</code>、<code>python -m ruff format --check .</code>、<code>python -m compileall -q .</code>。</li>
+<li><strong>（L1）链路与契约</strong>：读 <code>view.py</code>、<code>contract.json</code> 与 §2，画出请求日志到训练集的链路（有标签另走标注/仲裁），标出每步输入/输出/失败代价、台账与数据卡位置；说明哪些角色为 <code>null</code>、为什么只能 <code>skip</code>；<strong>实际改写一处</strong>：在 <code>contract.json</code> 的 <code>required_cols</code> 里加一个数据中没有的列（如 <code>label</code>），<code>run_checks.py</code> 应退出码 1；删掉整个 <code>required_cols</code> 则缺配置返回 <code>skip</code>、退出码 0——对比两者后改回。</li>
+<li><strong>（L1）命令链与数据测试</strong>：按公共包 README 跑 <code>clean-dedup-split</code>（别名 <code>data</code>）、<code>check</code>、<code>kappa</code>、<code>tests</code> 与 <code>pytest</code>；记录 <code>pass/fail/skip</code> 与原因；再跑 <code>python main.py check --input fixtures/fixture_timestamp_leak.csv</code>（预期退出码 1）。</li>
+<li><strong>（L1）注入故障看红与修复</strong>：在 <code>code/shiguang/common/data-pipeline/</code> 执行 <code>python main.py clean-dedup-split --input ..\..\track-a\a11\fixtures\fixture_request_log.csv --contract ..\..\track-a\a11\fixtures\fixture_request_log_contract.json --out-dir &lt;临时目录1&gt;</code>，再 <code>python main.py check --input &lt;临时目录1&gt; --contract ..\..\track-a\a11\fixtures\fixture_request_log_contract.json</code> 确认退出码 0；把 <code>all_clean.csv</code> 复制到 <code>&lt;临时目录2&gt;</code> 造故障：把一行复制到另一 split 并换新 <code>rec_id</code>、改 <code>group_id</code> 让同组跨 train/val、改 <code>ts</code> 让 train 晚于 val、加 <code>label_echo</code> 列并填该行 <code>label</code> 值；只重跑 <code>python main.py check --input &lt;临时目录2&gt; --contract ..\..\track-a\a11\fixtures\fixture_request_log_contract.json</code>（不要重跑 <code>clean-dedup-split</code>），退出码应为 1，恢复副本后同一命令回到 0；预处理泄漏不在本最小检查内。</li>
+<li><strong>（L1）许可、PII 与数据卡边界</strong>：在夹具临时副本里核对 <code>unknown</code> 许可、<code>[手机号]</code> 占位符、空/短文本的掉量，读出 <code>ledger.json</code> 并核对恒等式；说明行字段 <code>license</code> 只是来源标签、数据卡许可栏写待确认/教学示例；回链 A4/A5 不记录清单。</li>
+<li><strong>（L2）构造双标表与一致性</strong>：用 <code>fixtures/constructed_double_label.csv</code>（16 行；构造示例/测试夹具，不是数据集；标注员甲/乙）：在 <code>code/shiguang/common/data-pipeline/</code> 执行 <code>python main.py kappa --pairs ..\..\track-a\a11\fixtures\constructed_double_label.csv</code>，读出 raw agreement 与 Cohen’s kappa；写仲裁规则与抽检办法；说明低一致先修指南还是加人。</li>
+<li><strong>（L2）只读派生视图、数据卡与复现清单</strong>：核对 <code>view.py</code>、<code>DATA_CARD.md</code>：只读派生 A10 用量日志（不改源、不落盘、不发布、不新增字段/ID/seed/切分/标签）；数据卡、README 与派生说明三处标“派生视图，来源 A10 构造用量日志，不改源；教学运行产物”；记录输入、字段映射、行数与不适用项；许可栏写“数据许可：待确认 / 教学示例；合成数据，无第三方许可，无真实个人信息，不写具体许可证名”。</li>
+<li><strong>（L2）本地工程门</strong>：在 <code>a11</code> 跑 <code>python -m pytest -q</code>、<code>python -m ruff check .</code>、<code>python -m ruff format --check .</code>、<code>python -m compileall -q .</code>；把结果记到 <code>RUNS.md</code>（或自己的笔记），未跑项标“未验证”；在仓库根跑 <code>python scripts/build_track_common.py --check</code> 确认 0 diff。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2）</strong> 在 a11 构造夹具上对比随机切分与时间/分组切分的泄漏差异，写 5–8 行分析；不改 A10 夹具。</li>
+<li><strong>（L2）</strong> 在临时目录改近重复阈值或清洗规则做掉量对照，讨论误删/漏删。</li>
+<li><strong>（L3，🔴，可跳过）</strong> 若夹具提供分组字段，尝试分组切分并观察跨组泄漏。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li>用构造夹具设计三条数据测试（schema/分布/泄漏各一），注入后红、修复后绿；写清为什么不能“补日期列”绕过时间切分。</li>
+<li>读 Apache Spark 官方文档，写半页“数据量/内存/时限到什么程度单机不够”的清单；不安装。</li>
+<li>为 <code>a11</code> 写个小校验器：检查派生视图只读未落盘、未改 A10、字段映射正确、声明齐全；只对构造副本做通过与失败样例。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>统一验收只看 L1/L2。</p>
+<p><strong>L1</strong>：能画出请求日志到训练集的链路与契约角色（含 A5 <code>tenant_id</code>、A10 <code>tenant</code>、夹具 <code>rec_id</code>/<code>group_id</code> 的对应），标出许可/PII、清洗去重切分顺序、台账与数据卡位置；能跑通命令链与 <code>run_checks.py</code> 并解释 <code>skip</code>；能在构造夹具上注入跨 split 重复、分组重叠、时间倒挂、禁止特征后看红并修复；能区分数据测试、软件测试与模型评测；能回答请求日志为何不能直接进训练集。</p>
+<p><strong>L2</strong>：L1 全部；能用构造双标表算一致率与 kappa 并写仲裁与抽检规则；能填数据卡与复现清单；能按 README 通过工程门并如实记录结果。</p>
+<p><strong>L3（可选）</strong>：完成选做 3 或挑战 1–3 任一项；能说清单机与分布判断维度；不要求运行 Spark。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>先自己作答，再看参考思路：</p>
+<ol type="1">
+<li>输入来自哪三类记录？为什么“有请求日志”不等于“能直接进训练集”？</li>
+<li>为什么先去重后切分？PII 占位符与许可过滤各在哪一步处理？行字段 <code>license</code> 与数据卡许可栏为什么是两层口径？</li>
+<li>派生视图与“可复现数据集”的分界在哪？派生视图哪些检查只能 <code>skip</code>、为什么？</li>
+<li>低一致先修指南还是加人？仲裁与抽检保留哪些记录？</li>
+<li>数据测试、软件测试与模型评测怎么分？pytest 为什么不是模型评测？</li>
+<li>构造夹具与双标表为什么不是数据集？能进正文读数或当验收答案吗？</li>
+</ol>
+<p><strong>参考思路</strong>：输入是 A5 结构化日志字段、A10 用量/缓存与回退标记；不能直接进训练集，因为缺契约、脱敏、去重与切分、数据测试、标注一致性记录、数据卡与复现清单。先去重后切分防止近重复跨 train/val；PII 与许可按契约丢弃并计入台账；行字段 <code>license</code> 是来源标签，卡片写“待确认 / 教学示例”。派生视图只读、不落盘、不改源才算运行产物；无 split/时间/文本/标签列只能 <code>skip</code>。低一致先修指南补锚点再校准双标。pytest 属软件测试，数据测试查数据合格，模型评测衡量能力。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 8–10 小时：L1 约 2–3 小时，L2 约 4–5 小时，L3 约 1.5–2 小时（估算）。CPU-only、离线；不需要 API key、GPU、Docker、Spark；装 pytest/ruff 需联网一次。</p>
+<p><strong>下一章问题</strong>：数据通过数据测试、有了数据卡之后，模型或结果怎么衡量？评测集怎么切、哪些指标能回答业务问题、评测与数据测试/软件测试的边界在哪里？→ A12《评测体系》。</p>
+<p>本章写作时的主流做法是用 Python 脚本、契约文件、pytest 数据测试与数据卡做小规模管道与检查，规模大时再用分布式批处理；请查最新文档：pandas <a href="https://pandas.pydata.org/docs/" class="uri">https://pandas.pydata.org/docs/</a>；Apache Spark <a href="https://spark.apache.org/docs/latest/" class="uri">https://spark.apache.org/docs/latest/</a>；pytest <a href="https://docs.pytest.org/" class="uri">https://docs.pytest.org/</a>。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./10-cost-latency.html" class="pagination-link" aria-label="成本与延迟">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">成本与延迟</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./12-evaluation-system.html" class="pagination-link" aria-label="评测体系">
+        <span class="nav-page-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">评测体系</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

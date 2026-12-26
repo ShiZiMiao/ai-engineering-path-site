@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="720" viewBox="0 0 1180 720" role="img" aria-labelledby="title desc">
+  <title id="title">成本与延迟链路：先路由选档、再预算、查缓存、调模型、能回退、可记账（深色）</title>
+  <desc id="desc">深色版链路：请求先查路由规则表选逻辑档位（small/standard/strong），档位给出 max_output_tokens 与窗口；再经 token 预算（窗口减输出预留）、精确缓存（键含 tier、TTL、作用域/no_store）、语义缓存（候选加命中后校验），未命中才调教学桩；主路由失败回退一次，仍失败降级；批处理走独立队列并隔离部分失败；成本核算表（cache_hit 是节省行，单列不相加）与 P50/P95 记录用量与延迟；旁注个性化/鉴权数据不进共享缓存、真实网关/云缓存/向量库为 L3 未验证。</desc>
+  <defs>
+    <marker id="arrow-a10-1-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#cbd5e1"/>
+    </marker>
+    <marker id="arrow-a10-2-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#7dd3fc"/>
+    </marker>
+  </defs>
+  <rect width="1180" height="720" fill="#0b1220"/>
+
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">成本与延迟链路：先路由选档、再预算、查缓存、调模型、能回退、可记账</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" fill="#94a3b8">实线：请求流；蓝色虚线：用量与延迟记录；灰色虚线：L3 地图（未验证）。构造示意，不是生产架构图。</text>
+
+  <rect x="40" y="100" width="200" height="100" rx="10" fill="#102a43" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="140" y="128" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">请求进入：先按规则表选档</text>
+  <text x="140" y="150" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">task / risk / tenant_tier</text>
+  <text x="140" y="168" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">→ tier 给出 max_output_tokens 与窗口</text>
+  <text x="140" y="186" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#7dd3fc">预算用 tokens_est；tier 进缓存键</text>
+
+  <rect x="280" y="100" width="210" height="100" rx="10" fill="#111c2e" stroke="#334155" stroke-width="2"/>
+  <text x="385" y="128" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">token 预算（用档位参数）</text>
+  <text x="385" y="150" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">prompt_budget = 窗口 − 输出预留</text>
+  <text x="385" y="168" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">保留 system 与当前 user</text>
+  <text x="385" y="186" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#fbbf24">连当前 user 都超 → over_budget</text>
+
+  <rect x="530" y="100" width="250" height="100" rx="10" fill="#0f2417" stroke="#22c55e" stroke-width="2"/>
+  <text x="655" y="128" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">精确缓存（键含 tier / TTL / 作用域）</text>
+  <text x="655" y="150" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">tier + 采样参数 + 归一化 prompt + 版本 + scope</text>
+  <text x="655" y="168" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">过期按未命中；scope 必填</text>
+  <text x="655" y="186" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#4ade80">no_store 写入前拦截；故障 fail-open</text>
+
+  <rect x="820" y="100" width="320" height="100" rx="10" fill="#2a1a08" stroke="#f59e0b" stroke-width="2"/>
+  <text x="980" y="128" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">语义缓存（只作候选）</text>
+  <text x="980" y="150" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">字符 n-gram 余弦 → 候选 → 命中后校验</text>
+  <text x="980" y="168" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">TTL/作用域 → 时间 → 歧义与实体 → 否定/条件</text>
+  <text x="980" y="186" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#fbbf24">三类误命中或不确定 → 按未命中回源</text>
+
+  <rect x="280" y="270" width="380" height="112" rx="10" fill="#1e1033" stroke="#a78bfa" stroke-width="2"/>
+  <text x="470" y="298" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">路由规则表（先选档，再执行）</text>
+  <text x="470" y="320" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">按 task / risk / tenant_tier / input_tokens_est 选逻辑档位</text>
+  <text x="470" y="338" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">small ｜ standard ｜ strong（不写死模型名）</text>
+  <text x="470" y="356" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">每条规则带 fallback_tier；未命中走 default</text>
+  <text x="470" y="374" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#c4b5fd">Provider 最小接口 → StubProvider 确定性教学桩</text>
+
+  <rect x="700" y="270" width="200" height="112" rx="10" fill="#2a1215" stroke="#f87171" stroke-width="2"/>
+  <text x="800" y="298" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">回退与降级</text>
+  <text x="800" y="320" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">主路由失败 → fallback 一次</text>
+  <text x="800" y="340" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">仍失败 → degraded + 原因</text>
+  <text x="800" y="362" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#fca5a5">不无限重试</text>
+
+  <rect x="930" y="270" width="210" height="112" rx="10" fill="#111c2e" stroke="#334155" stroke-width="2"/>
+  <text x="1035" y="298" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">批处理（独立队列）</text>
+  <text x="1035" y="320" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">只收可延后任务</text>
+  <text x="1035" y="338" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">单项失败隔离、有限重试</text>
+  <text x="1035" y="356" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">交互请求不排队等批</text>
+  <text x="1035" y="374" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">批延迟 = 等待 + 处理</text>
+
+  <rect x="40" y="450" width="520" height="120" rx="10" fill="#0d2421" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="300" y="478" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">成本核算表（先口径，后单价）</text>
+  <text x="300" y="500" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">列：阶段/项目 · 用量 · 单位 · 单价占位 · 金额 · 估算/实测 · 共享/额外 · 备注</text>
+  <text x="300" y="520" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">单价占位全为 null：只给公式与用量，不编造金额；填占位后才换算</text>
+  <text x="300" y="540" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">预算用 tokens_est；账用 usage_tokens；cache_hit 是节省行，单列不相加</text>
+  <text x="300" y="558" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#5eead4">cost = (input + output) / 1_000_000 × 单价；saving 单列（per 1M tokens）</text>
+
+  <rect x="600" y="450" width="250" height="120" rx="10" fill="#10213f" stroke="#60a5fa" stroke-width="2"/>
+  <text x="725" y="478" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">延迟读数</text>
+  <text x="725" y="500" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">cache_hit_total_ms / cache_miss_total_ms / batch_total_ms / fallback_total_ms</text>
+  <text x="725" y="520" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">P50 / P95 最近秩 ceil(pct/100×n) − 1 下标</text>
+  <text x="725" y="540" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">对比：命中省多少、批处理/回退多多少</text>
+  <text x="725" y="558" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#93c5fd">构造/本机读数，不跨机比较</text>
+
+  <rect x="880" y="450" width="260" height="120" rx="10" fill="#0b1220" stroke="#475569" stroke-dasharray="6 4"/>
+  <text x="1010" y="478" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">隔离规则与 L3 地图</text>
+  <text x="1010" y="500" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">鉴权/个性化/含 PII → no_store，不进共享缓存</text>
+  <text x="1010" y="520" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">租户间不共享；日志不写 PII 与鉴权令牌</text>
+  <text x="1010" y="542" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#64748b">L3 未验证：模型网关 · 托管缓存 · 语义缓存框架/向量库</text>
+  <text x="1010" y="558" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#64748b">批处理 API · 成本看板（A15）· 评测（A12）</text>
+
+  <path d="M 240 150 L 276 150" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a10-1-dark)"/>
+  <path d="M 490 150 L 526 150" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a10-1-dark)"/>
+  <path d="M 780 150 L 816 150" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a10-1-dark)"/>
+  <text x="798" y="142" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">未命中</text>
+  <path d="M 655 200 L 655 232 L 470 232 L 470 266" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a10-1-dark)"/>
+  <path d="M 980 200 L 980 232 L 800 232 L 800 266" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a10-1-dark)"/>
+  <text x="900" y="224" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">未命中 / 校验拒绝</text>
+  <path d="M 660 326 L 696 326" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a10-1-dark)"/>
+  <path d="M 800 382 L 800 410 L 300 410 L 300 446" stroke="#7dd3fc" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#arrow-a10-2-dark)"/>
+  <path d="M 730 382 L 730 446" stroke="#7dd3fc" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#arrow-a10-2-dark)"/>
+  <path d="M 1035 382 L 1035 420 L 760 420 L 760 446" stroke="#7dd3fc" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#arrow-a10-2-dark)"/>
+
+  <text x="40" y="620" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">语义缓存只生成候选，命中必须过校验：TTL/作用域 → 时间敏感 → 歧义与实体 → 否定/条件；任一不过或不确定按未命中回源并记录拒绝原因；跨租户在候选前按作用域过滤（below_threshold）。</text>
+  <text x="40" y="644" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">缓存不可用默认 fail-open 跳过并记 cache_error；敏感数据始终 no_store；主路由失败回退一次，仍失败 degraded；批处理单项失败不拖垮整批。</text>
+  <text x="40" y="668" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">本章为离线 CPU-only 构造示例；真实网关/云缓存/向量库/批处理 API/成本看板只给 L3 地图与官方入口。</text>
+  <text x="40" y="692" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#64748b">不是真实账单，不是生产容量，不是模型能力评测。</text>
+</svg>

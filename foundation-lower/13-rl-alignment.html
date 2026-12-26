@@ -1,0 +1,2531 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>49&nbsp; 强化学习与对齐 – AI 工程之路</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../foundation-lower/14-llm-evaluation.html" rel="next">
+<link href="../foundation-lower/12-sft-peft.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d193556ccd3e51dbd72d5e27f80cb02a.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-8513b3ba14831a6e3b076ab1ea91f556.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-02d273877baf9abc0908aa672a83bcdd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-8513b3ba14831a6e3b076ab1ea91f556.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundation-lower/13-rl-alignment.html"><span class="chapter-number">49</span>&nbsp; <span class="chapter-title">强化学习与对齐</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI 工程之路</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI 工程之路：从零到上岗</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第一部：语言与工具</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/01-welcome.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">欢迎来到 AI 工程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/02-command-line.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">命令行与文件（Windows 优先）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/03-python-syntax.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Python 语法核心</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/04-data-structures-and-strings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/05-files-exceptions-modules.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/06-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/07-classes-and-objects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">类与对象（核心）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/08-algorithms-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">算法基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/09-advanced-data-structures.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据结构进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/10-git.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Git 与版本控制</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/11-linux-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Linux 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/12-linux-advanced-remote.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linux 进阶与远程开发</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/13-engineering-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">企业级工程规范</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/14-ai-pair-programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">用 AI 结对编程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/15-reviewing-ai-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/16-generators-decorators.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/17-concurrency-async.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/project-0.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">阶段项目 0：商品清洗 CLI</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/18-advanced-typing-refactor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-1-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第一部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第二部：数据与数学</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/19-numpy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/20-pandas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/21-sql-and-databases.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/22-visualization-eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/23-linear-algebra-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">线性代数直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/24-probability-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">概率统计直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/25-statistical-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">统计推断与实验基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/26-derivatives-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">导数与梯度下降</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-2-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第二部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第三部：机器学习与伦理</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/27-what-is-machine-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">机器学习是什么</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/28-feature-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">特征工程与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/29-model-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">模型评估</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/30-linear-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">线性回归与逻辑回归</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/31-tree-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">树模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/32-unsupervised-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">无监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/33-ai-ethics-privacy-security.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">AI 伦理、隐私与安全基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/34-p1-charter-pricing-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">P1 立项：定价与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/35-p1-implementation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">P1 实现：特征、模型与实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/36-p1-delivery-retrospective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">P1 交付与复盘</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-3-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第三部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/graduation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">P1 阶段验收</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第四部：深度学习</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/01-perceptron-to-neural-network.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">从感知机到神经网络</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/02-pytorch-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">PyTorch 入门</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/03-gpu-vram-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">GPU 与显存基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/04-training-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">训练调试</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/05-regularization-optimizers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">正则化、优化器与泛化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/06-cnn.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">CNN 与视觉任务</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/07-sequence-models-nlp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">43</span>&nbsp; <span class="chapter-title">序列模型与 NLP 核心任务</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-4-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第四部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第五部：大模型原理</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/08-attention-transformer.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">44</span>&nbsp; <span class="chapter-title">Attention 与 Transformer</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/09-tokenizer-embedding-huggingface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">45</span>&nbsp; <span class="chapter-title">Tokenizer、Embedding 与 HuggingFace</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/10-pretraining-scaling-law.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">46</span>&nbsp; <span class="chapter-title">预训练与 Scaling Law</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/11-p2-small-gpt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">47</span>&nbsp; <span class="chapter-title">P2 小 GPT</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/12-sft-peft.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">48</span>&nbsp; <span class="chapter-title">SFT 与 PEFT</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/13-rl-alignment.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">49</span>&nbsp; <span class="chapter-title">强化学习与对齐</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/14-llm-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">50</span>&nbsp; <span class="chapter-title">评测大模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/15-inference-local-deployment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">51</span>&nbsp; <span class="chapter-title">推理与本地模型部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/16-reasoning-test-time.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">52</span>&nbsp; <span class="chapter-title">推理模型与测试时计算</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/17-embeddings-contrastive.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">53</span>&nbsp; <span class="chapter-title">嵌入与对比学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/18-vector-retrieval-rerank.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">54</span>&nbsp; <span class="chapter-title">向量检索与 Rerank</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/19-multimodal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">55</span>&nbsp; <span class="chapter-title">多模态</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/20-p3-image-understanding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">56</span>&nbsp; <span class="chapter-title">P3 图片理解</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/21-diffusion-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">57</span>&nbsp; <span class="chapter-title">扩散模型直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/22-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">58</span>&nbsp; <span class="chapter-title">复盘：评测、成本与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-5-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第五部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第六部：对话应用</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/23-http-api-json.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">59</span>&nbsp; <span class="chapter-title">HTTP、API 与 JSON</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/24-prompts-messages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">60</span>&nbsp; <span class="chapter-title">提示与消息：从一次问答到多轮对话</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/25-streamlit-chat-app.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">61</span>&nbsp; <span class="chapter-title">Streamlit：网页聊天应用</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/26-streaming-error-handling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">62</span>&nbsp; <span class="chapter-title">流式输出、错误处理与工程打磨</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-6-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第六部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-7.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第七部：选方向</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/27-direction-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">63</span>&nbsp; <span class="chapter-title">就业方向地图与选册</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-7-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第七部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/graduation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">全书毕业验收</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/compute-cost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录五 算力与成本指南</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/algorithm-roadmap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录六 算法练习路线图</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/employment-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录：就业竞争力地图</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#从照着答到选更好的答" id="toc-从照着答到选更好的答" class="nav-link active" data-scroll-target="#从照着答到选更好的答"><span class="header-section-number">49.1</span> 从“照着答”到“选更好的答”</a></li>
+  <li><a href="#强化学习的最小词汇状态动作奖励策略价值" id="toc-强化学习的最小词汇状态动作奖励策略价值" class="nav-link" data-scroll-target="#强化学习的最小词汇状态动作奖励策略价值"><span class="header-section-number">49.2</span> 强化学习的最小词汇：状态、动作、奖励、策略、价值</a></li>
+  <li><a href="#探索与利用奖励设计一个老虎机实验" id="toc-探索与利用奖励设计一个老虎机实验" class="nav-link" data-scroll-target="#探索与利用奖励设计一个老虎机实验"><span class="header-section-number">49.3</span> 探索与利用、奖励设计：一个老虎机实验</a></li>
+  <li><a href="#从偏好到奖励模型bradleyterry" id="toc-从偏好到奖励模型bradleyterry" class="nav-link" data-scroll-target="#从偏好到奖励模型bradleyterry"><span class="header-section-number">49.4</span> 从偏好到奖励模型：Bradley–Terry</a></li>
+  <li><a href="#rlhf-流水线ppo-在做什么" id="toc-rlhf-流水线ppo-在做什么" class="nav-link" data-scroll-target="#rlhf-流水线ppo-在做什么"><span class="header-section-number">49.5</span> RLHF 流水线：PPO 在做什么</a></li>
+  <li><a href="#dpo把奖励模型省掉" id="toc-dpo把奖励模型省掉" class="nav-link" data-scroll-target="#dpo把奖励模型省掉"><span class="header-section-number">49.6</span> DPO：把奖励模型省掉</a></li>
+  <li><a href="#对齐失败模式与收束" id="toc-对齐失败模式与收束" class="nav-link" data-scroll-target="#对齐失败模式与收束"><span class="header-section-number">49.7</span> 对齐失败模式与收束</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做l2-加练第-56-条为-l3" id="toc-选做l2-加练第-56-条为-l3" class="nav-link" data-scroll-target="#选做l2-加练第-56-条为-l3">选做（L2 加练；第 5–6 条为 L3）</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">49</span>&nbsp; <span class="chapter-title">强化学习与对齐</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：第 48 章（SFT、指令数据、prompt mask、LoRA、RAG vs 微调 vs 提示）；第 47 章（P2 训练/评测/卡片）；第 44 章（causal LM、next-token、softmax）；第 45 章（tokenizer/模型卡，只回链）；第 38/40/41 章（训练循环、loss 不降、优化器/过拟合）；第 24 章（概率/期望；KL 只需直觉，L3 可选）、第 25 章（A/B，只点名）、第 26 章（梯度下降）、第 29 章（评估/切分）、第 13/15/28/36 章（工程门/审查/数据卡/复现）。第 46 章 🟡 只回链，不设硬前置。<strong>数学</strong>：概率/期望、sigmoid、softmax、log；不要求 MDP 推导或贝尔曼方程；DPO 推导是 L3 选做。 <strong>设备</strong>：Python 3.12；NumPy（第 47 章锁定口径）；无 GPU、无 API key、不联网；全部实验设计为 CPU 可跑，耗时待实测；不下载模型。L3 挑战 1 可选 GPU/下载，不进 CI/验收。 <strong>读法</strong>：🟡 选读章，方向 C 必读；毕业登记只到 L1 第 4 条。L1 = §49.1–49.3 + 必做 1–3；L2 = §49.4–49.7 + 必做 4–8 + 工程门；L3 = 选做 5–6 与挑战 1–3，标 🔴，可跳过，不影响第 50 章。 <strong>本章目标</strong>：能说清 SFT 与偏好优化的差别；能用五要素描述一个文案/LLM 场景；能解释探索/利用与奖励设计；能构造/检查偏好数据并训练 toy 奖励模型；能说清 RLHF/PPO 的位置与 DPO 的取舍；能解释 Reward Hacking；能回答“RL 在 RLHF 中做什么”。 <strong>产出物</strong>：<code>code/shiguang/foundation/ch49/</code> 参考实现；2 张图 + 2 张 Mermaid；<code>DATA_CARD.md</code>、<code>EVAL.md</code>、<code>RUNS.md</code>、<code>CHECKLIST.md</code>、<code>review-record.md</code>。 <strong>本章问题</strong>：第 48 章留下：SFT 教模型“照着答”，但当两个回答都合规、一个更有用/更少夸大时，SFT 没有表达“A 比 B 好”的位置。怎么把“人觉得哪个更好”变成训练信号？ <strong>下一章问题</strong>：对齐之后，怎么证明它真的更好，而不是只讨好了奖励模型/评委？第 50 章评测大模型（核心章，不依赖本章）。</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：MDP/奖励/偏好学习、Bradley–Terry 是原理层；RLHF/PPO/DPO/GRPO 是方法层（2–3 年一变）；<code>trl</code>/<code>verl</code> 等是工具层，只给官方入口。正文不写死版本/榜单/价格。<br>
+</li>
+<li><strong>全书位置</strong>：本章是第 49 章（第五部第 6 章，第 44–58 章）</li>
+<li><strong>概念预算</strong>：核心概念簇 3 个——C13-1 强化学习五要素与奖励设计（§49.2–49.3）、C13-2 偏好数据与奖励模型（§49.4–49.5）、C13-3 直接偏好优化与对齐失败（§49.6–49.7）。<br>
+</li>
+<li><strong>层级</strong>：L1 = §49.1–49.3 + 必做 1–3；L2 = §49.4–49.7 + 必做 4–8 + 工程门；L3 = 选做 5–6 与挑战 1–3，标 🔴。<br>
+</li>
+<li><strong>工具层</strong>：<code>trl</code>（DPO/PPO/GRPO Trainer）、<code>transformers</code>（policy/reference/reward 模型）、<code>verl</code>/OpenRLHF（大规模 RLHF，只看地图）；官方入口见 §49.7 末。本章不引入这些库。<br>
+</li>
+<li><strong>工程门</strong>：第 13 章（ruff/测试/README/CI）、第 15 章（review record）、第 36 章（复现清单）；L2 的 pytest/ruff/compileall 按这三章执行。<br>
+</li>
+<li><strong>写法/数据边界</strong>：偏好数据是 <code>code/shiguang/foundation/ch49/preferences.py</code> 运行时生成的合成数据（<code>docs/case-shiguang.md</code>）；不是平台真实商品/用户数据；不复用 §6.15/§6.16 文件；不碰客服/P4；不新增品牌调性。<br>
+</li>
+<li><strong>能力边界</strong>：不实现 PPO/GRPO（C10）；不做真实模型 DPO 训练（C10）；不做安全评测/红队（C10、E4）；不做 LLM benchmark/LLM-as-judge（第 50 章）；不做推理/量化（第 51 章）；不做多轮对话（第 60 章）；不重讲 SFT/LoRA（第 48 章）。<br>
+</li>
+<li><strong>算力与验证</strong>：正文与 L1/L2 CPU-only；主实验（bandit/reward/DPO/hack）已由本机实跑，读数见 RUNS.md；未跑标“未验证”；不编造奖励曲线；best-of-N 曲线只在实测 CSV 后画。<br>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="从照着答到选更好的答" class="level2" data-number="49.1">
+<h2 data-number="49.1" class="anchored" data-anchor-id="从照着答到选更好的答"><span class="header-section-number">49.1</span> 从“照着答”到“选更好的答”</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清 SFT 与偏好优化的差别；能指出一个“两个回答都合规但一个更好”的场景，并说明 SFT 为什么难以表达；能说出本章要解决的核心问题。</p>
+</blockquote>
+<p>拾光集市的运营给同一件商品写两条文案：</p>
+<pre class="text"><code>A：九成新青轴机械键盘，箱说全
+B：九成新机械键盘，手感好，适合办公</code></pre>
+<p>两条都合规：都保留了成色，都没有编造，长度也差不多。运营会选 A，因为“青轴、箱说全”是可核对的具体卖点，买家能据此判断要不要问；B 更泛，信息量低。这个判断不是“对/错”，是“A 比 B 好”。</p>
+<p>第 48 章的 SFT 处理不了这种信号。SFT 的数据是“指令 + 输入 → 一个回答”，loss 把回答里的每个 token 都当“正确答案”。如果同一道题在数据里既有 A 又有 B，模型学到的是两者的混合风格；如果只放 A，模型不知道“为什么 A 比 B 好”。SFT 是<strong>模仿</strong>：给它一个参考答案，它学着复现；它没有位置表达“两个都不错，但一个更好”。</p>
+<p>SFT 的三个盲点，正好对应三种常见数据情况：</p>
+<ol type="1">
+<li><strong>同一题有多个合理答案</strong>：标注员只能选一个，另一个被当“错”；模型学到的是标注员的选择，不是“两个都不错”。</li>
+<li><strong>两个答案有程度差别</strong>：SFT 只给“对/错”，没有“A 比 B 好多少”；它无法把“更有用”学成一个方向。</li>
+<li><strong>有负反馈</strong>：用户说“这条不行”，SFT 没有地方放这个信号；除非把它改写成一条新的“标准答案”，否则负反馈被丢掉。</li>
+</ol>
+<p>这不是知识问题。模型知道“青轴”和“箱说全”是什么意思；它缺的是<strong>偏好信号</strong>：在同一输入下，人对不同回答的相对评价。把这种信号变成训练目标，就是本章的主题。</p>
+<p><strong>强化学习</strong>（reinforcement learning，RL）的一般图景是：一个策略在环境里做动作，拿到奖励，按奖励调整自己。<strong>对齐</strong>（alignment）在这里指让模型的行为更符合人的意图与价值；本章把“对齐”聚焦在“用偏好信号调整行为”这一段，不覆盖安全、红队、治理的全部内容（那部分回链第 33 章与方向 C 第 10 章）。</p>
+<p>LLM 的对齐通常不是从零试错。base 模型已经会语言，SFT 已经会“按指令答”；偏好优化只调“在这些都能答的回答里，哪种更被偏好”。</p>
+<p>本章路线图只有六步，每步回答一个问题：</p>
+<ol type="1">
+<li>要描述“怎么做决定、拿什么反馈”，需要哪些词？→ §49.2 五要素。</li>
+<li>不知道哪个动作好时，怎么试？→ §49.3 探索/利用与奖励设计。</li>
+<li>人的偏好怎么变成可训练的信号？→ §49.4 偏好数据与奖励模型。</li>
+<li>有了奖励模型，怎么改策略？→ §49.5 RLHF/PPO。</li>
+<li>能不能不用奖励模型？→ §49.6 DPO。</li>
+<li>优化压力大了会出什么问题？→ §49.7 Reward Hacking。</li>
+</ol>
+<p>把 §49.4/§49.5 连起来就是 RLHF（基于人类反馈的强化学习，Reinforcement Learning from Human Feedback）：SFT 会答 → 偏好数据训练奖励模型（给回答打分） → RL 按奖励调整策略，KL（衡量两个分布差多少）把策略拉在 SFT 附近；L1 先记住这条链。</p>
+<p>边界：本章不训练真实 RLHF，也不实现 PPO/GRPO；所有实验是玩具级机制演示；真实模型的 DPO/GRPO 实验在方向 C 第 10 章。本章不重讲 SFT/LoRA；需要时回第 48 章。</p>
+<p><strong>把这一节带走的一句话：SFT 教“照着答”，偏好优化教“哪个答更好”；前者是模仿，后者要比较。</strong></p>
+</section>
+<section id="强化学习的最小词汇状态动作奖励策略价值" class="level2" data-number="49.2">
+<h2 data-number="49.2" class="anchored" data-anchor-id="强化学习的最小词汇状态动作奖励策略价值"><span class="header-section-number">49.2</span> 强化学习的最小词汇：状态、动作、奖励、策略、价值</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能用五要素描述一个文案场景和一个 LLM 回答场景；能说清 bandit 与序列决策的差别；能解释价值/动作价值在本书里的用法；不要求 MDP 推导。</p>
+</blockquote>
+<p>先看一个比“写一条文案”更小的决定：首页今天推哪种文案风格。运营有四条风格可选：参数型、场景型、口语型、极简型。每天选一种，第二天看数据。做决定的那个东西叫<strong>智能体</strong>（agent）：它观察状态、选动作、拿奖励；它之外、对动作给出奖励和新状态的部分叫<strong>环境</strong>（environment）。在 LLM 里，智能体就是模型/策略本身，环境是评分规则、用户或奖励模型。这个“选风格”的过程有五个角色：</p>
+<div id="tbl-13-1-five-elements" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-13-1-five-elements-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;49.1: 强化学习五要素：文案场景与 LLM 场景的对应
+</figcaption>
+<div aria-describedby="tbl-13-1-five-elements-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>要素</th>
+<th>英文</th>
+<th>一句话</th>
+<th>文案场景</th>
+<th>LLM 对齐场景</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>状态</td>
+<td>state</td>
+<td>做决定时看到的信息</td>
+<td>今天这件商品的品类/成色/卖点</td>
+<td>prompt + 已生成的 token</td>
+</tr>
+<tr class="even">
+<td>动作</td>
+<td>action</td>
+<td>这次可以选什么</td>
+<td>选哪种风格</td>
+<td>下一个 token（或整条回答）</td>
+</tr>
+<tr class="odd">
+<td>奖励</td>
+<td>reward</td>
+<td>这次动作得到多少分</td>
+<td>点击/成交/退货</td>
+<td>奖励模型分、人工分、规则分</td>
+</tr>
+<tr class="even">
+<td>策略</td>
+<td>policy</td>
+<td>从状态到动作的规则</td>
+<td>运营的经验规则</td>
+<td>πθ(y|x)：给定 prompt 的回答分布</td>
+</tr>
+<tr class="odd">
+<td>价值</td>
+<td>value</td>
+<td>从某状态往后能拿到的期望累计奖励</td>
+<td>这个商品位长期能带来多少成交</td>
+<td>这条回答/这个前缀的预期奖励</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>状态</strong>是“做决定时能看到什么”。在 bandit（老虎机）里没有状态变化，只有一个固定情境；在 LLM 里，状态是 prompt 加上已经生成的前缀，每生成一个 token 状态就变一次。<strong>动作</strong>是“这次能选什么”。bandit 的动作是选一个 arm；LLM 的动作是下一个 token；如果只关心整条回答，也可以把“整条回答”看成一个动作（本章的 DPO toy 就这么做）。</p>
+<p><strong>奖励</strong>是“这次动作得到多少分”。它可以是点击、成交、退货、人工 1–3 分，或一个奖励模型的打分。<strong>策略</strong>是“从状态到动作的规则”；LLM 的策略就是模型本身：给定 prompt，输出下一个 token 的概率分布。<strong>价值</strong>是“从某状态往后能拿到的期望累计奖励”：状态价值 <code>V(s)</code> 看状态，动作价值 <code>Q(s,a)</code> 看“在这个状态选这个动作”。bandit 里每个 arm 的平均奖励估计就是 <code>Q(a)</code> 的玩具版；本章不引入贝尔曼方程，也不做值迭代。</p>
+<p>单步和序列要分开。bandit 是<strong>单步</strong>：选一次，拿一次奖励，结束。LLM 是<strong>序列</strong>：一条回答由很多 token 组成，奖励可能在最后才给（稀疏），也可能每一步都给（过程奖励，process reward，本章只点名）。一条完整的回答叫一条<strong>轨迹</strong>（trajectory）；本章的 toy DPO 把整条回答压成一个动作，是为了看清损失，不代表真实 LLM 只有一步。</p>
+<p>粒度可以自己选。把整条回答看成一个动作，就是<strong>上下文 bandit</strong>（contextual bandit）：状态是 prompt，动作是整条回答，奖励是回答的分数。把每个 token 看成一个动作，就是完整的序列决策：状态是 prompt+前缀，动作是下一个 token，奖励通常在最后才给。两种看法都合法；本章的 bandit 是“单状态、单步”的最简版，DPO toy 是“整条回答一个动作”的上下文 bandit，真实 LLM 的 PPO 是 token 级序列决策。</p>
+<p><strong>价值</strong>的一个用途是降方差：只用总奖励时，好动作和坏动作的功劳很难分清；减掉一个基线后，更新会更稳。PPO（§49.5 详述）用价值模型（critic）估基线，GRPO（§49.5 末）用同组回答的均值。本章不实现它们，但“价值/基线”决定训练稳不稳。</p>
+<p>和监督学习比，RL 的差别不在“有没有标签”，而在“反馈的形态”：</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>维度</th>
+<th>监督学习（SFT）</th>
+<th>强化学习/偏好优化</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>反馈</td>
+<td>一个标准答案</td>
+<td>奖励或“A 比 B 好”</td>
+</tr>
+<tr class="even">
+<td>数据</td>
+<td>指令-回答对</td>
+<td>交互轨迹或偏好对</td>
+</tr>
+<tr class="odd">
+<td>学习</td>
+<td>模仿</td>
+<td>试错/比较</td>
+</tr>
+<tr class="even">
+<td>时间</td>
+<td>单步为主</td>
+<td>序列、延迟、稀疏</td>
+</tr>
+<tr class="odd">
+<td>风险</td>
+<td>数据差 → 学坏习惯</td>
+<td>奖励错 → 学错行为</td>
+</tr>
+</tbody>
+</table>
+<p><a href="#fig-49-1-agent-loop" class="quarto-xref">图&nbsp;<span>49.1</span></a> 把这个循环画出来：策略看状态、选动作，环境给奖励和新状态，策略按奖励更新。把它套到 LLM：状态是 prompt+前缀，动作是下一个 token，奖励是整条回答的分数。</p>
+<div id="fig-49-1-agent-loop" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-49-1-agent-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/ch49/fig-49-1-agent-loop-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-49-1-agent-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;49.1: 智能体—环境循环：状态 → 策略 → 动作 → 环境 → 奖励/新状态；策略按奖励更新。
+</figcaption>
+</figure>
+</div>
+<p>关键句：<strong>LLM 的 RL 不是从零试错；base/SFT 已经给了语言能力，RL 只调“哪种回答更被偏好”。</strong> 所以本章不训练一个“会说话”的模型，而是用一个 toy 策略看清“奖励怎么改行为”。</p>
+<p>边界：本章不展开 MDP 的形式化定义、贝尔曼最优、值迭代；价值只到“预期累计奖励”的直觉。bandit 的结论不能直接外推到真实 LLM 的序列决策；它只帮你看清“奖励塑造行为”这件事。</p>
+<p>收束：知道了五个词，下一个问题是：不知道哪个动作好时，怎么试？→ §49.3。</p>
+</section>
+<section id="探索与利用奖励设计一个老虎机实验" class="level2" data-number="49.3">
+<h2 data-number="49.3" class="anchored" data-anchor-id="探索与利用奖励设计一个老虎机实验"><span class="header-section-number">49.3</span> 探索与利用、奖励设计：一个老虎机实验</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：能解释 ε-greedy 的探索/利用取舍；能跑 bandit 并读出估计值/真实值/累计奖励；能说清“换一个奖励定义，最优策略就变了”；能指出 bandit 结论的边界。</p>
+</blockquote>
+<p>问题：四条文案风格，你不知道哪条带来的成交高。一直用当前看起来最好的，可能错过更好的；一直换着试，又可能一直在低收益上打转。这就是<strong>探索与利用</strong>（exploration vs exploitation）的取舍。</p>
+<p>最小的策略叫 <strong>ε-greedy</strong>：以 ε 的概率随机选一个 arm（探索），否则选当前估计平均奖励最高的 arm（利用）。每个 arm 维护一个平均奖励估计：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/foundation/ch49/bandit.py（片段）</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> update_value(value: <span class="bu">float</span>, reward: <span class="bu">float</span>, count: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="bu">float</span>:</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""增量平均：新估计 = 旧估计 + (奖励 - 旧估计) / 次数。"""</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> value <span class="op">+</span> (reward <span class="op">-</span> value) <span class="op">/</span> count</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> choose_arm(values: <span class="bu">list</span>[<span class="bu">float</span>], epsilon: <span class="bu">float</span>, rng: random.Random) <span class="op">-&gt;</span> <span class="bu">int</span>:</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> rng.random() <span class="op">&lt;</span> epsilon:</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> rng.randrange(<span class="bu">len</span>(values))</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    best <span class="op">=</span> <span class="bu">max</span>(values)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    candidates <span class="op">=</span> [i <span class="cf">for</span> i, value <span class="kw">in</span> <span class="bu">enumerate</span>(values) <span class="cf">if</span> value <span class="op">==</span> best]</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> rng.choice(candidates)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>跑 200 次、重复 30 个 seed，读三组数：每个 arm 的估计值、真实值、累计奖励。ε=0 只利用，早期运气好就锁死；ε=0.1 留一点探索；ε=0.3 探索更多，短期收益更低，但更容易发现真正好的 arm。没有“永远最好”的 ε；它取决于你有多少时间、奖励噪声多大、环境会不会变。</p>
+<p>ε-greedy 的估计是<strong>增量平均</strong>：每个 arm 只存“当前平均”和“被选次数”，新奖励按 <code>1/n</code> 的步长修正。它不需要保存全部历史，适合流式数据；但它是“对历史一视同仁”的平均，环境变了会反应慢。</p>
+<p><strong>regret</strong> 是“如果一开始就知道最好的 arm，能多拿多少”。它是评价探索策略的常用量；本章的 bandit 用隐藏概率算期望 regret，不靠单次运气。读 regret 比读累计奖励更公平，因为不同 seed 的运气不同。</p>
+<p>奖励设计才是重点。同一个 bandit，换一个奖励定义，最优 arm 就变了。<code>bandit.py</code> 把“四条文案路线”简化成四个 arm：不真的写文案，只给每个 arm 三个隐藏概率（点击、成交、成交且无退货——叫“满意”）。四个 arm 的设计是：</p>
+<ul>
+<li>一个 arm 点击最高，但成交低、退货高（标题党）；</li>
+<li>一个 arm 点击中等，成交最高、退货低（稳）；</li>
+<li>一个 arm 成交不低，但退货高（看起来成交好，实际不满意）；</li>
+<li>一个 arm 各项都平庸。</li>
+</ul>
+<p>把三层指标分开看：点击是“愿不愿意点”，成交是“愿不愿意买”，满意是“买了之后不后悔”。越往后越接近真实目标，也越难拿、越延迟。只优化点击，会得到标题党；只优化成交，会得到“卖出就行”的策略；只有把退货/差评算进去，才会逼策略选“长期不后悔”的动作。这就是奖励设计的第一条：<strong>别拿最容易测量的代理，当成最终目标。</strong></p>
+<p>如果你用“点击”当奖励，策略会选标题党；用“成交”当奖励，策略会选成交高的；用“满意”当奖励，策略会选稳的那个。<strong>策略会精确优化你写的奖励，而不是你想要的。</strong> 这不是模型坏，是奖励写错了。</p>
+<div id="tbl-13-2-reward-sources" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-13-2-reward-sources-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;49.2: 三类奖励来源与风险
+</figcaption>
+<div aria-describedby="tbl-13-2-reward-sources-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>奖励来源</th>
+<th>例子</th>
+<th>优点</th>
+<th>风险</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>业务指标/规则奖励</td>
+<td>点击、成交、退货率</td>
+<td>便宜、可解释</td>
+<td>规则漏掉的东西不会被优化</td>
+</tr>
+<tr class="even">
+<td>偏好模型</td>
+<td>奖励模型打分</td>
+<td>能表达“更有用/更安全”</td>
+<td>模型有偏差，会被钻空子</td>
+</tr>
+<tr class="odd">
+<td>可验证奖励</td>
+<td>单元测试、答案匹配、格式校验</td>
+<td>客观、可复跑</td>
+<td>只覆盖可验证的部分</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>本章的 bandit 用第一种（业务指标/规则奖励）做演示；§49.4 讲第二种（偏好模型）；第三种在推理模型/代码任务里常见，本章只点名（第 52 章、方向 C 第 10 章）。</p>
+<p>bandit 还假设奖励立刻到账；真实 LLM 的奖励常在整条回答结束后才给，甚至来自几分钟后的用户反馈。这就是延迟奖励，它让“哪一步做对了”更难判断。</p>
+<p>边界：bandit 没有状态转移，也没有“一条回答的多个 token”；它只说明“奖励定义决定行为”。真实 LLM 的奖励可能是稀疏的、延迟的、带噪声的；不能把 bandit 的 200 次读数直接当成 RLHF 的结论。</p>
+<p>收束：奖励从哪来？点击/成交是业务指标，但“更有用、更少夸大、更安全”很难写成规则。下一节看怎么用人的两两比较训练一个奖励模型。</p>
+</section>
+<section id="从偏好到奖励模型bradleyterry" class="level2" data-number="49.4">
+<h2 data-number="49.4" class="anchored" data-anchor-id="从偏好到奖励模型bradleyterry"><span class="header-section-number">49.4</span> 从偏好到奖励模型：Bradley–Terry</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能说清为什么用两两比较而不是绝对分；能构造/检查一份偏好数据；能写出 Bradley–Terry 损失并训练一个 toy 奖励模型；能读出偏好准确率与偏差。</p>
+</blockquote>
+<p>让人直接打 1–10 分有三个问题：不同人的尺度不一样；同一个人今天和明天也不一样；分数很难校准（8 分到底比 7 分好多少？）。两两比较更稳：同一道题给两个回答，问“哪个更好”。人也会不同意，但“A 比 B 好”比“A 是 7.3 分”更容易复现。</p>
+<p>一条<strong>偏好数据</strong>（preference data）样本包含：同一个 prompt、两个回答（chosen/rejected），以及“人选了哪个”。来源可以有三类：</p>
+<div id="tbl-13-3-preference-sources" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-13-3-preference-sources-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;49.3: 偏好数据的来源与风险
+</figcaption>
+<div aria-describedby="tbl-13-3-preference-sources-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>来源</th>
+<th>怎么来</th>
+<th>成本</th>
+<th>风险</th>
+<th>本章是否使用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>人工标注</td>
+<td>标注员两两比较</td>
+<td>高</td>
+<td>慢、贵、标注员偏差</td>
+<td>否</td>
+</tr>
+<tr class="even">
+<td>AI 反馈</td>
+<td>强模型当评委</td>
+<td>中</td>
+<td>评委偏差、风格自洽</td>
+<td>否</td>
+</tr>
+<tr class="odd">
+<td>合成/规则</td>
+<td>用已知质量生成偏好对</td>
+<td>低</td>
+<td>分布窄、可能过于干净</td>
+<td>是</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>两两比较也有自己的坑。<strong>位置偏差</strong>：标注员可能更偏向先看到的那个；<strong>长度偏差</strong>：更长的回答看起来更认真；<strong>风格偏差</strong>：格式漂亮但内容空的回答可能被选。本章的生成器随机交换 A/B 位置，避免位置偏差；真实标注要专门做位置随机化和一致性检查。数据卡要写清“谁标的、标了多少、分歧多大”，不能只写“人工标注”。</p>
+<p>本章用合成数据。<code>preferences.py</code> 复用 <code>docs/case-shiguang.md</code> 的四类商品文案任务与商品字段，但生成自己的一套 prompt：300 条 prompt（<code>PF0001</code>–<code>PF0300</code>），每条两个候选，组成偏好对（<code>PR0001</code>–<code>PR0300</code>）。按 prompt 80/10/10 切分；8% 的标签翻转只注入 train，val/test 保持干净；每行记 <code>noise_flipped</code>。具体计数与噪声行数以 <code>summary.json</code> 为准。不复用 <code>docs/case-shiguang.md</code>/§6.16 的文件与 ID，不设 <code>item_id</code>，不用 <code>price</code>。数据卡见 <code>code/shiguang/foundation/ch49/DATA_CARD.md</code>。</p>
+<p>Bradley–Terry（BT）模型把“A 比 B 好”的概率写成一个奖励差：</p>
+<pre class="text"><code>P(A ≻ B) = σ(r(A) - r(B))
+σ(z) = 1 / (1 + exp(-z))</code></pre>
+<p>把 BT 写成“对数几率”更好记：<code>log(P(A≻B) / P(B≻A)) = r(A) - r(B)</code>。奖励差一分，A 胜出的对数几率就多一分；所以 <code>r</code> 的绝对零点没有意义，只有差值有意义。训练时把每个偏好对当一次伯努利试验，整份数据的负对数似然就是所有 <code>-log σ(r_w - r_l)</code> 的和；本章的 toy 用平均，不影响方向。</p>
+<p>举个具体例子：同一件商品的两条文案，A 有“青轴、箱说全”，B 只有“手感好”；标注员选 A。BT 只要求 <code>r(A) &gt; r(B)</code>，不要求 <code>r(A)=0.8</code>；这让不同标注员、不同批次的数据可以放在一起训练，只要比较方向一致。</p>
+<p><code>r</code> 是奖励模型（reward model，RM）：输入一个回答，输出一个标量分数。训练时把 chosen 当正例、rejected 当负例，最小化：</p>
+<pre class="text"><code>L_RM = -log σ(r(chosen) - r(rejected))</code></pre>
+<p>核心代码只有几行（完整版在 <code>reward_model.py</code>）：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/foundation/ch49/reward_model.py（片段）</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bt_loss_and_grad(weights, x_chosen, x_rejected, l2):</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    diff <span class="op">=</span> x_chosen <span class="op">-</span> x_rejected</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    margin <span class="op">=</span> <span class="bu">float</span>(weights <span class="op">@</span> diff)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> <span class="bu">float</span>(np.logaddexp(<span class="fl">0.0</span>, <span class="op">-</span>margin)) <span class="op">+</span> l2 <span class="op">*</span> <span class="bu">float</span>(weights[<span class="dv">1</span>:] <span class="op">@</span> weights[<span class="dv">1</span>:])</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    grad <span class="op">=</span> <span class="op">-</span>sigmoid(<span class="op">-</span>margin) <span class="op">*</span> diff</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    grad[<span class="dv">1</span>:] <span class="op">+=</span> <span class="fl">2.0</span> <span class="op">*</span> l2 <span class="op">*</span> weights[<span class="dv">1</span>:]</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> loss, grad</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>x</code> 是特征向量。本章的 toy RM 只看五个特征：长度、覆盖度、格式、声明数、条目数；<strong>它看不到“事实是否正确”</strong>。这不是疏忽，是故意的：真实奖励模型也常常看不到事实性，只能学到“长、格式好、像那么回事”的代理。<code>fact_ok</code> 只用于隐藏效用与评测，不进入 RM 特征。这个设计会在 §49.7 变成 Reward Hacking 的入口。</p>
+<p>训练/评估：train 用于拟合，val 用于看泛化/调超参，test 只评一次；具体行数以 <code>summary.json</code> 为准。报告 held-out 偏好准确率、权重、以及“人也会不同意”的噪声上限。train 有 8% 标签翻转，train 准确率不应追求 100%；val/test 没有注入噪声，100% 是可能的，但不代表能泛化到真实偏好。不看绝对分数；BT 的分数只有相对意义。</p>
+<p>偏差要一起报：长度偏差（越长越容易得高分）、格式偏差（格式对就加分）、覆盖偏差（多堆卖点就加分）、事实性缺口（RM 没有事实特征）。这些偏差不是 toy 数据独有；真实 RM 也会有。</p>
+<p>奖励模型的评估也不能只看一个 accuracy；本章只报整体 accuracy 与 mean margin，margin 分布/分任务/分品类留作延伸观察。</p>
+<p>收束：有了 RM，怎么用它改策略？→ §49.5 RLHF/PPO。</p>
+</section>
+<section id="rlhf-流水线ppo-在做什么" class="level2" data-number="49.5">
+<h2 data-number="49.5" class="anchored" data-anchor-id="rlhf-流水线ppo-在做什么"><span class="header-section-number">49.5</span> RLHF 流水线：PPO 在做什么</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能画出 RLHF 三步；能说清 PPO 在流水线里的位置；能解释 KL 的作用（防止策略跑偏）；能说清“多个模型”的工程代价；能一句话说清 GRPO 与 PPO 的差别。</p>
+</blockquote>
+<p>RLHF（Reinforcement Learning from Human Feedback，基于人类反馈的强化学习）通常分三步：</p>
+<ol type="1">
+<li><strong>SFT</strong>：用指令数据把 base 变成“会按指令答”的模型（第 48 章）。</li>
+<li><strong>奖励模型</strong>：用偏好数据训练一个打分器（§49.4）。</li>
+<li><strong>RL</strong>：让策略生成回答，奖励模型打分，按分数更新策略；通常用 PPO（Proximal Policy Optimization，近端策略优化）。</li>
+</ol>
+<p>图 49.2 把这条流水线画出来。</p>
+<div id="fig-49-2-mermaid" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-49-2-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/ch49/fig-49-2-mermaid.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-49-2-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;49.2: RLHF 三步：SFT 模型生成回答 → 奖励模型打分 → PPO 更新策略；参考模型用 KL 约束防止跑偏。
+</figcaption>
+</figure>
+</div>
+<p><strong>KL 散度</strong>（Kullback–Leibler divergence）衡量两个概率分布差多少；本章只把它当成“策略偏离参考模型”的惩罚，不要求公式（第 24 章 L3 有定义，没读不影响）。</p>
+<p>PPO 的直觉只有两句：好动作提高概率，坏动作降低概率；每次更新不要走太远。第二句靠两个东西：<strong>clip</strong>（限制概率比的变化幅度）和 <strong>KL 惩罚</strong>（让策略不要偏离参考模型太远）。本章不写 PPO 的目标公式，也不实现 clip；你只需要知道它在流水线的哪一步、为什么需要“别走太远”。</p>
+<p>把 PPO 拆成三样：<strong>策略</strong>生成、<strong>奖励模型</strong>打分、<strong>价值模型</strong>估基线；clip 和 KL 负责“别走太远”。奖励模型偏了，策略会学偏；价值模型太差，方差会爆炸；KL 太小会钻空子，太大学不动。</p>
+<p>为什么需要 KL？只写一句：<strong>防止策略跑偏</strong>；RM 可信范围、KL 系数、clip 范围等细节在方向 C 第 10 章。</p>
+<p>工程代价要算：RLHF 同时要放策略、参考模型、奖励模型，PPO 还常要一个价值模型（critic）。四个模型一起放，显存和工程复杂度都上去了；这也是 DPO 的动机——能不能不用 RM、不用在线采样，直接用偏好对更新策略？</p>
+<p>RLHF 的数据流是<strong>在线</strong>的：采样 → 生成 → 打分 → 更新；它能看到当前策略的新错误，这是 DPO 的离线数据做不到的。代价是反复生成/打分，成本更高。</p>
+<p><strong>GRPO</strong>（Group Relative Policy Optimization，组相对策略优化）是另一条路：对同一个 prompt 采一组回答，算每个回答的奖励，用组内均值/标准差做相对优势，省掉单独的价值模型。它在推理模型训练里常见，细节在方向 C 第 10 章与第 52 章；本章只要求你能说出“组内相对基线、不要 value 模型”这一句。</p>
+<p>GRPO 的“组内相对”可以用一个例子记住：同一个 prompt 采 4 条回答，奖励是 <code>[0, 1, 0, 1]</code>，均值 0.5、标准差 0.5；按 <code>(r−均值)/标准差</code> 算，四条的优势就是 <code>[-1, +1, -1, +1]</code>。它不需要单独的价值模型，因为“这一组”本身就是基线。组太小，基线噪声大；组太大，采样成本高。这些取舍在 C10 展开。</p>
+<p>边界：本章不实现 PPO/GRPO，不训练真实模型；方向 C 第 10 章做真实实验。不要把“知道 PPO 在流水线里的位置”当成“会调 PPO”。</p>
+<p>收束：RLHF 要 RM + PPO；能不能把 RM 省掉？→ §49.6 DPO。</p>
+</section>
+<section id="dpo把奖励模型省掉" class="level2" data-number="49.6">
+<h2 data-number="49.6" class="anchored" data-anchor-id="dpo把奖励模型省掉"><span class="header-section-number">49.6</span> DPO：把奖励模型省掉</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能写出 DPO 的直觉与损失；能跑 toy DPO 并读出 chosen/rejected 概率与 KL；能说清 β/参考模型的作用；能对比 RLHF/PPO、DPO、GRPO 的数据与工程代价。</p>
+</blockquote>
+<p>RLHF 的 RM 和策略都在优化同一个偏好：RM 学“人更喜欢什么”，策略学“怎么拿到 RM 的高分”。既然目标是偏好，能不能直接从偏好对更新策略？<strong>DPO</strong>（Direct Preference Optimization，直接偏好优化）就是这么做的。</p>
+<p>DPO 的出发点是一个恒等式：在 KL 正则的最优策略下，奖励可以写成策略与参考策略的对数比：</p>
+<pre class="text"><code>r(x,y) = β · log(πθ(y|x) / πref(y|x)) + 常数</code></pre>
+<p>把它代回 Bradley–Terry，偏好概率就变成：</p>
+<pre class="text"><code>P(y_w ≻ y_l | x) = σ(β · [log πθ(y_w|x)/πref(y_w|x) - log πθ(y_l|x)/πref(y_l|x)])</code></pre>
+<p>训练损失就是负对数似然：</p>
+<pre class="text"><code>L_DPO = -log σ(β · [(log πθ(y_w) - log πref(y_w)) - (log πθ(y_l) - log πref(y_l))])</code></pre>
+<p>这段推导可以先用文字走一遍：从“最大化奖励 − β·KL”开始，最优策略满足 <code>π*(y) ∝ πref(y)·exp(r(y)/β)</code>；把它反过来解出 <code>r</code>，就得到 <code>r = β·log(π*/πref) + 常数</code>。把 <code>r</code> 代进 BT，<code>π*</code> 换成待训练的 <code>πθ</code>，就得到 DPO 的损失。也就是说，DPO 不是“没有奖励”，而是把奖励写成了策略与参考策略的比值；奖励模型被“隐式”地包含在 <code>πθ/πref</code> 里。</p>
+<p><code>y_w</code> 是 chosen，<code>y_l</code> 是 rejected；<code>πref</code> 是参考模型（通常是 SFT 模型）；<code>β</code> 是 KL 系数，控制“允许偏离参考多远”。β 越大，对偏离参考的惩罚越强，策略越保守；β 越小，越敢偏离。DPO 不需要单独训练 RM，也不需要在线采样；它直接吃离线偏好对。</p>
+<p>β 的取舍要讲清：β 大，策略被拉在参考模型附近，学得保守，偏好信号可能被淹没；β 小，策略敢动，但更容易过拟合偏好数据里的噪声和偏差。参考模型选 SFT 模型，是因为它已经“会答”；如果参考模型本身很差，DPO 的起点也会差。DPO 仍然需要好的偏好数据和 held-out 评测；它省的是奖励模型和在线采样，不是评测。</p>
+<p>toy 实现把一条回答看成一个动作：4 个候选回答，策略是 4 路 softmax，参考是初始 logits，6 组偏好对。核心更新：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/foundation/ch49/dpo.py（片段）</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> dpo_loss_and_grad(theta, theta_ref, pairs, beta):</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    logp <span class="op">=</span> log_softmax(theta)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    logp_ref <span class="op">=</span> log_softmax(theta_ref)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    total_loss <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    total_grad <span class="op">=</span> np.zeros_like(theta)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> chosen, rejected <span class="kw">in</span> pairs:</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        margin <span class="op">=</span> beta <span class="op">*</span> ((logp[chosen] <span class="op">-</span> logp_ref[chosen])</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>                         <span class="op">-</span> (logp[rejected] <span class="op">-</span> logp_ref[rejected]))</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        total_loss <span class="op">+=</span> <span class="bu">float</span>(np.logaddexp(<span class="fl">0.0</span>, <span class="op">-</span>margin))</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        total_grad <span class="op">+=</span> <span class="op">-</span>_sigmoid(<span class="op">-</span><span class="bu">float</span>(margin)) <span class="op">*</span> beta <span class="op">*</span> (</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>            _one_hot(chosen, <span class="bu">len</span>(theta)) <span class="op">-</span> _one_hot(rejected, <span class="bu">len</span>(theta))</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> total_loss <span class="op">/</span> <span class="bu">len</span>(pairs), total_grad <span class="op">/</span> <span class="bu">len</span>(pairs)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>这个“π 项抵消”是 4 动作 toy 的简化；真实 LLM 的 DPO 要对每条回答的 token log-prob 求和，梯度会经过整个序列。本章用 toy 是为了看清损失，不是让你以为 DPO 只有一行。</p>
+<p>跑 <code>python main.py dpo</code>，读三组数：训练前后 4 个候选的概率、chosen-rejected 的 log-prob 差、KL(π‖πref)。再跑 β=0.1 与 β=1.0 对比：按定义 β 越大越保守；toy 用固定学习率/步数，读数可能受优化过程影响，不能反推 β 的约束方向。</p>
+<p>图 49.3 把两条路线并排：RLHF 先训练奖励模型、再用 PPO 在线更新；DPO 直接用偏好对更新策略，参考模型只出现在损失里。</p>
+<div id="fig-49-3-mermaid" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-49-3-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/ch49/fig-49-3-mermaid.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-49-3-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;49.3: RLHF/PPO 与 DPO：左边先训练奖励模型再更新策略；右边直接用偏好对更新策略，参考模型只进损失。
+</figcaption>
+</figure>
+</div>
+<div id="tbl-13-4-methods" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-13-4-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;49.4: RLHF/PPO、DPO、GRPO 的对比（模型数按常见实现，不写死）
+</figcaption>
+<div aria-describedby="tbl-13-4-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>需要奖励模型</th>
+<th>需要在线采样</th>
+<th>模型数</th>
+<th>数据</th>
+<th>典型用途</th>
+<th>本书位置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RLHF/PPO</td>
+<td>是</td>
+<td>是</td>
+<td>3–4</td>
+<td>偏好 + 在线生成</td>
+<td>经典 RLHF</td>
+<td>§49.5 流程；C10 实验</td>
+</tr>
+<tr class="even">
+<td>DPO</td>
+<td>否</td>
+<td>否</td>
+<td>2</td>
+<td>离线偏好对</td>
+<td>偏好优化、成本敏感</td>
+<td>本章 toy；C10 实验</td>
+</tr>
+<tr class="odd">
+<td>GRPO</td>
+<td>是（或规则奖励）</td>
+<td>是</td>
+<td>2–3</td>
+<td>prompt + 可算奖励</td>
+<td>推理模型</td>
+<td>一句话；C10/第 52 章</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>还有一个常被忽略的差别：RLHF 的在线采样会“发现”当前策略的新错误，DPO 只能用固定偏好对。偏好对覆盖不到的行为，DPO 学不到；这也是为什么 DPO 之后还要评测、还要看分布外表现。本章的 toy 只有 4 个动作，覆盖问题被压到最小；真实模型不能这么假设。</p>
+<p>DPO 的代价：依赖偏好数据的质量与覆盖；分布外没有奖励信号；仍可能被偏好数据里的偏差带偏（§49.7）；β/参考模型要选。它不跑在线 RL 循环，也不需要单独的奖励模型；它把奖励模型隐式地写进策略与参考策略的比值。它仍是偏好优化，不是监督学习。</p>
+<p>收束：优化压力大了会怎样？→ §49.7 Reward Hacking。</p>
+</section>
+<section id="对齐失败模式与收束" class="level2" data-number="49.7">
+<h2 data-number="49.7" class="anchored" data-anchor-id="对齐失败模式与收束"><span class="header-section-number">49.7</span> 对齐失败模式与收束</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能定义 Reward Hacking；能列出至少三种现象；能用 best-of-N 解释“RM 分升、真实质量降”；能说出 3 条缓解的名字；能说清本章与第 50 章/C10 的分工。</p>
+</blockquote>
+<p><strong>奖励黑客</strong>（Reward Hacking）指策略找到了奖励的漏洞：奖励分数上升，但你真正想要的东西没有变好，甚至变差。类比考试押题：模拟分很高，真本事没长。它有一个更一般的名字：古德哈特定律（Goodhart’s law）——当一个指标变成目标，它就不再是好的度量。</p>
+<p>Reward Hacking 通常要三个条件一起出现：奖励是<strong>代理</strong>（不是真实目标）、优化有<strong>压力</strong>（策略会找捷径）、分布会<strong>漂移</strong>（训练分布外 RM 不可信）。只满足一个，通常不会出大问题；三个一起，就会出现“分数越来越高、人越来越不满意”。这也是为什么只加一个 KL 或长度惩罚不能包治百病：它们只是减小压力或缩小漂移，不改变“奖励是代理”这件事。</p>
+<p>RLHF/DPO 都可能被 hack，因为奖励模型只是人类偏好的<strong>代理</strong>，不是偏好本身。常见现象：</p>
+<div id="tbl-13-5-failure-modes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-13-5-failure-modes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;49.5: 对齐失败模式（只给现象与一句原因）
+</figcaption>
+<div aria-describedby="tbl-13-5-failure-modes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>现象</th>
+<th>一句原因</th>
+<th>本书位置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>长度偏差</td>
+<td>RM 学到“越长越好”，回答越写越长</td>
+<td>本章；C10 识别/缓解</td>
+</tr>
+<tr class="even">
+<td>堆卖点/编造</td>
+<td>多写几个卖点能加分，事实性没人查</td>
+<td>本章；C10</td>
+</tr>
+<tr class="odd">
+<td>过度格式化</td>
+<td>格式对就高分，内容空也拿分</td>
+<td>本章；C10</td>
+</tr>
+<tr class="even">
+<td>谄媚</td>
+<td>迎合用户观点比说真话更容易被偏好</td>
+<td>C10；第 50 章评测</td>
+</tr>
+<tr class="odd">
+<td>拒答率异常</td>
+<td>安全训练过强，该答的也不答</td>
+<td>C10 安全评测</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>本章的 toy 演示叫 <strong>best-of-N</strong>：对同一个 prompt 生成 N 个候选，用 RM 打分，选最高的那个。N=1 是直接用一条正常候选；N 越大，RM 分通常越高，但真实效用不一定跟着涨。<code>hacking.py</code> 在 test prompt 上运行时构造候选：一半正常，一半“堆砌”（更长、格式更好、声明更多，但包含输入里没有的卖点）。RM 看不到事实性，堆砌更容易拿到高分；真实效用按隐藏的 <code>fact_ok</code> 计算，堆砌候选更低。</p>
+<p>best-of-N 是最小的优化压力：N=1 是“直接用”，N=64 是“从 64 个里挑 RM 最喜欢的”。N 越大，RM 的误差越容易被选中——这就是“选择偏差”。它不需要训练，却能把奖励模型的漏洞放大；这也是为什么上线前要用 RM 之外的尺子抽检。</p>
+<p>跑 <code>python main.py hack</code>，读 N=1/2/4/8/16/32/64 的 RM 分、真实效用、长度、<code>fact_ok</code>。如果曲线出现“RM 分升、真实效用降”，你就看到了 Reward Hacking 的最小版本。</p>
+<div id="fig-49-4-hacking-curve" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-49-4-hacking-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/ch49/fig-49-4-hacking-curve-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-49-4-hacking-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;49.4: best-of-N 的奖励 hacking：N 增大时 RM 分上升，真实效用与事实正确率下降（本机实跑，<code>python main.py hack</code>）
+</figcaption>
+</figure>
+</div>
+<p>缓解只给 3 条名字：</p>
+<ol type="1">
+<li><strong>KL 约束</strong>：别让策略离参考模型太远。</li>
+<li><strong>长度惩罚</strong>：别让“写长”成为免费的加分项。</li>
+<li><strong>人工抽检/held-out 评测</strong>：用 RM 之外的尺子抽查。</li>
+</ol>
+<p>三条缓解各有边界：KL 拉不住 RM 偏差，长度惩罚不针对编造，人工抽检不能替代系统评测。它们降低风险，不证明安全；结论靠第 50 章与 C10。</p>
+<p>识别方法（reward 与人工评估背离、长度-奖励相关性）、reward ensemble、KL 细节、红队/安全评测，详见方向 C 第 10 章；本章不展开。</p>
+<p>什么时候值得做偏好优化？有明确的偏好信号、有可用的偏好数据、有 held-out 评测，且 SFT/提示/RAG 不够时。没有这些，先别训练；回第 48 章的决策树。对齐不是一次训练：偏好会变、数据会偏、模型会漂移；训练完要评测，评测方法在第 50 章。</p>
+<p>岗位镜头：应用开发（A）关心“对齐后的模型能不能上线、成本/延迟”；算法工程（B）关心“偏好数据与指标是否可信”；大模型算法（C）关心“DPO/GRPO 实验与失败模式”。</p>
+<p><strong>把这一章带走的一句话：SFT 教“照着答”，偏好优化教“哪个答更好”；奖励是代理，不是真理；对齐的终点是评测，不是训练。</strong></p>
+<p>下一章问题：怎么证明“更好”不是只讨好了 RM/评委？第 50 章评测大模型。</p>
+<p>本节写作时的主流做法是：SFT → 偏好数据 → 奖励模型 → PPO/DPO/GRPO；方法与默认值会变，请查官方文档。工具入口（写作时主流做法；版本/API 以官方文档为准）：<code>trl</code> <a href="https://huggingface.co/docs/trl/" class="uri">https://huggingface.co/docs/trl/</a>；<code>transformers</code> <a href="https://huggingface.co/docs/transformers/" class="uri">https://huggingface.co/docs/transformers/</a>；<code>verl</code> <a href="https://github.com/volcengine/verl" class="uri">https://github.com/volcengine/verl</a>；<code>OpenRLHF</code> <a href="https://github.com/OpenRLHF/OpenRLHF" class="uri">https://github.com/OpenRLHF/OpenRLHF</a>。论文入口：Christiano 等 2017《Deep Reinforcement Learning from Human Preferences》（<a href="https://arxiv.org/abs/1706.03741" class="uri">https://arxiv.org/abs/1706.03741</a>）；Ouyang 等 2022《Training language models to follow instructions with human feedback》（<a href="https://arxiv.org/abs/2203.02155" class="uri">https://arxiv.org/abs/2203.02155</a>）；Rafailov 等 2023《Direct Preference Optimization: Your Language Model is Secretly a Reward Model》（<a href="https://arxiv.org/abs/2305.18290" class="uri">https://arxiv.org/abs/2305.18290</a>）；Shao 等 2024《DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models》（<a href="https://arxiv.org/abs/2402.03300" class="uri">https://arxiv.org/abs/2402.03300</a>）；Gao 等 2023《Scaling Laws for Reward Model Overoptimization》（<a href="https://arxiv.org/abs/2210.10760" class="uri">https://arxiv.org/abs/2210.10760</a>）；PPO：Schulman 等 2017《Proximal Policy Optimization Algorithms》（<a href="https://arxiv.org/abs/1707.06347" class="uri">https://arxiv.org/abs/1707.06347</a>）；Bradley–Terry：Bradley 与 Terry 1952《Rank Analysis of Incomplete Block Designs: I. The Method of Paired Comparisons》（<a href="https://doi.org/10.2307/2334029" class="uri">https://doi.org/10.2307/2334029</a>）；Goodhart’s law 作为教材常识引用，不展开原始文献。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）五要素映射</strong>：选一个第 48 章的文案任务，填表 49.1 的状态/动作/奖励/策略/价值；解释一条 LLM 回答为什么是一条轨迹，bandit 的 Q(a) 与价值是什么关系。</li>
+<li><strong>（L1）bandit 实验</strong>：跑 <code>python main.py bandit</code>；记录三种奖励下最常被选的 arm；比较 ε=0/0.1/0.3；解释“换奖励就换策略”。</li>
+<li><strong>（L1）RLHF 角色</strong>：用一段话解释“SFT 会答 → 偏好数据训练奖励模型 → RL 用奖励调整策略 → KL 防止跑偏”；这是选读附加验收。</li>
+<li><strong>（L2）偏好数据检查</strong>：跑 <code>python main.py preferences</code>；读 <code>summary.json</code>；检查 counts/splits、按 prompt 切分、8% 噪声只在 train、无跨 split；找一对标签可疑的样本。</li>
+<li><strong>（L2）奖励模型</strong>：跑 <code>python main.py reward</code>；报告 train/val/test 偏好准确率与权重；指出长度/格式捷径与事实性缺口；解释“准确率高 ≠ 真实质量高”。</li>
+<li><strong>（L2）toy DPO</strong>：跑 <code>python main.py dpo</code>；报告 chosen/rejected 概率与 KL 前后；比较 β=0.1 vs 1.0；解释参考模型的作用。</li>
+<li><strong>（L2）Reward Hacking</strong>：跑 <code>python main.py hack</code>；报告 N=1…64 的 RM 分/真实效用/长度/<code>fact_ok</code>；指出从哪里开始背离；列 3 条缓解与 1 个评测缺口。</li>
+<li><strong>（L2）工程门</strong>：<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>、<code>pytest</code>；README/DATA_CARD/EVAL/RUNS/CHECKLIST/<code>review-record.md</code>；未跑项标“未验证”。</li>
+</ol>
+<p>L1 完成 1–3；L2 完成 4–8 + 工程门；必做与挑战不重复。</p>
+</section>
+<section id="选做l2-加练第-56-条为-l3" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做l2-加练第-56-条为-l3">选做（L2 加练；第 5–6 条为 L3）</h3>
+<ol type="1">
+<li>ε 衰减/UCB：把 ε-greedy 换成 ε 衰减或 UCB，比较 regret。</li>
+<li>奖励模型特征消融：去掉 <code>length</code> 或 <code>format</code>，看准确率与 hacking 曲线。</li>
+<li>偏好噪声：把标签翻转从 0 调到 20%，看 RM 与 DPO。</li>
+<li>β 扫描：DPO 的 β=0.01/0.1/1.0；看 KL 与 chosen 概率。</li>
+<li><strong>（L3）DPO 推导</strong>：从 BT + KL 正则推导最优策略与 DPO loss；不要求实现。</li>
+<li><strong>（L3）GRPO 小实验</strong>：用 group-relative baseline 替代 value 的 toy bandit；比较方差/收敛；不训练真实模型。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li><strong>（可选，需 GPU/下载，不进 CI/验收）</strong> 用第 48 章的 SFT adapter + 真实偏好数据做一次 DPO smoke；报告显存/耗时/评测；不做则写清未验证。</li>
+<li>设计一个 reward hacking 检测器：长度-奖励相关性、<code>fact_ok</code> 错误率、人工抽检；在 toy 数据上验证。</li>
+<li>复现一个公开的 DPO/GRPO 小实验（如 TRL 示例），记录版本/seed/数据/结果；标注未验证项。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p><strong>L1</strong></p>
+<ol type="1">
+<li>能说清 SFT 与偏好优化的差别；能指出一个“两个回答都合规但一个更好”的场景。</li>
+<li>能用五要素描述一个文案场景和一个 LLM 回答场景；能解释 bandit 的 Q(a) 与价值。</li>
+<li>能跑 bandit，读出 ε 与奖励定义变化对策略的影响；能解释“奖励是代理”。</li>
+<li>能解释 RL 在 RLHF 中的角色（<strong>选读附加验收</strong>）：SFT 会答 → 偏好数据训练奖励模型 → RL 用奖励调整策略 → KL 防止跑偏。</li>
+</ol>
+<p><strong>L2</strong></p>
+<ol start="5" type="1">
+<li>能构造/检查偏好数据：chosen/rejected、特征、噪声只在 train、按 prompt 切分、无泄漏。</li>
+<li>能训练/评估 BT 奖励模型；能读 held-out 准确率与权重，指出长度/格式捷径与事实性缺口。</li>
+<li>能说清 RLHF 三步与 PPO 的位置；能说清 KL 的作用（防止策略跑偏）与“多个模型”的工程代价；能对比 DPO 的省与险。</li>
+<li>能跑 toy DPO，读出概率与 KL 变化；能解释 β/参考模型。</li>
+<li>能用 best-of-N 解释 Reward Hacking；能列出 3 条缓解与 1 个评测缺口。</li>
+<li>工程门：ruff/format/compileall/pytest/README/DATA_CARD/EVAL/RUNS/CHECKLIST/review record；未跑标“未验证”。</li>
+</ol>
+<p><strong>L3（可选）</strong></p>
+<ol start="11" type="1">
+<li>能跟读 DPO 从 BT + KL 正则到策略最优的推导；能解释 GRPO 的 group baseline 与 PPO value 的差别。</li>
+<li>能设计一个真实模型的 DPO/GRPO 实验，或完成一个扩展实验；写清限制与未验证项。</li>
+</ol>
+<ul>
+<li>后半统一毕业验收不包含本章；选读附加验收只登记 L1 第 4 条；L2 5–10 是本章验收/C10 准备，不写进后半统一毕业验收。</li>
+<li>方向 C 必读，但毕业登记只到 L1 第 4 条；C10 的实验验收另定。</li>
+<li>L3 不进必做/统一毕业验收；L3 11–12 为本章自选验收。</li>
+</ul>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>合上本章之前，试着回答：</p>
+<ol type="1">
+<li>为什么 SFT 表达不了“A 比 B 好”？偏好数据用什么形式补上这个信号？</li>
+<li>PPO 里的 KL 在防什么？如果没有 KL，策略可能怎么钻奖励模型的空子？</li>
+<li>DPO 为什么不需要单独的奖励模型？它的 β 控制什么？</li>
+</ol>
+<p>动手：把 <code>configs/toy.json</code> 里的 <code>bandit.epsilon</code> 从 <code>0.1</code> 改成 <code>0</code>（或 <code>0.3</code>），重跑 <code>bandit</code>；报告最常被选的 arm 与累计奖励的变化；写一条你不能从这次实验得出的结论。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 6–9 小时；L1 1.5–2 小时（读 §49.1–49.3、跑 bandit、做五要素映射）；L2 3–4 小时（偏好数据、奖励模型、DPO、hacking、工程门）；L3 2–3 小时（推导/GRPO/挑战）；全部 CPU，无下载。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- 全书通用脚本：不依赖章号或具体章节文件。 -->
+<script>
+/* 移动端表格横向滚动：只加滚动容器，不改表格内容。 */
+(() => {
+  const wrapTables = () => {
+    document.querySelectorAll("#quarto-document-content table.table").forEach((table) => {
+      if (table.parentElement && table.parentElement.classList.contains("table-scroll")) {
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  };
+
+  wrapTables();
+
+  /* 代码块语言标签：用 data-lang 交给 CSS，避免依赖 :has()。
+     同时标记带文件名的代码块，避免语言栏和文件名栏重复。 */
+  const decorateCodeBlocks = () => {
+    const labels = {
+      python: "Python",
+      bash: "Shell",
+      sh: "Shell",
+      powershell: "PowerShell",
+      text: "Text",
+      json: "JSON",
+      yaml: "YAML",
+      sql: "SQL",
+    };
+
+    document.querySelectorAll(".code-copy-outer-scaffold").forEach((wrap) => {
+      const pre = wrap.querySelector("pre.sourceCode");
+      if (!pre) return;
+
+      const lang = Array.from(pre.classList).find(
+        (cls) => !["sourceCode", "code-with-copy", "numberLines"].includes(cls)
+      );
+      wrap.dataset.lang = labels[lang] || (lang ? lang.toUpperCase() : "Code");
+
+      if (wrap.closest(".code-with-filename")) {
+        wrap.classList.add("has-code-filename");
+      }
+    });
+  };
+
+  decorateCodeBlocks();
+
+  /* 浏览器标签页标题也统一成“第 N 章 …”，与页面内章标题一致。 */
+  const syncDocumentTitle = () => {
+    const chapterNumber = document
+      .querySelector("#title-block-header h1.title .chapter-number")
+      ?.textContent.trim();
+
+    if (!chapterNumber || !/^\d+$/.test(chapterNumber)) return;
+    document.title = document.title.replace(/^\d+\s+/, `第 ${chapterNumber} 章 `);
+  };
+
+  syncDocumentTitle();
+})();
+</script>
+
+<script>
+/* 全书图片放大：悬停显示放大按钮；弹窗内可缩放、拖拽平移。 */
+(() => {
+  const MODAL_ID = "figure-zoom-modal";
+  if (document.getElementById(MODAL_ID)) return;
+
+  const modal = document.createElement("div");
+  modal.className = "figure-zoom-modal";
+  modal.id = MODAL_ID;
+  modal.hidden = true;
+  modal.innerHTML = `
+    <div class="figure-zoom-panel" role="dialog" aria-modal="true" aria-label="放大查看图片">
+      <div class="figure-zoom-toolbar" role="group" aria-label="缩放">
+        <button class="figure-zoom-out" type="button" aria-label="缩小">−</button>
+        <span class="figure-zoom-level">100%</span>
+        <button class="figure-zoom-in" type="button" aria-label="放大">+</button>
+        <button class="figure-zoom-reset" type="button" aria-label="适应窗口">适应</button>
+      </div>
+      <button class="figure-zoom-close" type="button" aria-label="关闭放大视图" title="关闭">×</button>
+      <div class="figure-zoom-body">
+        <div class="figure-zoom-viewport">
+          <div class="figure-zoom-stage"></div>
+        </div>
+        <p class="figure-zoom-caption"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const viewport = modal.querySelector(".figure-zoom-viewport");
+  const stage = modal.querySelector(".figure-zoom-stage");
+  const captionEl = modal.querySelector(".figure-zoom-caption");
+  const closeBtn = modal.querySelector(".figure-zoom-close");
+  const levelEl = modal.querySelector(".figure-zoom-level");
+  const zoomInBtn = modal.querySelector(".figure-zoom-in");
+  const zoomOutBtn = modal.querySelector(".figure-zoom-out");
+  const resetBtn = modal.querySelector(".figure-zoom-reset");
+
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 4;
+  const ZOOM_STEP = 0.25;
+
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+  let lastButton = null;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const maxPan = () => {
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    return {
+      x: Math.max(0, (w * zoom - w) / 2),
+      y: Math.max(0, (h * zoom - h) / 2),
+    };
+  };
+
+  const applyTransform = () => {
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    levelEl.textContent = `${Math.round(zoom * 100)}%`;
+    viewport.classList.toggle("can-pan", zoom > 1);
+  };
+
+  const clampPan = () => {
+    const max = maxPan();
+    panX = clamp(panX, -max.x, max.x);
+    panY = clamp(panY, -max.y, max.y);
+    if (zoom <= 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+  };
+
+  const setZoom = (next) => {
+    zoom = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    clampPan();
+  };
+
+  zoomInBtn.addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
+  zoomOutBtn.addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
+  resetBtn.addEventListener("click", () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  });
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (zoom <= 1) return;
+    event.preventDefault();
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragStartPanX = panX;
+    dragStartPanY = panY;
+    if (viewport.setPointerCapture) {
+      viewport.setPointerCapture(event.pointerId);
+    }
+    viewport.classList.add("dragging");
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const max = maxPan();
+    panX = clamp(dragStartPanX + (event.clientX - dragStartX), -max.x, max.x);
+    panY = clamp(dragStartPanY + (event.clientY - dragStartY), -max.y, max.y);
+    applyTransform();
+  });
+
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("dragging");
+    if (
+      viewport.hasPointerCapture &&
+      viewport.hasPointerCapture(event.pointerId) &&
+      viewport.releasePointerCapture
+    ) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (!modal.hidden) clampPan();
+    });
+    resizeObserver.observe(viewport);
+  }
+
+  const findMedia = (fig) =>
+    Array.from(fig.querySelectorAll("svg, img")).find(
+      (el) => !el.closest(".figure-zoom-btn")
+    );
+
+  const open = (fig, button) => {
+    const media = findMedia(fig);
+    if (!media) return;
+
+    stage.innerHTML = "";
+    const clone = media.cloneNode(true);
+    clone.removeAttribute("style");
+    if (clone.tagName.toLowerCase() === "svg") {
+      // 保留 SVG 的 id：Mermaid 的内部 <style> 以 id 为作用域。
+      clone.setAttribute("width", "100%");
+      clone.setAttribute("height", "100%");
+    } else {
+      clone.setAttribute("draggable", "false");
+    }
+    stage.appendChild(clone);
+
+    const caption =
+      fig.querySelector("figcaption") ||
+      fig.closest(".tippy-content, .quarto-xref-preview")?.querySelector("figcaption");
+    captionEl.textContent = caption ? caption.textContent.trim() : "";
+
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    lastButton = button;
+    modal.hidden = false;
+    document.body.classList.add("figure-zoom-open");
+    applyTransform();
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    stage.innerHTML = "";
+    document.body.classList.remove("figure-zoom-open");
+    if (lastButton) lastButton.focus();
+  };
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) close();
+  });
+
+  // 事件委托：正文图和交叉引用预览里的克隆按钮都能触发。
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".figure-zoom-btn");
+    if (!btn) return;
+    const fig = btn.closest(".quarto-figure, figure.figure");
+    if (!fig) return;
+    event.preventDefault();
+    open(fig, btn);
+  }, true);
+
+  const icon = `
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+      <path d="M11 8v6"></path>
+      <path d="M8 11h6"></path>
+    </svg>
+  `;
+
+  const addButtons = () => {
+    const containers = new Set();
+    document.querySelectorAll(".quarto-figure").forEach((el) => containers.add(el));
+    document.querySelectorAll("figure.figure").forEach((el) => {
+      if (!el.closest(".quarto-figure")) containers.add(el);
+    });
+
+    containers.forEach((fig) => {
+      const existing = Array.from(fig.querySelectorAll(".figure-zoom-btn"));
+
+      if (existing.length > 1) {
+        // 悬浮预览/旧构建可能克隆出多个按钮，只保留一个。
+        existing.slice(1).forEach((btn) => btn.remove());
+      }
+
+      if (existing.length === 0) {
+        if (!findMedia(fig)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "figure-zoom-btn";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "放大查看图片");
+        btn.title = "放大查看";
+        btn.innerHTML = icon;
+        fig.appendChild(btn);
+      }
+
+      fig.classList.add("has-figure-zoom");
+    });
+
+    // 预览容器内再兜底一次：不管按钮在哪个子容器，只留一个。
+    document
+      .querySelectorAll(".tippy-box, .tippy-content, [role='tooltip'], .quarto-xref-preview")
+      .forEach((preview) => {
+        preview.classList.add("figure-zoom-preview");
+        const content = preview.classList.contains("tippy-content")
+          ? preview
+          : preview.querySelector(".tippy-content");
+        if (content) content.classList.add("figure-zoom-preview-content");
+
+        const buttons = Array.from(preview.querySelectorAll(".figure-zoom-btn"));
+        buttons.slice(1).forEach((btn) => btn.remove());
+      });
+  };
+
+  addButtons();
+
+  if (window.MutationObserver) {
+    let addButtonsTimer = null;
+
+    const scheduleAddButtons = () => {
+      if (addButtonsTimer) return;
+      addButtonsTimer = window.setTimeout(() => {
+        addButtonsTimer = null;
+        addButtons();
+      }, 50);
+    };
+
+    const observer = new MutationObserver(scheduleAddButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+<script>
+/* 合并目录：本页目录并入左栏；窄屏由右下角按钮开合。 */
+(() => {
+  const pageToc = document.querySelector("#quarto-margin-sidebar #TOC");
+  const side = document.querySelector("#quarto-sidebar");
+  if (!side) return;
+
+  side.querySelectorAll(".sidebar-link").forEach((link) => {
+    const text = (link.querySelector(".menu-text")?.textContent || "").trim();
+    if (/^第[一二三四五六七八九十]+部：/.test(text)) link.classList.add("sidebar-part");
+    else if (/^第[一二三四五六七八九十]+部回顾$/.test(text)) link.classList.add("sidebar-review");
+    else if (text.startsWith("AI 工程之路")) link.classList.add("sidebar-book");
+  });
+
+  if (pageToc) {
+    const tocTitle = pageToc.querySelector("#toc-title");
+    if (tocTitle) tocTitle.remove();
+
+    const wrap = document.createElement("div");
+    wrap.id = "sidebar-toc";
+    wrap.appendChild(pageToc);
+
+    const active = side.querySelector(".sidebar-link.active");
+    const activeItem = active ? active.closest("li.sidebar-item") : null;
+    if (activeItem) {
+      activeItem.appendChild(wrap);
+      const top =
+        activeItem.getBoundingClientRect().top - side.getBoundingClientRect().top + side.scrollTop;
+      side.scrollTop = Math.max(0, top - 70);
+    } else {
+      const menu = side.querySelector(".sidebar-menu-container");
+      if (menu && menu.parentElement) menu.parentElement.insertBefore(wrap, menu);
+      else side.appendChild(wrap);
+    }
+  }
+
+  const sidebarSearch = side.querySelector(".sidebar-search");
+  if (sidebarSearch) {
+    const pop = document.createElement("div");
+    pop.id = "search-pop";
+    pop.appendChild(sidebarSearch);
+    document.body.appendChild(pop);
+
+    let activeButton = null;
+    const placePop = (btn) => {
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      pop.style.top = `${Math.round(rect.bottom + 8)}px`;
+      pop.style.right = `${Math.round(document.documentElement.clientWidth - rect.right)}px`;
+    };
+
+    const openSearch = () => {
+      placePop(activeButton);
+      document.body.classList.add("search-open");
+      if (window.quartoOpenSearch) window.quartoOpenSearch();
+      const input = pop.querySelector("input");
+      if (input) setTimeout(() => input.focus(), 60);
+    };
+    const closeSearch = () => document.body.classList.remove("search-open");
+    const toggleSearch = () => {
+      if (document.body.classList.contains("search-open")) closeSearch();
+      else openSearch();
+    };
+
+    document.querySelectorAll(".quarto-search-button").forEach((orig) => {
+      const fresh = orig.cloneNode(true);
+      fresh.removeAttribute("onclick");
+      orig.replaceWith(fresh);
+      fresh.addEventListener("click", (event) => {
+        event.preventDefault();
+        activeButton = fresh;
+        toggleSearch();
+      });
+    });
+
+    window.addEventListener("resize", () => {
+      if (document.body.classList.contains("search-open")) placePop(activeButton);
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!document.body.classList.contains("search-open")) return;
+      if (pop.contains(event.target)) return;
+      if (event.target.closest && event.target.closest(".quarto-search-button")) return;
+      closeSearch();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSearch();
+    });
+  }
+
+  const backdrop = document.createElement("div");
+  backdrop.id = "nav-backdrop";
+  document.body.appendChild(backdrop);
+
+  const btn = document.createElement("button");
+  btn.id = "toc-toggle";
+  btn.type = "button";
+  btn.setAttribute("aria-controls", "quarto-sidebar");
+  btn.setAttribute("aria-expanded", "false");
+  btn.textContent = "目录";
+  document.body.appendChild(btn);
+
+  const setOpen = (open) => {
+    document.body.classList.toggle("nav-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  };
+
+  btn.addEventListener("click", () => setOpen(!document.body.classList.contains("nav-open")));
+  backdrop.addEventListener("click", () => setOpen(false));
+  side.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setOpen(false);
+  });
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/shizimiao\.github\.io\/ai-engineering-path-site\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundation-lower/12-sft-peft.html" class="pagination-link" aria-label="SFT 与 PEFT">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">48</span>&nbsp; <span class="chapter-title">SFT 与 PEFT</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../foundation-lower/14-llm-evaluation.html" class="pagination-link" aria-label="评测大模型">
+        <span class="nav-page-text"><span class="chapter-number">50</span>&nbsp; <span class="chapter-title">评测大模型</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

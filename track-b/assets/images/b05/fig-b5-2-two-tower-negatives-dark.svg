@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc">
+  <title id="title">双塔向量召回与负样本：用户塔/物品塔分开编码、离线索引与在线 top-K、四类负样本来源与假负例清洗（深色）</title>
+  <desc id="desc">深色版横向流程：左侧用户特征进用户塔得到用户向量，右侧物品特征进物品塔得到物品向量；离线物品向量入库并建 ANN 索引（回链基础册第 54 章），在线用户向量与索引做检索取 top-K；底部横栏列出四类负样本来源：随机、曝光未点击、Batch 内负样本、热门打压，以及假负例清洗（对前三类过滤后合并成 cleaned），并标时间窗一致（train 过去、val 未来）；写清本章 L2 只做精确 top-K 打分，不建 ANN 索引。</desc>
+  <defs>
+    <marker id="arrow-b5b-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-neg-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="600" fill="#0b1220"/>
+
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">双塔向量召回与负样本：两条塔、索引、在线取 top-K</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" fill="#94a3b8">用户塔与物品塔分开编码；物品向量可离线预计算并建 ANN 索引，在线只编码用户向量再检索；负样本决定“跟谁对比着学”。</text>
+
+  <rect x="40" y="110" width="150" height="150" rx="10" fill="#132238" stroke="#60a5fa" stroke-width="2"/>
+  <text x="54" y="138" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">用户侧特征</text>
+  <text x="54" y="160" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">用户 ID Embedding</text>
+  <text x="54" y="176" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">偏好品类</text>
+  <text x="54" y="192" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">行为聚合特征（可选）</text>
+  <rect x="54" y="206" width="122" height="40" rx="8" fill="#111c2e" stroke="#60a5fa" stroke-width="2"/>
+  <text x="68" y="232" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#60a5fa">用户塔</text>
+
+  <rect x="220" y="110" width="150" height="150" rx="10" fill="#111c2e" stroke="#334155" stroke-width="2"/>
+  <text x="234" y="138" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">物品侧特征</text>
+  <text x="234" y="160" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">物品 ID Embedding</text>
+  <text x="234" y="176" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">品类 / 质量等属性</text>
+  <rect x="234" y="206" width="122" height="40" rx="8" fill="#111c2e" stroke="#60a5fa" stroke-width="2"/>
+  <text x="248" y="232" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#60a5fa">物品塔</text>
+
+  <rect x="420" y="110" width="170" height="62" rx="10" fill="#132238" stroke="#60a5fa" stroke-width="2"/>
+  <text x="434" y="136" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">用户向量 u</text>
+  <text x="434" y="156" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">在线请求时才算</text>
+
+  <rect x="420" y="198" width="170" height="62" rx="10" fill="#111c2e" stroke="#334155" stroke-width="2"/>
+  <text x="434" y="224" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">物品向量 v</text>
+  <text x="434" y="244" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">离线预计算并可增量更新</text>
+
+  <rect x="620" y="110" width="190" height="150" rx="10" fill="#2a1f0b" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="634" y="138" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">ANN 索引（回链第 54 章）</text>
+  <text x="634" y="158" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">物品向量入库，近似检索</text>
+  <text x="634" y="174" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">用少量召回换速度</text>
+  <text x="634" y="194" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" font-weight="700" fill="#fbbf24">本章 L2：不建索引</text>
+  <text x="634" y="212" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">40 件规模直接全量精确点积</text>
+  <text x="634" y="230" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">ANN 重合率：近似 top-K 与精确重合</text>
+
+  <rect x="850" y="110" width="220" height="150" rx="10" fill="#0f2a1f" stroke="#4ade80" stroke-width="2"/>
+  <text x="864" y="138" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">在线检索 → top-K</text>
+  <text x="864" y="160" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">u 与物品向量点积 / 余弦</text>
+  <text x="864" y="176" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">取前 K 个候选给粗排/精排</text>
+  <text x="864" y="196" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">评估：Recall@K、热门占比</text>
+  <text x="864" y="220" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" font-weight="700" fill="#4ade80">只编码一个用户向量，便宜</text>
+  <text x="864" y="240" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">精排/交叉编码器逐对打分更准但更贵</text>
+
+  <rect x="40" y="330" width="1030" height="170" rx="10" fill="#2a1f0b" stroke="#fbbf24" stroke-width="2"/>
+  <text x="56" y="360" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">训练负样本从哪来（四类来源 + 假负例清洗）</text>
+
+  <rect x="56" y="376" width="186" height="104" rx="8" fill="#111c2e" stroke="#334155"/>
+  <text x="68" y="400" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#e2e8f0">① 随机</text>
+  <text x="68" y="420" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">全库随机抽；简单</text>
+  <text x="68" y="436" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">大量明显不相关的干扰项</text>
+  <text x="68" y="456" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#fbbf24">易带热门偏差</text>
+
+  <rect x="258" y="376" width="186" height="104" rx="8" fill="#111c2e" stroke="#334155"/>
+  <text x="270" y="400" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#e2e8f0">② 曝光未点击</text>
+  <text x="270" y="420" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">真实曝光但没点</text>
+  <text x="270" y="436" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">最贴近线上，也最难</text>
+  <text x="270" y="456" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#fbbf24">含位置偏差与假负例</text>
+
+  <rect x="460" y="376" width="186" height="104" rx="8" fill="#111c2e" stroke="#334155"/>
+  <text x="472" y="400" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#e2e8f0">③ Batch 内</text>
+  <text x="472" y="420" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">同 batch 其他样本当负例</text>
+  <text x="472" y="436" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">高效，数量受 batch 限制</text>
+  <text x="472" y="456" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#fbbf24">热门偏、假负例（回链第 53 章）</text>
+
+  <rect x="662" y="376" width="186" height="104" rx="8" fill="#111c2e" stroke="#334155"/>
+  <text x="674" y="400" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#e2e8f0">④ 热门打压</text>
+  <text x="674" y="420" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">按热度降采样 / 采样概率校正</text>
+  <text x="674" y="436" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">只降负样本热门占比</text>
+  <text x="674" y="456" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#fbbf24">未做 logQ 校正，top-K 或不降</text>
+
+  <rect x="864" y="376" width="190" height="104" rx="8" fill="#111c2e" stroke="#334155"/>
+  <text x="876" y="400" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#e2e8f0">⑤ 假负例清洗（过滤）</text>
+  <text x="876" y="420" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">对前三类过滤后合并为 cleaned</text>
+  <text x="876" y="436" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">不是独立来源</text>
+  <text x="876" y="456" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="9" fill="#fbbf24">错负例越少，学到的方向越干净</text>
+
+  <line x1="190" y1="180" x2="216" y2="180" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-b5b-dark)"/>
+  <line x1="190" y1="230" x2="416" y2="150" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-b5b-dark)"/>
+  <line x1="370" y1="230" x2="416" y2="230" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-b5b-dark)"/>
+  <line x1="590" y1="228" x2="616" y2="196" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-b5b-dark)"/>
+  <line x1="590" y1="140" x2="846" y2="170" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-b5b-dark)"/>
+  <line x1="810" y1="190" x2="846" y2="190" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-b5b-dark)"/>
+  <line x1="560" y1="330" x2="560" y2="290" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-neg-dark)"/>
+
+  <text x="40" y="536" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">时间窗一致：正负样本同一时间窗（train 用过去、val 用未来）；负样本不得使用样本时点之后的信息，错配会让离线指标虚高。</text>
+  <text x="40" y="558" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">采样偏差：只用随机负样本或热门负样本过多，训练分布就偏离线上曝光分布；诊断看各类负样本的热门占比与覆盖。</text>
+  <text x="40" y="580" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">结构示意，不含本机读数；b05 的 popularity_downsample 未做 logQ 校正，只降负样本热门占比，top-K hot_share 可能不降反升。</text>
+</svg>
