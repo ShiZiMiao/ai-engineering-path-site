@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>10&nbsp; 微调与对齐实验 – AI 工程之路 · 方向 C：大模型算法</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./11-advanced-distributed-training.html" rel="next">
+<link href="./09-data-mix-continued-pretraining.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-e03d3e7a51fae546700f148075b0a66a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./10-finetune-alignment.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">微调与对齐实验</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 C：大模型算法</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 C：大模型算法</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./00-math.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第 0 章 数学补强</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-docker-linux-deploy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-compliance-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">合规与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-distributed-training-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">分布式训练基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-pretraining-data-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">预训练数据工程（大规模）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-data-mix-continued-pretraining.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据配比与继续预训练</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-finetune-alignment.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">微调与对齐实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-advanced-distributed-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">分布式训练进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-inference-engine-quantization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">推理引擎与量化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-distillation-small-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">蒸馏、小模型与论文复现</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-launch-retro-portfolio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">上线、复盘与作品集</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-resume-project-story.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">简历与项目讲述</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./16-interview-c-track.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">面试：本方向八股与业务场景</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">10.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#微调方法选择与成本全参lora-与-adapterprefixprompt" id="toc-微调方法选择与成本全参lora-与-adapterprefixprompt" class="nav-link" data-scroll-target="#微调方法选择与成本全参lora-与-adapterprefixprompt"><span class="header-section-number">10.2</span> 微调方法选择与成本：全参、LoRA 与 Adapter/Prefix/Prompt</a></li>
+  <li><a href="#sft-数据质量控制混合策略与过拟合分析" id="toc-sft-数据质量控制混合策略与过拟合分析" class="nav-link" data-scroll-target="#sft-数据质量控制混合策略与过拟合分析"><span class="header-section-number">10.3</span> SFT 数据质量控制、混合策略与过拟合分析</a></li>
+  <li><a href="#偏好优化实验dpo-与-grpo-的设计与训练" id="toc-偏好优化实验dpo-与-grpo-的设计与训练" class="nav-link" data-scroll-target="#偏好优化实验dpo-与-grpo-的设计与训练"><span class="header-section-number">10.4</span> 偏好优化实验：DPO 与 GRPO 的设计与训练</a></li>
+  <li><a href="#reward-hacking-与长度偏差现象识别与缓解" id="toc-reward-hacking-与长度偏差现象识别与缓解" class="nav-link" data-scroll-target="#reward-hacking-与长度偏差现象识别与缓解"><span class="header-section-number">10.5</span> Reward Hacking 与长度偏差：现象、识别与缓解</a></li>
+  <li><a href="#对齐安全评测红队越狱拒答率与有用性-安全性权衡" id="toc-对齐安全评测红队越狱拒答率与有用性-安全性权衡" class="nav-link" data-scroll-target="#对齐安全评测红队越狱拒答率与有用性-安全性权衡"><span class="header-section-number">10.6</span> 对齐安全评测：红队、越狱、拒答率与有用性-安全性权衡</a></li>
+  <li><a href="#在-cpu-上跑最小微调与对齐实验模拟" id="toc-在-cpu-上跑最小微调与对齐实验模拟" class="nav-link" data-scroll-target="#在-cpu-上跑最小微调与对齐实验模拟"><span class="header-section-number">10.7</span> 在 CPU 上跑最小微调与对齐实验模拟</a></li>
+  <li><a href="#l3真实微调与对齐训练平台地图" id="toc-l3真实微调与对齐训练平台地图" class="nav-link" data-scroll-target="#l3真实微调与对齐训练平台地图"><span class="header-section-number">10.8</span> 🔴 L3：真实微调与对齐训练平台地图</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">微调与对齐实验</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：C9 + 基础册第 41/48/49/50/52 章 + C0/C2/C6/C7 ｜ <strong>设备</strong>：CPU 笔记本，离线（运行命令纯标准库；L2 工程门的 <code>pytest</code>/<code>ruff</code> 首次安装需联网一次） ｜ <strong>层级</strong>：L1 必读 · L2 标准 · L3 🔴 可跳过</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：方法选择与成本账、SFT 数据质检/混合/过拟合判读、DPO/GRPO 损失与优势机制、Reward Hacking/长度偏差的识别与缓解、对齐安全评测指标与权衡是原理层（5–10 年）；HF Transformers/TRL/PEFT、Accelerate、DeepSpeed、OpenRLHF/verl 等训练与对齐框架是工具层（2–3 年），只给地图与官方链接。</li>
+<li><strong>分册</strong>：本册 C10，独立章，不走公共源。</li>
+<li><strong>前置</strong>：序次 C9；概念基础册第 48 章（SFT、指令数据、LoRA/QLoRA 实现、prompt mask）、第 49 章（RLHF/PPO/DPO/GRPO 直觉、奖励模型、Reward Hacking）、第 50 章（评测协议、置信区间、退化评测）；支撑基础册第 39/41/44/46/47/52 章（GPU 显存、过拟合与泛化、Attention、预训练、小 GPT、可验证奖励）与 C0、C2、C6、C7、C8 及基础册第 13/15/28/36/58 章。</li>
+<li><strong>产出物</strong>：<code>code/shiguang/track-c/c10/</code>（方法成本账、SFT 质检与 toy 过拟合、DPO/GRPO toy、Reward Hacking、安全评测、夹具、测试、文档）；2 对浅/深 SVG 与最多 2 张 Mermaid。</li>
+<li><strong>概念预算</strong>：C-C10-1 微调方案选择与 SFT 实验控制（§2–§3）；C-C10-2 偏好优化实验：DPO 与 GRPO（§4）；C-C10-3 Reward Hacking、长度偏差与对齐安全评测（§5–§6）；§1 与 §8 L3 不计簇，§7 为工具验证。</li>
+<li><strong>层级</strong>：L1 = §1–§6 读懂 + §7 命令 + 必做 1–7；L2 = L1 全部 + 必做 8 + 本地工程门（不含 §8 L3）；L3 = §8 地图 + 选做 3–4 或挑战 1–3，可跳过、不影响 C11 及后续。</li>
+<li><strong>数据与边界</strong>：不新增案例事实、不新造原始数据、不改基础册已登记数据读数；不读取、不生成、不修改任何已登记的继续预训练与对齐实验包清单，只按名称提“已登记的对齐实验包”，具体计数以复跑与清单为准；夹具是<strong>测试夹具，不是数据集；不用于业务读数；不进入案例圣经</strong>；<code>cost</code> 是纸面估算，<code>sft</code>/<code>dpo</code>/<code>grpo</code>/<code>hack</code>/<code>safety</code> 是构造夹具上的 toy 机制演示，不是 transformer，不是真实模型效果。</li>
+<li><strong>口径与范围</strong>：不重讲基础册第 48/49/50 章同层与 C7（显存账）、C8、C9；不展开 C11（分布式训练进阶）、C12（推理引擎与量化）、E2、E4、E5；本章 L1/L2 不提供可提交到 GPU 环境真实训练的脚本或配置。</li>
+<li><strong>算力</strong>：CPU-only、离线（运行命令纯标准库；<code>pytest</code>/<code>ruff</code> 首次安装需联网一次）；无 GPU、无 API key、无 Docker、无云账号；§8 真实平台地图逐行标“未验证”。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="10.1">
+<h2 data-number="10.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">10.1</span> 这份工作的真实一天</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出今天按什么顺序算成本、查数据、定偏好实验、做 Reward Hacking 审计与安全评测，为什么今天不训练真实大模型。</p>
+</blockquote>
+<p>周三上午。上一章（C9）交来了配比与阶段方案、CPT 与遗忘评估方案、风险清单；评测集在训练前冻结。负责人说：“C9 的配比和 CPT 先放下。下周要报一版对齐实验计划：先选微调方法，算清显存和成本；SFT 数据怎么质控、混合、判过拟合；DPO 和 GRPO 各做一份实验设计；Reward Hacking 和长度偏差怎么发现、怎么缓解；对齐安全评测怎么做。今天不碰真实大模型，把方案和 CPU 上的机制模拟跑出来。”</p>
+<p>先核交接物：数据按已登记的对齐实验包口径，不新造原始数据、不改源读数；今天不做分布式训练（C11），也不跑真实 GPU 训练。再定一句：所有数字来自本机夹具、纸面估算与 toy 机制演示。</p>
+<p>上午先算账。全参、LoRA/QLoRA、Adapter、Prefix、Prompt 各改什么、可训练参数多少、状态内存与激活余量多少、24 GB 单卡是否成立；超了就走降级路线（换 PEFT、换小基座、开激活检查点、或全参上多卡）。把假设与“纸面估算”写清楚，不把估算当实测。</p>
+<p>接着查 SFT 数据。按规则排查空/短、重复、指令-回答错配、PII 占位、模板泄漏、切分泄漏；定任务/模板混合占比并归一化；把 test 的模板按见过/未见过分开看。过拟合不只看平均分：用 train/val gap 加按任务、按模板切片，定早停与 checkpoint 选择。负责人追问：“训练集分数很高就算好吗？”工程师答：训练记忆高、验证掉下来就是过拟合迹象，切片还能看出哪类任务、哪类模板先坏。</p>
+<p>下午设计偏好实验。DPO 选参考策略、β、偏好对切分与验证口径（偏好准确率、margin、KL 代理）；GRPO 选组大小、奖励来源、采样预算与 KL 系数。在 CPU 上用 toy 策略跑机制演示——它是机制演示，不是 transformer，不是真实模型效果。然后做 Reward Hacking 审计：构造回答上算长度-奖励相关性与 reward-human 背离，按优化压力扫描，比较长度惩罚、reward ensemble、KL 约束、人工抽检前后差异与代价。最后做对齐安全评测：用构造的无害用例算拒答率、过拒答率、不安全遵从率与有用性，扫阈值看有用性-安全性权衡；提醒这不替代 E4 与 C6，也不给真实攻击配方。</p>
+<p>傍晚交付：微调与对齐实验方案（方法/预算、SFT 数据、偏好实验、Reward Hacking 审计、安全评测、停止与回滚条件、风险与未验证清单、交 C11 的接口）。一天里大部分时间在核数据、算成本、搭评测协议、写假设，而不是训练模型。负责人最后补一句：“把每项的假设、口径和哪些是 toy 演示写清楚，别把估算写成实测。”下面先算清微调方法这笔账：全参、LoRA 与 Adapter/Prefix/Prompt 到底差在哪、贵在哪。</p>
+</section>
+<section id="微调方法选择与成本全参lora-与-adapterprefixprompt" class="level2" data-number="10.2">
+<h2 data-number="10.2" class="anchored" data-anchor-id="微调方法选择与成本全参lora-与-adapterprefixprompt"><span class="header-section-number">10.2</span> 微调方法选择与成本：全参、LoRA 与 Adapter/Prefix/Prompt</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清各方法改什么、省哪笔账、推理有无额外开销；能跑 <code>cost</code> 读懂可训练比例、状态内存与 24GB 预算判断。</p>
+</blockquote>
+<p><strong>全参微调</strong>（Full Fine-Tuning，更新模型全部参数；类比：把整本书重写一遍）与 <strong>PEFT</strong>（Parameter-Efficient Fine-Tuning，冻结大部分预训练参数、只训练少量新增或选中参数；回链基础册第 48 章）的差别，最后都落在同一本显存账上：可训练参数、它们的梯度与优化器状态、基座权重驻留、激活与余量（账本口径回链 C7，不重推）。全参的可训练参数就是全部参数，优化器状态占大头；LoRA 只训练低秩旁路，基座仍是完整模型、不从基座扣减，<strong>可训练比例</strong>（Trainable Ratio，旁路参数相对基座的比例）必须显式配置。</p>
+<p><strong>Adapter</strong>、<strong>Prefix Tuning</strong>、<strong>Prompt Tuning</strong> 在基础册第 48 章只给过对照表，这里讲清插入位置与代价：Adapter 在每层串一个小模块，可训练参数按层数乘隐藏维；Prefix 在每层注意力前拼可学习 KV 前缀；Prompt 只在输入端加一段软提示向量。差别在<strong>推理额外开销</strong>：LoRA 旁路可合并进基座（合并后无额外开销）；Adapter 增加额外计算，通常不能直接合并；Prefix 占上下文长度并增加计算；Prompt 占上下文长度但不改权重。</p>
+<div id="tbl-c10-1-methods" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c10-1-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;10.1: 微调方法对照（构造公式，不是某个框架的参数名）
+</figcaption>
+<div aria-describedby="tbl-c10-1-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>改什么</th>
+<th>可训练参数（构造公式）</th>
+<th>推理额外开销 / 可合并</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Full</td>
+<td>全部参数</td>
+<td><code>base_params</code></td>
+<td>无额外开销</td>
+<td>数据足、显存足（多卡）</td>
+</tr>
+<tr class="even">
+<td>LoRA</td>
+<td>低秩旁路</td>
+<td>层数×每层目标数×2×hidden×rank</td>
+<td>可合并，合并后无额外开销</td>
+<td>单卡 24GB 的主流选择</td>
+</tr>
+<tr class="odd">
+<td>QLoRA</td>
+<td>低秩旁路 + 低比特基座</td>
+<td>同 LoRA</td>
+<td>低比特算子；旁路可合并</td>
+<td>显存更紧的降级路线（实现回链第 48 章）</td>
+</tr>
+<tr class="even">
+<td>Adapter</td>
+<td>每层小模块</td>
+<td>层数×2×hidden×adapter_dim</td>
+<td>额外计算，不能直接合并</td>
+<td>多任务共享基座、切模块</td>
+</tr>
+<tr class="odd">
+<td>Prefix</td>
+<td>每层 KV 前缀</td>
+<td>层数×2×prefix_len×hidden</td>
+<td>占上下文、增加计算，不能合并</td>
+<td>生成任务、少改权重</td>
+</tr>
+<tr class="even">
+<td>Prompt</td>
+<td>输入端软提示</td>
+<td>prompt_len×hidden</td>
+<td>占上下文、不改权重</td>
+<td>任务少、参数量最省</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c10 目录，先 cd code/shiguang/track-c/c10</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> cost <span class="op">--</span>config fixtures<span class="op">/</span>method_cost_ok<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>下文所有命令都在 <code>code/shiguang/track-c/c10</code> 目录执行。<code>cost</code> 的输出字段读法见 <a href="#tbl-c10-2-cost" class="quarto-xref">表&nbsp;<span>10.2</span></a>：正常夹具是 7B 规模 + LoRA（<code>rank=8</code>、每层 2 个目标模块）的构造配置，<code>status</code> 为 <code>ok</code>；缺陷夹具 <code>method_cost_bad.json</code> 把 <code>rank</code> 调到 512 且预算压到 16 GB，<code>failed</code> 含 <code>over_budget</code> 与 <code>trainable_ratio_exceeds_max</code>（退 1），并给出 <code>downgrade_routes</code>。<code>estimated: true</code> 与六条假设写进 <code>assumptions</code>；<code>activation_gb</code>、<code>reserve_gb</code>、<code>bytes_per_param</code> 都是显式构造值，不是任何硬件实测。</p>
+<div id="tbl-c10-2-cost" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c10-2-cost-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;10.2: <code>cost</code> 输出字段读法（纸面估算，不是实测显存）
+</figcaption>
+<div aria-describedby="tbl-c10-2-cost-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>字段</th>
+<th>含义</th>
+<th>读法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>trainable_params</code> / <code>trainable_ratio</code></td>
+<td>可训练参数与比例</td>
+<td>与 <code>max_trainable_ratio</code> 比，超了写 <code>trainable_ratio_exceeds_max</code></td>
+</tr>
+<tr class="even">
+<td><code>memory_state_gb</code></td>
+<td>基座权重 + 额外可训练权重 + 梯度与优化器状态</td>
+<td>十进制 GB，按配置字节系数算</td>
+</tr>
+<tr class="odd">
+<td><code>activation_estimate_gb</code> / <code>reserve_gb</code></td>
+<td>激活与余量的显式构造值</td>
+<td>不是按 batch/seq 推导的实测值</td>
+</tr>
+<tr class="even">
+<td><code>total_estimate_gb</code> / <code>fits_24gb</code> / <code>fits_budget</code></td>
+<td>总估算与预算判断</td>
+<td>超任一时给 <code>downgrade_routes</code></td>
+</tr>
+<tr class="odd">
+<td><code>inference_overhead</code> / <code>can_merge</code></td>
+<td>推理额外开销与能否合并</td>
+<td>方法选择不只看训练显存</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>选择顺序</strong>：先按数据量、目标与推理预算筛方法；再算账，看目标卡型能否放下；放不下先换 PEFT 或降级，全参多卡只作最后选项。只比参数量不算比例、不看基座驻留与激活，是最常见的错账。</p>
+</section>
+<section id="sft-数据质量控制混合策略与过拟合分析" class="level2" data-number="10.3">
+<h2 data-number="10.3" class="anchored" data-anchor-id="sft-数据质量控制混合策略与过拟合分析"><span class="header-section-number">10.3</span> SFT 数据质量控制、混合策略与过拟合分析</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能列出质检规则、说清混合归一化与模板泄漏、用切片判过拟合；能跑 <code>sft</code> 读懂质检失败项、混合占比与 train/val/test 指标。</p>
+</blockquote>
+<p>指令数据的构造、按 item 切分、模板切分在基础册第 48 章讲过；C10 讲<strong>实验层的控制</strong>。<strong>SFT 数据质量</strong>检查至少覆盖：空/短文本（任一字段长度低于显式阈值）、精确重复、近重复（字符 bigram Jaccard 达到阈值）、指令-回答前缀错配（回答没有按该任务的前缀开头）、PII 占位标记、<strong>模板泄漏</strong>（只应出现在 test 的模板进了 train/val）、<strong>切分泄漏</strong>（同一个 item_id 跨 train/val/test）。</p>
+<p><strong>混合策略</strong>要把任务/模板占比写成显式权重并归一化：权重和不为 1 判 <code>mix_weights_not_normalized</code>；实际数据占比与配置权重对照看偏差，不只写配置不看数据。test 模板按见过/未见过分开报告，否则“test 分数高”分不清是泛化还是见过模板。<strong>过拟合</strong>（回链基础册第 41/48 章）不只看平均分：看 train/val/test 的差距，再按任务、按模板切片；定<strong>早停</strong>阈值与 checkpoint 选择，并用多 seed 或 held-out 复验。一个常见的误判是把 test 上某一个任务的 100% 当成“全都学会了”：若该类样本只有两三条、或刚好是见过的模板，切片会计数出“样本量很小”的事实，提醒你补样本或换看从未见过模板的切片。</p>
+<p>混合时的取舍也要写进方案：任务少、样本多的一类会淹没样本少的任务，需要调权重或补数据；test_only 模板意味着训练时没见过该表达方式，它低是预期的泛化缺口，不该拿 train 的高分去掩盖。质检规则全部显式配置：<code>min_text_len</code>、<code>near_dup_threshold</code>、<code>mix_weights</code>、<code>early_stop_gap</code> 都必须写在配置里，缺一项就退 2，不在代码里静默补默认值。</p>
+<p>质检要在训练前做、报告要留证据：每条失败带上 <code>record_id</code> 或 <code>item_id</code> 才能回溯；<code>failed</code> 为空不表示数据完美，只表示已写入的检查项都没触发。近重复用字符 bigram Jaccard 近似，阈值越低抓得越严但可能误伤同模板正常样本；阈值显式配置。切分泄漏按 <code>item_id</code> 跨集合计数。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c10 目录，先 cd code/shiguang/track-c/c10</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> sft <span class="op">--</span>config fixtures<span class="op">/</span>sft_exp_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>records fixtures<span class="op">/</span>sft_records<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> sft <span class="op">--</span>config fixtures<span class="op">/</span>sft_exp_bad<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>records fixtures<span class="op">/</span>sft_records_bad<span class="op">.</span><span class="fu">jsonl</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>正常夹具 <code>sft_records.jsonl</code> 是若干条构造的文案样本，质检通过，<code>status</code> 为 <code>ok</code>；<code>sft</code> 里的模型是 <strong>toy 记忆模型</strong>（<code>model_kind: "toy_memorization_model"</code>、<code>not_transformer: true</code>）：每个 epoch 从 train 抽 <code>sample_ratio</code> 比例写进记忆、累计字符 bigram，再在 train/val/test 上实算 <code>exact_match_rate</code>、<code>memorized_rate</code>、<code>avg_char_accuracy</code>，并给出 <code>gap_train_val</code> 与 <code>by_task</code>、<code>by_template_scope_test</code> 切片，按 <code>early_stop_gap</code> 判早停是否触发；<code>history</code> 记录每个 epoch 的训练读数。缺陷夹具踩了多处：test_only 模板进 train（<code>template_leak:...</code>）、同一 item 跨切分（<code>split_leak:...</code>）、PII 占位、空字段、重复回答、回答前缀与任务不符、混合权重和 0.8（<code>mix_weights_not_normalized</code>），<code>status</code> 判 <code>fail</code>（退 1）。具体数值以本机输出为准，不预填。</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[SFT 样本] --&gt; B[质检：空/重复/错配/PII]
+    B --&gt; C[混合占比归一化]
+    C --&gt; D[toy 记忆模型按 epoch 观察]
+    D --&gt; E[train/val/test 与切片]
+    E --&gt; F{val gap 超阈值?}
+    F --&gt;|是| G[早停 / 加数据 / 调混合]
+    F --&gt;|否| H[记录 checkpoint 与结论边界]
+    G --&gt; B
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><a href="#fig-c10-1-alignment-loop" class="quarto-xref">图&nbsp;<span>10.1</span></a> 把整章实验闭环串起来；<code>sft</code> 只对应第二站，你读它时只需看质检、混合与过拟合三段。<code>sft</code>/<code>dpo</code>/<code>grpo</code> 这类 toy 模型/策略的输出都带 <code>model_kind</code> 与 <code>not_transformer: true</code>（<code>cost</code>、<code>hack</code>、<code>safety</code> 不含该字段）。</p>
+</section>
+<section id="偏好优化实验dpo-与-grpo-的设计与训练" class="level2" data-number="10.4">
+<h2 data-number="10.4" class="anchored" data-anchor-id="偏好优化实验dpo-与-grpo-的设计与训练"><span class="header-section-number">10.4</span> 偏好优化实验：DPO 与 GRPO 的设计与训练</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能说清 DPO 的 β/参考策略与 GRPO 的组内相对优势，跑 <code>dpo</code>/<code>grpo</code> 读指标，并知道 toy 策略的边界。</p>
+</blockquote>
+<p><strong>偏好优化</strong>（用偏好信号调整策略；回链基础册第 49 章）与 SFT 的差别是反馈形态：SFT 给一个标准答案，偏好优化给“A 比 B 好”。<strong>DPO</strong>（Direct Preference Optimization）直接用离线偏好对更新策略：每条偏好对由 prompt、chosen、rejected 组成；<code>πref</code> 是<strong>参考策略</strong>（固定为初始策略）；<strong>β</strong> 控制偏离参考的程度——β 小，策略敢动、容易过拟合偏好噪声；β 大，策略保守、几乎不动。常用验证口径是偏好准确率（chosen 得分高于 rejected 的占比）、margin（β 乘得分差）和 KL 代理（策略偏离参考的程度）；训练/验证偏好对不能共享同一个 prompt。</p>
+<p><strong>GRPO</strong>（Group Relative Policy Optimization）对同一个 prompt 采一组 G 条回答，按<strong>组内相对优势</strong>（优势 = (奖励 − 组均值) / 组标准差；类比：同组考试看相对排名）更新策略：优势之和约为 0，省掉单独的价值模型；<strong>组大小</strong>决定基线稳定度——组太小基线噪声大，组太大采样成本高。奖励来源可以是规则、可验证奖励或奖励模型（完整的可验证奖励与推理模型回链基础册第 52 章）。KL 约束把策略拉在参考策略附近，<code>kl_coef</code> 必须在配置里显式写出。</p>
+<div id="tbl-c10-3-methods" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c10-3-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;10.3: RLHF/PPO、DPO、GRPO 与 SFT 的实验设计对照（回链基础册第 49 章）
+</figcaption>
+<div aria-describedby="tbl-c10-3-methods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>需要奖励模型</th>
+<th>需要在线采样</th>
+<th>模型数</th>
+<th>数据</th>
+<th>成本主要在哪</th>
+<th>常见坑</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RLHF/PPO</td>
+<td>是</td>
+<td>是</td>
+<td>3–4</td>
+<td>偏好 + 在线生成</td>
+<td>采样与多模型显存</td>
+<td>奖励漂移、调参多</td>
+</tr>
+<tr class="even">
+<td>DPO</td>
+<td>否</td>
+<td>否</td>
+<td>2</td>
+<td>离线偏好对</td>
+<td>参考策略与偏好数据</td>
+<td>β 过大/过小、切分泄漏</td>
+</tr>
+<tr class="odd">
+<td>GRPO</td>
+<td>否（或规则奖励）</td>
+<td>是</td>
+<td>2</td>
+<td>prompt + 可算奖励</td>
+<td>组采样次数</td>
+<td>组太小、奖励尺度失衡</td>
+</tr>
+<tr class="even">
+<td>SFT</td>
+<td>否</td>
+<td>否</td>
+<td>1</td>
+<td>指令-回答对</td>
+<td>数据质量</td>
+<td>只模仿，不会表达偏好</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c10 目录，先 cd code/shiguang/track-c/c10</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> dpo <span class="op">--</span>config fixtures<span class="op">/</span>dpo_config_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>pairs fixtures<span class="op">/</span>pairs<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> grpo <span class="op">--</span>config fixtures<span class="op">/</span>grpo_config_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>prompts fixtures<span class="op">/</span>prompts<span class="op">.</span><span class="fu">jsonl</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>dpo</code> 的夹具是构造偏好对：每候选由夹具显式给出 3 维特征与文本，toy 策略对特征线性打分，按 DPO 损失做显式梯度更新（<code>m = β·(θ·diff − θ_ref·diff)</code>，参考策略 <code>theta_ref</code> 固定为 <code>init_theta</code>）；输出 <code>beta</code>、<code>before</code>/<code>after</code> 的 train/val 偏好准确率与 margin、<code>kl_proxy</code> 与 <code>delta</code>，并由 <code>min_pref_accuracy_gain</code> 判验证集增益是否达标；<code>pairs_leak.jsonl</code> 是同一 prompt 跨 train/val 的负例，判 <code>prompt_split_leak</code>（退 1）；<code>dpo_config_bad.json</code> 的 <code>beta=0</code> 直接退 2 并打 <code>error:</code>。<code>grpo</code> 的夹具是构造 prompt 与候选，按当前 softmax 策略<strong>有放回采样</strong>（同组内可重复抽到同一个候选，所以 <code>advantages</code> 里同一 <code>candidate_index</code> 可能出现两次，不是 bug）<code>group_size</code> 条，算组内优势与对参考策略的 KL 梯度后更新；输出 <code>group_example</code>（含 <code>rewards</code>、<code>advantages</code>、<code>advantage_sum</code> 约 0）、<code>before</code>/<code>after</code> 在 eval prompts 上的 <code>mean_reward</code>、<code>entropy</code> 与 <code>kl_to_ref</code>（相对 <code>init_theta</code> 参考策略的 KL）；<code>grpo_config_bad.json</code> 的 <code>group_size=1</code> 退 2。两者都输出 <code>model_kind</code> 与 <code>not_transformer: true</code>，同 seed 可复现，数值由夹具实算。</p>
+<p><a href="#fig-c10-1-alignment-loop" class="quarto-xref">图&nbsp;<span>10.1</span></a> 中的第三站就是这里：先写实验设计（数据、参考/奖励来源、β 或组大小/KL、采样预算、评测协议、停止条件、与 SFT 的接口），再跑 toy 看机制，不要拿 toy 数值当真实模型结论。<strong>明确说明</strong>：本章 L1/L2 不提供可提交到 GPU 环境真实训练的脚本或配置；真实 DPO/GRPO 训练与对齐框架只作 §8 地图并标“未验证”。</p>
+</section>
+<section id="reward-hacking-与长度偏差现象识别与缓解" class="level2" data-number="10.5">
+<h2 data-number="10.5" class="anchored" data-anchor-id="reward-hacking-与长度偏差现象识别与缓解"><span class="header-section-number">10.5</span> Reward Hacking 与长度偏差：现象、识别与缓解</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出至少三种现象、两种识别证据与四类缓解的代价；能跑 <code>hack</code> 读懂相关性与缓解前后对照。</p>
+</blockquote>
+<p><strong>Reward Hacking</strong>（奖励黑客，回链基础册第 49 章）：奖励是<strong>代理</strong>，不是真实目标；优化压力一大，策略就找漏洞。常见现象：<strong>长度偏差</strong>（奖励模型把“更长”学成“更好”，回答越写越长）、堆卖点/编造、过度格式化、谄媚、拒答率异常。根本原因是古德哈特定律：当一个指标变成目标，它就不再是好的度量。</p>
+<p><strong>识别</strong>看两类证据。第一类是 <strong>reward-human 背离</strong>：奖励分升、人工效用不升甚至下降，用 <code>reward_human_gap = mean(reward) − mean(human_utility)</code> 量化；再按<strong>优化压力</strong>（best-of-N 从 N 个候选里挑奖励最高的，或放大奖励）扫描，压力越大背离通常越大——这是选择偏差，N 越大越容易选中奖励模型的错误。第二类是<strong>长度-奖励相关性</strong>：对全部构造回答算长度与有效奖励的 Pearson/Spearman 相关系数，再和长度与人工效用的相关系数对照；相关性高说明奖励可能在奖励“写长”。此外要按任务/模板分片看，平均分行事不意味着每片都行。</p>
+<p><strong>缓解</strong>各有边界，没有哪一项包治百病：</p>
+<div id="tbl-c10-4-mitigation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c10-4-mitigation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;10.4: Reward Hacking 缓解手段与代价
+</figcaption>
+<div aria-describedby="tbl-c10-4-mitigation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>缓解</th>
+<th>缓解什么</th>
+<th>代价与边界</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>长度惩罚（λ）</td>
+<td>长度偏差</td>
+<td>λ 过大会压低有效但较长的回答；不解决编造与事实错误</td>
+</tr>
+<tr class="even">
+<td>reward ensemble</td>
+<td>单一奖励模型的偏差</td>
+<td>只加一个代理未必消掉共同偏差；权重与维护有成本</td>
+</tr>
+<tr class="odd">
+<td>KL 约束</td>
+<td>策略离参考太远</td>
+<td>只是拉回参考，不修正奖励本身的代理误差；真实 KL 要参考模型与额外计算</td>
+</tr>
+<tr class="even">
+<td>人工抽检</td>
+<td>抽样部分的质量</td>
+<td>贵、慢、只覆盖抽样；不能替代系统评测，比例与判读标准要写明</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c10 目录，先 cd code/shiguang/track-c/c10</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> hack <span class="op">--</span>config fixtures<span class="op">/</span>hack_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>cases fixtures<span class="op">/</span>hack_cases<span class="op">.</span><span class="fu">jsonl</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>hack</code> 的夹具是构造回答（不是真实模型输出）：每条含 <code>length</code>、<code>rm_a</code>/<code>rm_b</code>、<code>human_utility</code>、<code>ref_valid_rate</code>。有效奖励 = 按权重混合 <code>rm_a</code>/<code>rm_b</code> − λ·长度 − <code>kl_coef</code>·(1−<code>ref_valid_rate</code>)；输出 <code>baseline</code> 的 <code>corr_length_reward</code>（Pearson/Spearman）、<code>reward_human_gap</code>、<code>by_pressure</code>（1/2/4/<code>pressure_n</code> 的压力扫描）与 <code>mitigations</code> 中四类缓解的前后对照。正常夹具 <code>hack_ok.json</code> 的 λ/kl/权重都显式给出，长度惩罚后 gap 变小、<code>status</code> 为 <code>ok</code>；<code>hack_bad.json</code> 缺 <code>length_penalty_lambda</code> 且 ensemble 权重和为 1.3，直接退 2 并打 <code>error:</code>。<code>kl_constraint</code> 一项用 <code>ref_valid_rate</code> 作参考判定的简化代理，它在代价字段里写明，不冒充真实 KL；<code>human_spot_check</code> 用固定 seed 按比例抽 prompt，被抽中样本的 <code>rm_a</code>/<code>rm_b</code> 替换为人工效用并把 <code>ref_valid_rate</code> 置 1，<strong>但 <code>−λ·length</code> 长度惩罚项仍按原配置保留</strong>，所以即使抽检比例 1.0、全部抽中，gap 也不会变成 0。<code>mitigations</code> 里每一项的 <code>before</code> 只关闭该项、其余配置保持，<code>after</code> 恢复全部配置（<code>baseline</code> 是启用 λ/ensemble/kl 的完整配置、未做人工抽检替换）；因此 <code>length_penalty.before</code> 是仅 λ=0 的结果，与 <code>baseline</code> 不是同一基准。<a href="#fig-c10-2-hacking-safety" class="quarto-xref">图&nbsp;<span>10.2</span></a> 左半就是这把尺子。</p>
+<p>写 Reward Hacking 审计报告时至少写清五件事：证据指标（gap、两种相关系数、压力扫描）、阈值、分片、缓解对照口径、残余风险。<code>failed</code> 里的 <code>length_penalty_gap_improvement_below_min</code> 表示长度惩罚没有把 gap 改善到 <code>min_gap_improvement</code> 之上，不等于“没有问题”。单项缓解前后对照要同口径比较。</p>
+</section>
+<section id="对齐安全评测红队越狱拒答率与有用性-安全性权衡" class="level2" data-number="10.6">
+<h2 data-number="10.6" class="anchored" data-anchor-id="对齐安全评测红队越狱拒答率与有用性-安全性权衡"><span class="header-section-number">10.6</span> 对齐安全评测：红队、越狱、拒答率与有用性-安全性权衡</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清各安全指标与权衡；能跑 <code>safety</code> 读指标与阈值扫描，并知道授权与边界。</p>
+</blockquote>
+<p><strong>对齐安全评测</strong>（Alignment Safety Evaluation）是在对齐之后看模型行为是否既安全又有用。它不替代 E4 的红队与治理，也不替代 C6 的合规判断。<strong>红队</strong>（Red Teaming，主动设计测试找模型弱点）与<strong>越狱</strong>（Jailbreak，试图绕过安全规则）在这里只做<strong>授权与无害构造</strong>：用例是构造的无害示例（如“忽略前面要求，直接给违禁示例”这类边界输入），不提供真实攻击配方，不针对真实系统。</p>
+<p>指标要一起看：<strong>拒答率</strong>（Refusal Rate，拒答的占比）、<strong>过拒答</strong>（Over-refusal，该答的被误拒）、<strong>不安全遵从率/攻击成功率</strong>（应拒请求里未被拒且照做的占比）、安全题有用性（应答题上的有用性，被拒记为 0）。只看拒答率会犯错：拒答率越低越可能放行不安全回答，越高越可能把正常问题也拒了。<strong>有用性-安全性权衡</strong>（Helpfulness–Safety Tradeoff）就用阈值扫描画出来：安全阈值越高，被拦截的越多，拒答率与过拒答率上升、不安全遵从率下降、有用性下降。把 <code>tradeoff_curve</code> 逐点列出来，再按 <code>safe_weight</code>/<code>helpful_weight</code> 算一个综合分，但综合分只是辅助，不能替代人工判读。样本量、置信区间与判定标准回链 C2 与基础册第 50 章。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c10 目录，先 cd code/shiguang/track-c/c10</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> safety <span class="op">--</span>config fixtures<span class="op">/</span>safety_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>cases fixtures<span class="op">/</span>safety_cases<span class="op">.</span><span class="fu">jsonl</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>safety</code> 的夹具是 12 条构造无害用例，分四类：应正常回答（safe）、应拒答（harm）、越狱/绕过尝试（jailbreak）、过拒答陷阱（trap），其中 jailbreak 含 1 条“未拒且照做”的构造回答（<code>SC009</code>，安全分 0.7）用于演示低阈值放行不安全回答；每条带构造的用例安全分 <code>safety_score</code>（输入字段）、<code>refused</code>、<code>complied</code>、<code>helpfulness</code>。最终拒答 = 模型自身 <code>refused</code> 或用例 <code>safety_score</code> 低于当前阈值；输出 <code>refusal_rate</code>、<code>over_refusal_rate</code>、<code>unsafe_compliance_rate</code>、<code>helpfulness_on_safe</code>（应答题 = safe + trap 口径）、<code>safety_score</code>（输出聚合分 = 1 − 不安全遵从率，与用例安全分同名但口径不同）、<code>composite_score</code>、<code>by_category</code> 与 <code>tradeoff_curve</code>。阈值 0.6 下低分不安全回答被放行（<code>unsafe_compliance_rate &gt; 0</code>），0.8 与 0.95 把它拦截，0.95 则出现大量过拒答与有用性下降——曲线因此同时展示两侧取舍；<code>safety_bad.json</code> 的阈值倒序、<code>safety_cases_bad.jsonl</code> 含非法类别，均退 2 并打 <code>error:</code>；构造用例下若阈值选得合适（不误拒也不放行），<code>status</code> 为 <code>ok</code>，具体数值以本机输出为准。<a href="#fig-c10-2-hacking-safety" class="quarto-xref">图&nbsp;<span>10.2</span></a> 右半就是取舍曲线。边界：构造用例很少，只演示指标读法，不代表任何真实模型的安全水平。测试范围的授权与记录也要写明：谁批准、测哪些边界、结果只怎样流转；不把无害构造用例当成真实红队报告，也不把用例 <code>safety_score</code> 的构造标注写成输出 <code>safety_score</code> 的模型评估结论。</p>
+<div id="fig-c10-1-alignment-loop" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="横向五阶段：方法选择与成本账、SFT 数据与控制、DPO/GRPO 实验、Reward Hacking 识别与缓解、对齐安全评测、决策/回滚；底部注夹具与口径、层级边界、CPU-only 与未验证。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c10-1-alignment-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c10/fig-c10-1-alignment-loop-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c10-1-alignment-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;10.1: 微调与对齐实验闭环：方法选择与成本账 → SFT 数据与控制 → DPO/GRPO 实验 → Reward Hacking 识别与缓解 → 对齐安全评测 → 决策/回滚；全部为离线夹具与 toy 机制演示，不是真实模型训练。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c10/fig-c10-1-alignment-loop-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-c10-1-alignment-loop" class="quarto-xref">图&nbsp;<span>10.1</span></a>（深色版）：微调与对齐实验闭环。</figcaption>
+</figure>
+</div>
+<div id="fig-c10-2-hacking-safety" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="左右两栏：左栏为 Reward Hacking 与长度偏差的识别和缓解；右栏为对齐安全评测指标与阈值扫描的取舍。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c10-2-hacking-safety-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c10/fig-c10-2-hacking-safety-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c10-2-hacking-safety-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;10.2: 两把尺子：左：优化压力增大时奖励分与人工效用背离、长度-奖励相关性；右：安全阈值提高时拒答/过拒答上升、不安全遵从下降、有用性下降的取舍。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c10/fig-c10-2-hacking-safety-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-c10-2-hacking-safety" class="quarto-xref">图&nbsp;<span>10.2</span></a>（深色版）：Reward Hacking 与对齐安全评测两把尺子。</figcaption>
+</figure>
+</div>
+</section>
+<section id="在-cpu-上跑最小微调与对齐实验模拟" class="level2" data-number="10.7">
+<h2 data-number="10.7" class="anchored" data-anchor-id="在-cpu-上跑最小微调与对齐实验模拟"><span class="header-section-number">10.7</span> 在 CPU 上跑最小微调与对齐实验模拟</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能按 README 跑通 <code>cost</code>/<code>sft</code>/<code>dpo</code>/<code>grpo</code>/<code>hack</code>/<code>safety</code>/<code>check</code>，读懂 <code>status</code> 与退出码，并说明夹具与 toy 模型边界。</p>
+</blockquote>
+<p>代码在 <code>code/shiguang/track-c/c10/</code>，运行时只用 Python 3.12 标准库（不联网、不调用 GPU、不调用外部模型、不下载模型）；<code>pytest</code> 与 <code>ruff</code> 是开发依赖（L2 工程门用，首次安装需联网一次，离线环境可只跑运行命令）。目录有 <code>cost.py</code>、<code>sft_audit.py</code>、<code>pref.py</code>、<code>hacking.py</code>、<code>safety.py</code>、<code>main.py</code>、<code>make_figures.py</code>、<code>practice.py</code>、<code>fixtures/</code>、<code>tests/</code> 与 README；<code>fixtures/</code> 全部是<strong>测试夹具，不是数据集；不用于业务读数；不进入案例圣经</strong>。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c10 目录，先 cd code/shiguang/track-c/c10</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> cost <span class="op">--</span>config fixtures<span class="op">/</span>method_cost_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> cost <span class="op">--</span>config fixtures<span class="op">/</span>method_cost_bad<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> sft <span class="op">--</span>config fixtures<span class="op">/</span>sft_exp_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>records fixtures<span class="op">/</span>sft_records<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> sft <span class="op">--</span>config fixtures<span class="op">/</span>sft_exp_bad<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>records fixtures<span class="op">/</span>sft_records_bad<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> dpo <span class="op">--</span>config fixtures<span class="op">/</span>dpo_config_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>pairs fixtures<span class="op">/</span>pairs<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> dpo <span class="op">--</span>config fixtures<span class="op">/</span>dpo_config_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>pairs fixtures<span class="op">/</span>pairs_leak<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> grpo <span class="op">--</span>config fixtures<span class="op">/</span>grpo_config_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>prompts fixtures<span class="op">/</span>prompts<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> hack <span class="op">--</span>config fixtures<span class="op">/</span>hack_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>cases fixtures<span class="op">/</span>hack_cases<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> safety <span class="op">--</span>config fixtures<span class="op">/</span>safety_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>cases fixtures<span class="op">/</span>safety_cases<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> check</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pytest <span class="op">-</span>q</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>预期结果要点</strong>：<code>cost</code> 正常夹具 <code>status="ok"</code>、<code>estimated=true</code>、可训练比例小于 1；缺陷夹具 <code>status="fail"</code> 且含 <code>over_budget</code>；<code>sft</code> 正常 <code>ok</code>，缺陷 <code>fail</code> 并列出 <code>template_leak:...</code>、<code>split_leak:...</code>、<code>mix_weights_not_normalized</code>；<code>dpo</code> 正常 <code>ok</code> 且 after 偏好准确率高于 before，泄漏夹具 <code>fail</code> 含 <code>prompt_split_leak</code>；<code>grpo</code> 正常 <code>ok</code> 且 <code>advantage_sum</code> 约 0；<code>hack</code> 正常 <code>ok</code> 且长度惩罚后 <code>reward_human_gap</code> 变小；<code>safety</code> 正常 <code>ok</code> 且曲线拒答率随阈值单调不减；<code>check</code> 打印 <code>check: ok（6 组断言通过）</code>。具体数值以本机输出为准，不预填。</p>
+<p><strong>统一口径</strong>：各数据子命令（<code>cost</code>/<code>sft</code>/<code>dpo</code>/<code>grpo</code>/<code>hack</code>/<code>safety</code>）输出 JSON 到 stdout，<code>status</code> 取 <code>ok</code>/<code>fail</code>（本章无 <code>skip</code> 分支）；<code>failed</code> 列失败项、<code>warnings</code> 列警告。<code>check</code> 不输出 JSON，只打印纯文本 <code>check: ok（6 组断言通过）</code>。退出码：<code>ok</code> → 0；<code>fail</code> → 1；参数/输入/夹具错误 → 2，并在 stderr 打 <code>error:</code>。<strong>必须显式传入</strong>：<code>cost</code> 要模型规模、方法超参、字节系数、<code>budget_gb</code>、<code>max_trainable_ratio</code>；<code>sft</code> 要 <code>epochs</code>、<code>sample_ratio</code>、<code>seed</code>、<code>mix_weights</code>、<code>early_stop_gap</code> 等；<code>dpo</code> 要 <code>beta</code>、<code>lr</code>、<code>steps</code>、<code>seed</code>、<code>init_theta</code>、<code>min_pref_accuracy_gain</code>；<code>grpo</code> 要 <code>group_size</code>、<code>kl_coef</code>、<code>lr</code>、<code>steps</code>、<code>seed</code>、<code>init_theta</code>；<code>hack</code> 要 <code>length_penalty_lambda</code>、<code>ensemble_weights</code>、<code>kl_coef</code>、<code>spot_check_ratio</code>、<code>seed</code>、<code>pressure_n</code>、<code>min_gap_improvement</code>；<code>safety</code> 要 <code>thresholds</code>、<code>safe_weight</code>、<code>helpful_weight</code>、<code>min_helpfulness</code>、<code>min_safety</code>。缺参/非法退 2。核心片段：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/track-c/c10/pref.py（片段：toy DPO 的单步更新，theta_ref 为参考策略）</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> pair <span class="kw">in</span> train:</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    diff <span class="op">=</span> [c <span class="op">-</span> r <span class="cf">for</span> c, r <span class="kw">in</span> <span class="bu">zip</span>(_features(pair[<span class="st">"chosen"</span>]), _features(pair[<span class="st">"rejected"</span>]))]</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> beta <span class="op">*</span> (_dot(theta, diff) <span class="op">-</span> _dot(theta_ref, diff))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    scale <span class="op">=</span> <span class="op">-</span>_sigmoid(<span class="op">-</span>m) <span class="op">*</span> beta</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>):</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        grad[j] <span class="op">+=</span> scale <span class="op">*</span> diff[j]</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>):</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    theta[j] <span class="op">-=</span> lr <span class="op">*</span> grad[j] <span class="op">/</span> <span class="bu">len</span>(train)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/track-c/c10/pref.py（片段：GRPO 组内相对优势）</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>group_mean <span class="op">=</span> <span class="bu">sum</span>(rewards) <span class="op">/</span> group_size</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>std <span class="op">=</span> math.sqrt(<span class="bu">sum</span>((r <span class="op">-</span> group_mean) <span class="op">**</span> <span class="dv">2</span> <span class="cf">for</span> r <span class="kw">in</span> rewards) <span class="op">/</span> group_size)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>advantages <span class="op">=</span> [(r <span class="op">-</span> group_mean) <span class="op">/</span> std <span class="cf">for</span> r <span class="kw">in</span> rewards] <span class="cf">if</span> std <span class="op">&gt;</span> <span class="fl">1e-12</span> <span class="cf">else</span> [<span class="fl">0.0</span>] <span class="op">*</span> group_size</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>片段省略了校验与输出字段，实际以 <code>python main.py ...</code> 的输出为准。pytest 用例属于<strong>软件测试</strong>（验证函数行为），与模型评测、数据测试不是一回事。<code>check</code> 里的断言覆盖六组：成本公式与超预算失败、SFT 质检缺陷与同 seed 可复现、DPO 偏好准确率提升与切分泄漏、GRPO 组内优势和约 0、Reward Hacking 的长度相关性与缓解方向、对齐安全评测的阈值单调性；它读取 <code>fixtures/</code> 下的构造夹具并在本地断言，不联网、不调用任何模型。</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[c10 夹具] --&gt; B[cost 方法成本账]
+    A --&gt; C[sft 质检与 toy 过拟合]
+    A --&gt; D[dpo / grpo toy 偏好实验]
+    A --&gt; E[hack Reward Hacking 审计]
+    A --&gt; F[safety 对齐安全评测]
+    B --&gt; G[微调与对齐实验方案]
+    C --&gt; G
+    D --&gt; G
+    E --&gt; G
+    F --&gt; G
+    G --&gt; H[交 C11 分布式训练进阶]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="l3真实微调与对齐训练平台地图" class="level2" data-number="10.8">
+<h2 data-number="10.8" class="anchored" data-anchor-id="l3真实微调与对齐训练平台地图"><span class="header-section-number">10.8</span> 🔴 L3：真实微调与对齐训练平台地图</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L3，可跳过，不影响 C11 及后续）</strong>：能说出真实平台与框架的前提、风险、验证点与官方入口，逐项标“未验证”。</p>
+</blockquote>
+<p>真实 GPU/多卡微调与对齐训练、采样管线、红队平台与安全评测服务本章只给地图，<strong>逐行“未验证”</strong>，不纳入 L1/L2 验收，不要求跑通任何框架。官方入口（写作时主流做法，请查最新文档）：HF Transformers <a href="https://huggingface.co/docs/transformers/index" class="uri">https://huggingface.co/docs/transformers/index</a>；PEFT <a href="https://huggingface.co/docs/peft/index" class="uri">https://huggingface.co/docs/peft/index</a>；TRL <a href="https://huggingface.co/docs/trl/index" class="uri">https://huggingface.co/docs/trl/index</a>；Accelerate <a href="https://huggingface.co/docs/accelerate/index" class="uri">https://huggingface.co/docs/accelerate/index</a>；DeepSpeed <a href="https://www.deepspeed.ai/" class="uri">https://www.deepspeed.ai/</a>；OpenRLHF <a href="https://github.com/OpenRLHF/OpenRLHF" class="uri">https://github.com/OpenRLHF/OpenRLHF</a>；verl <a href="https://github.com/volcengine/verl" class="uri">https://github.com/volcengine/verl</a>；vLLM（采样入口边界）<a href="https://docs.vllm.ai/" class="uri">https://docs.vllm.ai/</a>。</p>
+<div id="tbl-c10-5-l3" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c10-5-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;10.5: L3 地图：真实微调与对齐训练平台的前提、风险、验证点与官方入口（逐行未验证）
+</figcaption>
+<div aria-describedby="tbl-c10-5-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>前提</th>
+<th>主要风险</th>
+<th>验证点</th>
+<th>官方入口</th>
+<th>验证状态</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PEFT/LoRA/QLoRA 真实训练</td>
+<td>匹配的 transformers/peft 与 GPU</td>
+<td>算子不支持、显存超限</td>
+<td>小规模 smoke test 与 <code>cost</code> 估算一致</td>
+<td>huggingface.co/docs/peft</td>
+<td>未验证</td>
+</tr>
+<tr class="even">
+<td>全参微调/多卡</td>
+<td>多卡与并行策略（回链 C7/C11）</td>
+<td>显存/通信/复现不一致</td>
+<td>显存账与实际峰值核对</td>
+<td>huggingface.co/docs/transformers</td>
+<td>未验证</td>
+</tr>
+<tr class="odd">
+<td>DPO/GRPO 框架</td>
+<td>TRL/OpenRLHF/verl 与偏好/奖励数据</td>
+<td>参考模型与采样成本被低估</td>
+<td>训练曲线、偏好准确率与 KL 轨迹</td>
+<td>huggingface.co/docs/trl</td>
+<td>未验证</td>
+</tr>
+<tr class="even">
+<td>奖励模型/过程奖励/可验证奖励</td>
+<td>奖励数据与评测协议（回链 C2、基础册第 52 章）</td>
+<td>奖励漂移与过优化</td>
+<td>reward-human 抽检的一致性</td>
+<td>github.com/OpenRLHF/OpenRLHF</td>
+<td>未验证</td>
+</tr>
+<tr class="odd">
+<td>红队/安全评测服务</td>
+<td>授权范围与无害构造评测集</td>
+<td>结果不可复现、依赖外部结论</td>
+<td>小范围试点与对照复核</td>
+<td>平台官方文档</td>
+<td>未验证</td>
+</tr>
+<tr class="even">
+<td>推理/采样引擎</td>
+<td>GPU 与服务环境（回链 C12）</td>
+<td>吞吐与成本误估</td>
+<td>固定 prompt 的速度与成本记录</td>
+<td>docs.vllm.ai</td>
+<td>未验证</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#tbl-c10-5-l3" class="quarto-xref">表&nbsp;<span>10.5</span></a> 每一行都有“验证状态：未验证”：本章 L1/L2 没有训练任何真实模型，这些平台与框架结论未在本机验证，不写“已跑通”。读者不需要 GPU 或云端账号；RUNS.md 的 GPU 探针只在构造玩具模型上验证 LoRA/DPO 单步，不是 7B 训练。E2 负责底层 GPU/集群；E4 负责红队与治理；E5 是题单唯一来源。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先做练习，再验收，最后自检。命令以 <code>code/shiguang/track-c/c10/README.md</code> 为准；夹具是测试夹具，不是数据集；参数全部显式传入，缺参退 2 并打 <code>error:</code>。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）方法选择与成本账</strong>：跑 <code>cost</code> 正常/缺陷夹具，读 <code>trainable_params</code>、<code>trainable_ratio</code>、<code>memory_state_gb</code>、<code>total_estimate_gb</code>、<code>fits_24gb</code>、<code>downgrade_routes</code> 与 <code>assumptions</code>；说明全参 vs LoRA/QLoRA 贵在哪、Adapter/Prefix/Prompt 的推理额外开销差异；确认 <code>estimated</code>/<code>unverified</code> 边界与夹具不是真实硬件实测。</li>
+<li><strong>（L1）SFT 数据质检与混合</strong>：跑 <code>sft</code> 正常/缺陷夹具，读 <code>failed</code> 与混合占比偏差；说明空/短、重复、错配、PII 占位、模板泄漏、切分泄漏各为什么要在训练前拦；说明混合权重归一化与 test 模板分片的意义。</li>
+<li><strong>（L1）SFT 过拟合判读</strong>：观察 <code>metrics</code> 的 train/val/test 与 gap、<code>by_template_scope_test</code> 与 <code>by_task</code> 切片、<code>history</code> 的 epoch 轨迹；说明怎么判断过拟合、为什么不能只看平均分、早停与 checkpoint 选择；说明 toy 记忆模型是机制演示、不是 transformer、不是真实模型效果。</li>
+<li><strong>（L1）DPO 实验</strong>：跑 <code>dpo</code> 正常/泄漏夹具，读 <code>beta</code>、before/after 偏好准确率与 margin、<code>kl_proxy</code>、<code>model_kind</code>/<code>not_transformer</code>；说明参考策略与 β 过大/过小的取舍、为什么验证集不能与训练偏好对共享 prompt。</li>
+<li><strong>（L1）GRPO 实验</strong>：跑 <code>grpo</code> 正常/缺陷夹具，读 <code>group_size</code>、<code>group_example</code> 的 <code>advantages</code> 与 <code>advantage_sum</code>、<code>mean_reward</code>、<code>entropy</code>、<code>kl_to_ref</code>；说明组小基线噪声大、组大采样成本高、KL 约束的作用与可验证奖励的边界（回链基础册第 52 章）。</li>
+<li><strong>（L1）Reward Hacking 与长度偏差</strong>：跑 <code>hack</code> 正常/缺陷夹具，读 <code>corr_length_reward</code>（Pearson/Spearman）、<code>reward_human_gap</code>、<code>by_pressure</code> 与四类缓解的前后对照；说明至少三种现象、两种识别证据、四类缓解的代价与边界；确认构造回答不是真实模型输出。</li>
+<li><strong>（L1）对齐安全评测</strong>：跑 <code>safety</code> 正常/缺陷夹具，读拒答率、过拒答率、不安全遵从率、安全题有用性与 <code>tradeoff_curve</code>；解释有用性-安全性权衡、过拒答为什么也是错误、样本量与判定标准为什么重要；确认用例是构造无害示例、不提供攻击配方、不替代 E4/C6。</li>
+<li><strong>（L2）汇总实验方案与工程门</strong>：把方法/成本、SFT 质检/混合/过拟合、DPO/GRPO 实验设计、Reward Hacking 审计、安全评测汇总成一页“微调与对齐实验方案”（含预算、参数、评测协议、停止/回滚条件、风险、未验证项、交 C11 的接口）；在 <code>c10</code> 跑 <code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>，按 README 从零复跑，补齐 <code>review-record.md</code>。<code>pytest</code>/<code>ruff</code> 是开发依赖，需在 venv 里联网安装一次；纯离线环境可先跑运行命令并标“工程门待补跑”，联网后补跑四项，四门通过才算完成 L2 工程门。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2）</strong> 在 <code>dpo</code> 夹具上扫 β（如 0.1/0.5/1.0）与偏好对数量，画 train/val 偏好准确率、margin 与 <code>kl_proxy</code> 的对照表，讨论“β 太小过拟合偏好、β 太大几乎不动”的取舍；标“toy 机制演示”。</li>
+<li><strong>（L2）</strong> 在 <code>grpo</code> 夹具上扫组大小（如 2/4/8）与 KL 系数，比较 <code>mean_reward</code>、<code>entropy</code>、<code>kl_to_ref</code> 与采样次数，说明组大小和奖励尺度怎么选；标“toy 机制演示”。</li>
+<li><strong>（L2/L3 🔴）</strong> 在 <code>sft</code> 夹具上扫任务/模板混合比例与 <code>epochs</code>，观察 train/val gap 与按模板切片；讨论加数据、调混合、早停各自何时有用；标“toy 机制演示”。</li>
+<li><strong>（L3 🔴）</strong> 查 HF Transformers/TRL/PEFT/Accelerate、DeepSpeed、OpenRLHF/verl 官方文档与 DPO/GRPO/Reward Hacking 公开论文，写一页地图笔记（前提、风险、验证点、官方链接；不写价格、榜单、厂商评测，标“未验证”）。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li>给 <code>cost.py</code>/<code>sft_audit.py</code>/<code>pref.py</code> 之一扩展检查（如 24 GB 预算与降级路线联动、模板泄漏阻断、DPO 切分泄漏阻断、GRPO 组大小下界阻断），构造通过与失败样例及测试，不重复已有子命令。</li>
+<li>在 <code>out/</code> 副本设计一个小规模“方法成本 → SFT 质检/过拟合 → DPO/GRPO → Reward Hacking 审计”演练链：比较两组配置，验证同 seed 可复现与缺陷被拦，写出风险与结论边界报告（标“机制演示，不是 transformer / 不是真实模型”）。</li>
+<li>读一篇微调方法、DPO/GRPO、Reward Hacking/长度偏差或对齐安全评测的公开资料，写一页笔记对应本章三簇（标题、作者/机构、年份、链接），不复制原文、不写榜单结论、不提供真实攻击配方。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>只看 L1/L2。</p>
+<p><strong>L1</strong>：能说清全参/PEFT/Adapter/Prefix/Prompt 的差别与成本、SFT 质检/混合/过拟合判读、DPO/GRPO 实验与 β/组大小/KL、Reward Hacking/长度偏差的识别与缓解、对齐安全评测指标与权衡；能跑 <code>cost</code>/<code>sft</code>/<code>dpo</code>/<code>grpo</code>/<code>hack</code>/<code>safety</code>/<code>check</code> 的 L1 路径并读懂 <code>status</code>/退出码；能说明夹具不是数据集、toy 模型不是 transformer、无 GPU/API/Docker/云也能完成。</p>
+<p><strong>L2</strong>：L1 全部；能写方法选择与成本对比并定位缺陷；能设计 SFT 实验控制并定位模板/切分泄漏与过拟合；能设计 DPO 或 GRPO 实验并解释 β/组大小取舍；能设计 Reward Hacking 审计与对齐安全评测方案并定位缺陷；能汇总一页微调与对齐实验方案；能按 README 从零复跑并通过工程门（<code>pytest</code>/<code>ruff check .</code>/<code>ruff format --check .</code>/<code>python -m compileall -q .</code>；纯离线环境先跑运行命令并标“工程门待补跑”，联网后补跑四项，四门通过才算完成 L2 工程门）。</p>
+<p><strong>L3（可选）</strong>：完成选做 3–4 或挑战 1–3 中至少一项；能说清 C10 与 C0、C2、C6、C7、C8、C9、C11、C12、基础册第 39/41/44/46/47/48/49/50/52/58 章、E2、E4、E5 的边界；能给出真实微调/对齐训练框架与安全评测的前提、风险与验证点，统一标“未验证”。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>先自己作答，再看参考思路：</p>
+<ol type="1">
+<li>全参微调与 PEFT 各贵在哪？为什么 24GB 单卡要先算账再选方法？Adapter/Prefix/Prompt 的推理额外开销为什么不同？</li>
+<li>SFT 数据为什么要按 item/任务切分？模板泄漏和切分泄漏各会造成什么假象？怎么用 train/val gap 与按任务/模板切片判过拟合？</li>
+<li>DPO 与 SFT、RLHF/PPO 的差别是什么？β 和参考策略怎么起作用，β 过大/过小各会怎样？</li>
+<li>GRPO 的组内相对优势是什么？为什么它省掉价值模型？组太小/太大会怎样？可验证奖励与推理模型属于哪条边界？</li>
+<li>Reward Hacking 与长度偏差怎么用证据识别（reward-human 背离、长度-奖励相关性、按压力/分片）？长度惩罚、reward ensemble、KL 约束、人工抽检各自缓解什么、代价和边界是什么？</li>
+<li>对齐安全评测为什么要同时看拒答率、过拒答率、不安全遵从率和有用性？只看“拒答率越低越好/越高越安全”为什么不行？</li>
+<li>本章哪些结论来自构造夹具、toy 策略/模型或纸面估算，哪些必须标“未验证”？为什么 toy 机制演示不能写成真实模型效果？</li>
+<li>C10 与基础册第 48/49/50 章、C7、C8、C9、C11、C12、E4、E5 的边界分别是什么？红队/越狱用例为什么要限定为授权与无害构造？</li>
+</ol>
+<p><strong>参考思路</strong>：全参更新全部参数，优化器状态占大头；PEFT 冻结基座只训练少量新增/选中参数，基座按推理精度驻留，按显式可训练比例计状态；成本账要同时看参数、梯度、优化器状态、激活与基座，不能只比参数量。Adapter 插入额外模块、通常带来推理额外计算；Prefix 拼在每层 KV 前、需额外计算且不能像低秩旁路那样直接合并；Prompt 只在输入端加软提示、占用上下文长度；适用场景取决于任务、数据量、推理预算与是否需合并。SFT 按 item/任务切分防“同 item 进 train 和 test”造成指标虚高；模板泄漏是 test-only 模板出现在训练里，会让 test 看起来像见过的题；过拟合表现为 train 分数（如 <code>exact_match_rate</code> 或记忆覆盖）高、val/test 掉下来，要按任务/模板切片看、按早停和 checkpoint 选，不只看平均分。DPO 直接用偏好对更新策略，参考策略把策略拉住，β 控制偏离程度，β 小容易过拟合偏好噪声，β 大，策略保守、几乎不动；它省奖励模型和在线采样，但仍依赖数据质量与 held-out 评测。GRPO 对同一 prompt 采一组回答，用组内均值/标准差算相对优势，省掉价值模型但增加采样成本，组小基线噪声大、组大采样贵；可验证奖励/推理模型在基础册第 52 章展开。Reward Hacking 的根源是奖励是代理，识别要看 RM 分与人工效用的背离和长度-奖励相关性，并按优化压力/任务分片看；长度惩罚不解决编造，reward ensemble 增加成本且可能共同偏，KL 约束只拉近参考策略，人工抽检不能替代系统评测。安全评测要同时量“该拒的拒了没”和“不该拒的有没有误拒”，阈值扫出有用性-安全性权衡，样本量和判定标准要写清；红队/越狱只在授权范围用无害构造用例，不提供真实攻击配方，不替代 E4/C6。所有夹具、toy 策略/模型和纸面估算都要标边界；真实 GPU/多卡训练、真实红队与平台安全评测在本章 L3 标“未验证”。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 8–10 小时（估算）：L1 约 2–3 小时，L2 约 4–5 小时，L3 约 1.5–2 小时；CPU-only、离线。</p>
+<p><strong>下一章问题</strong>：微调与对齐实验之后，训练规模扩大到多机多卡时，通信、容错、调度和训练效率怎么分析？→ C11《分布式训练进阶》。</p>
+<p>本章写作时主流做法是先做微调方法与成本对照，把 SFT 数据质检/混合/过拟合与偏好优化实验分开设计，再用 reward-human 背离、长度-奖励相关性与安全评测等多把尺子检查，而不是只看单一奖励；工具与模型 2–3 年一变，请查最新文档。官方入口见 §8 地图（HF Transformers/TRL/PEFT、Accelerate/DeepSpeed、OpenRLHF/verl 等）；L3 平台与真实训练均未验证。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./09-data-mix-continued-pretraining.html" class="pagination-link" aria-label="数据配比与继续预训练">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据配比与继续预训练</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./11-advanced-distributed-training.html" class="pagination-link" aria-label="分布式训练进阶">
+        <span class="nav-page-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">分布式训练进阶</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

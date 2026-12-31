@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>7&nbsp; 分布式训练基础 – AI 工程之路 · 方向 C：大模型算法</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./08-pretraining-data-engineering.html" rel="next">
+<link href="./06-compliance-risk.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-e03d3e7a51fae546700f148075b0a66a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./07-distributed-training-basics.html"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">分布式训练基础</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 C：大模型算法</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 C：大模型算法</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./00-math.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第 0 章 数学补强</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-docker-linux-deploy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-compliance-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">合规与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-distributed-training-basics.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">分布式训练基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-pretraining-data-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">预训练数据工程（大规模）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-data-mix-continued-pretraining.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据配比与继续预训练</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-finetune-alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">微调与对齐实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-advanced-distributed-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">分布式训练进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-inference-engine-quantization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">推理引擎与量化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-distillation-small-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">蒸馏、小模型与论文复现</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-launch-retro-portfolio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">上线、复盘与作品集</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-resume-project-story.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">简历与项目讲述</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./16-interview-c-track.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">面试：本方向八股与业务场景</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">7.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#显存账7b-模型的四笔主账" id="toc-显存账7b-模型的四笔主账" class="nav-link" data-scroll-target="#显存账7b-模型的四笔主账"><span class="header-section-number">7.2</span> 显存账：7B 模型的四笔主账</a></li>
+  <li><a href="#混合精度与-zero同一本账的三种改法" id="toc-混合精度与-zero同一本账的三种改法" class="nav-link" data-scroll-target="#混合精度与-zero同一本账的三种改法"><span class="header-section-number">7.3</span> 混合精度与 ZeRO：同一本账的三种改法</a></li>
+  <li><a href="#数据并行张量并行流水线并行切什么通信什么" id="toc-数据并行张量并行流水线并行切什么通信什么" class="nav-link" data-scroll-target="#数据并行张量并行流水线并行切什么通信什么"><span class="header-section-number">7.4</span> 数据并行、张量并行、流水线并行：切什么、通信什么</a></li>
+  <li><a href="#zerofsdp-与-3d-并行把切分组合起来" id="toc-zerofsdp-与-3d-并行把切分组合起来" class="nav-link" data-scroll-target="#zerofsdp-与-3d-并行把切分组合起来"><span class="header-section-number">7.5</span> ZeRO、FSDP 与 3D 并行：把切分组合起来</a></li>
+  <li><a href="#策略选择7b-算例推演与降级路线" id="toc-策略选择7b-算例推演与降级路线" class="nav-link" data-scroll-target="#策略选择7b-算例推演与降级路线"><span class="header-section-number">7.6</span> 策略选择：7B 算例推演与降级路线</a></li>
+  <li><a href="#在-cpu-上算账与验证策略" id="toc-在-cpu-上算账与验证策略" class="nav-link" data-scroll-target="#在-cpu-上算账与验证策略"><span class="header-section-number">7.7</span> 在 CPU 上算账与验证策略</a></li>
+  <li><a href="#常见失败与排查" id="toc-常见失败与排查" class="nav-link" data-scroll-target="#常见失败与排查"><span class="header-section-number">7.8</span> 常见失败与排查</a></li>
+  <li><a href="#l3真实多卡nccldeepspeed-与-megatron-地图" id="toc-l3真实多卡nccldeepspeed-与-megatron-地图" class="nav-link" data-scroll-target="#l3真实多卡nccldeepspeed-与-megatron-地图"><span class="header-section-number">7.9</span> 🔴 L3：真实多卡、NCCL、DeepSpeed 与 Megatron 地图</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">分布式训练基础</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：C6（承接章末问题）+ C0 + 基础册第 38/39/44/46 章 ｜ <strong>设备</strong>：CPU 笔记本，离线 ｜ <strong>层级</strong>：L1 必读 · L2 标准 · L3 🔴 可跳过</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：训练显存账（四笔主账、混合精度口径、ZeRO 分片）、DP/TP/PP 的切分与通信、策略选择顺序是原理层（5–10 年稳定）；HF Accelerate、DeepSpeed、PyTorch FSDP、Megatron-LM、NCCL 是工具层，只给地图与官方入口，不写死版本。</li>
+<li><strong>分册</strong>：本册 C7；独立章，不走公共源。</li>
+<li><strong>前置</strong>：序次 C6；概念直接前置为 C0《数学补强》与基础册第 38/39/44/46 章；支撑回链基础册第 40/41/13/15 章。</li>
+<li><strong>产出物</strong>：<code>code/shiguang/track-c/c07/</code>（纸面显存账与策略校验）；2 对浅/深 SVG + 1 张 Mermaid + 若干表。</li>
+<li><strong>核心概念</strong>：C-C7-1 训练显存账（§2–§3）；C-C7-2 并行切分（§4–§5）；C-C7-3 策略选择与降级路线（§6–§8）；§1 不计簇，§9 L3 不计簇。</li>
+<li><strong>层级</strong>：L1 = 四笔主账 + 7B 112 GB + 16 B/参数 + 四种切法 + 跑通 <code>ledger</code>/<code>parallel</code>/<code>check</code>；L2 = 复算、候选策略表、<code>compare</code>/<code>plan</code> 缺陷夹具、7B 预算报告、工程门；L3 = 🔴 真实多卡/NCCL/DeepSpeed/FSDP/Megatron 地图，可跳过，不影响 C8 及后续。</li>
+<li><strong>数据边界</strong>：不新增案例事实、不引用案例读数；7B 配置、激活粗估、策略扫描均为构造示例（<code>total_params=7e9</code>；32 层/hidden 4096/intermediate 11008/heads 32 只服务 TP/PP 整除示例）；夹具是测试夹具，不是数据集。</li>
+<li><strong>能力边界</strong>：不重讲基础册第 38/39/41/44/46 章同层、C0、C4 的推理权重显存粗算（C4 的 7B 约 14 GB 是推理权重，不等于本章 112 GB 的训练模型状态）、C6；不展开 C8/C9/C10/C11/C12 的专业内容；E2（AI Infra 的 GPU/集群自包含内容）只回链；E5（算法题、手撕与系统设计题库）只回链——并行策略选型是账本与取舍，不等同于 E5 的系统设计模板，手撕/系统设计归 E5。</li>
+<li><strong>算力</strong>：CPU-only、离线；无 GPU/API key/Docker/云账号；真实多卡只作 L3 地图并标“未验证”。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">7.1</span> 这份工作的真实一天</h2>
+<p>周一上午，继续预训练实验的语料包和评测协议都已按前几章的口径备好，负责人过来问：“7B 模型全参训练要多少显存？单卡 24 GB 放得下吗？手头 8 张 24 GB 的卡，每张要装多少？通信会不会把收益吃掉？实在不行换 LoRA 行不行？”</p>
+<p>工程师没有先打开模型，而是先拿纸算账。7B、bf16 混合精度、Adam：参数 14 GB、梯度 14 GB、优化器状态（含 FP32 主权重 28、m 28、v 28）84 GB，一共 16 B/参数，模型状态 112 GB（十进制 GB，约 104 GiB），还没算激活。负责人愣住：“调小 batch 不行吗？”工程师解释：减 batch 只降激活值，模型状态不随 batch 变，112 GB 这道坎单卡 24 GB 根本过不去，纸面的 80 GB 档位也过不去，只能换算法或换切法。</p>
+<p>先看切法。8 张 24 GB 卡做数据并行，每张卡都是一份完整的 112 GB，直接排除；在数据并行组内做 ZeRO 分片：ZeRO-1 只分片优化器状态，每卡 28 + 84/8 = 38.5 GB；ZeRO-2 再分片梯度，每卡 14 + (14+84)/8 = 26.25 GB，两者都还高于 24 GB；ZeRO-3 把参数也分片，每卡 112/8 = 14 GB，加上激活粗估约 1.07 GB，再按（模型状态 + 激活）的 10% 留余量约 1.51 GB，合计约 16.6 GB，纸面上过线。另一条路是张量并行 TP=8，每卡模型状态同样是 14 GB，但每层都要通信、要求高带宽互联、代码改动大；流水线并行 PP 按层切阶段，会有气泡、需要足够多 micro-batch（微批，每卡一次前向与反向处理的小批）；组合成 3D 并行时，还要检查 <code>dp × tp × pp = 卡数</code> 与层数、头数、中间维度的整除。</p>
+<p>再算降级路线。如果坚持单卡 24 GB 跑全参，账本上就不成立；换成 LoRA 只训练旁路参数时，基座仍是完整的 7B 权重，按推理精度 2 B 占位约 14.0 GB；旁路可训练参数按显式比例 1% 另外加上，可训练参数状态 = 参数 0.14 + 梯度 0.14 + 主权重 0.28 + 优化器状态（m/v）0.56 = 1.12 GB（70M × 16 B），模型状态约 15.12 GB，加上激活 1.07 GB，再按（模型状态 + 激活）的 10% 留余量约 1.62 GB，合计约 17.81 GB，纸面上可行。这只是纸面账，LoRA 实现不在这一章。</p>
+<p>下午用 CPU 脚本复算：<code>ledger</code> 复算 112 GB 与 ZeRO-1/2/3 每卡 38.5/26.25/14 GB；<code>compare</code> 扫描候选策略；<code>plan</code> 跑正常和缺陷夹具，看哪条检查变红、把缺项补回后变绿；最后在报告里把“已复算的算术事实”和“真实多卡、NCCL、DeepSpeed 运行未验证”分成两栏。傍晚交显存预算表、候选策略表、推荐与降级路线、未验证清单，并说明这是纸面算账加 CPU 复算，不是集群实测。</p>
+<p>为什么先算账再看卡？模型状态由参数量、精度和优化器决定，与数据、batch、框架无关，不看账本就试跑只会得到一次分不清原因的 OOM。为什么分“纸面可行”和“跑通”两栏？CPU 复算的是算术关系，互联带宽、通信重叠、micro-batch 能否填满流水线、驱动与框架版本都要实测，没测就写“未验证”。</p>
+<p>工程师留下的三行结论是：模型状态 112 GB（只能换切法或降级）、8×24 GB 上三款候选策略与代价、单卡 24 GB 的 LoRA 纸面账（15.12 GB，合计约 17.81 GB）；每行都指回一条可复跑命令。</p>
+<p>下面先把显存这本账算清楚：7B 模型训练时显存里到底放了什么。</p>
+</section>
+<section id="显存账7b-模型的四笔主账" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="显存账7b-模型的四笔主账"><span class="header-section-number">7.2</span> 显存账：7B 模型的四笔主账</h2>
+<blockquote class="blockquote">
+<p><strong>回链基础册第 39 章，只讲差异</strong>（概念簇 <strong>C-C7-1 训练显存账</strong>）：第 39 章用一个约 2.1M 参数的小 MLP 讲过四笔主账、AMP、梯度累积和 OOM 排查；本节把同一本账放大到 7B，给出混合精度下的确切口径和十进制 GB 换算。</p>
+</blockquote>
+<p><strong>训练显存账</strong>（Training Memory Ledger，训练时显存里放什么；类比：四本账加一张临时工作台）由<strong>四笔主账</strong>（参数、梯度、优化器状态、激活值）与<strong>显存余量</strong>组成。其中参数、梯度与<strong>优化器状态</strong>（混合精度下含 FP32 主权重与 Adam 的 m/v）合称<strong>模型状态</strong>（Model States，与 batch 无关、每步都在的那部分；类比：仓库里固定的存货）；<strong>激活值</strong>（Activations，前向为反向保存的中间结果；类比：流水线上摆着的半成品）随微批变；<strong>显存余量</strong>（Headroom，留给碎片、通信缓冲与库临时工作区的空间；类比：工作台边缘留出的空地，不是可省的花销）是另一项。表 <a href="#tbl-c07-1-ledger" class="quarto-xref">表&nbsp;<span>7.1</span></a> 把四笔主账展开成可算的字节数：</p>
+<div id="tbl-c07-1-ledger" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c07-1-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;7.1: 四笔主账展开：参数、梯度、优化器状态（含主权重）与激活值
+</figcaption>
+<div aria-describedby="tbl-c07-1-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>项</th>
+<th>内容</th>
+<th>精度口径（bf16 混合精度 + Adam）</th>
+<th>是否随 batch 变</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>参数</td>
+<td>权重本身</td>
+<td>bf16，2 B/参数</td>
+<td>不变</td>
+</tr>
+<tr class="even">
+<td>梯度</td>
+<td>反向得到的 dL/dW</td>
+<td>bf16，2 B/参数</td>
+<td>不变</td>
+</tr>
+<tr class="odd">
+<td>优化器状态（含主权重）</td>
+<td>FP32 主权重 4 + Adam m 4 + v 4</td>
+<td>共 12 B/参数</td>
+<td>不变</td>
+</tr>
+<tr class="even">
+<td>激活值</td>
+<td>前向保存的中间结果</td>
+<td>激活粗估公式，见下</td>
+<td>变，随 micro-batch 与序列长度线性涨</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>微批</strong>（micro-batch，一次前向与反向中每张卡真正处理的一小批样本；类比：一整锅菜分几盘下锅，一盘是一批）是激活公式里的变量；它不等于全局批，全局批 = micro-batch × 梯度累积 × DP 大小（§4）。</p>
+<p>混合精度下为什么优化器状态里还有 FP32 主权重？基础册第 39 章已经讲过：bf16/fp16 的精度有限，参数更新量很小会被吞掉，所以保留一份高精度主权重（master weights）用于更新，前向反向用低精度计算；Adam 的 m 和 v 也通常存 FP32。于是 bf16 + Adam 每参数的字节数是 2（参数）+ 2（梯度）+ 4（主权重）+ 4（m）+ 4（v）= <strong>16 B</strong>。fp32 + Adam 是 4（参数）+ 4（梯度）+ 4（m）+ 4（v）= 16 B，参数本身已是 32 位精度、不再另存主权重，所以比 bf16 少一项主权重，数值上一样；所以“开 AMP 就能把模型状态减半”是错的，AMP 省的是计算与部分激活相关开销，并不按固定比例缩模型状态。</p>
+<p>就拿这张表算 7B。配置显式给出 <code>total_params=7e9</code>，32 层、hidden 4096、intermediate 11008、heads 32 只为 TP/PP 整除示例服务，不冒充真实模型结构：<code>7e9 × 16 B = 112×10^9 B = 112 GB</code>（十进制 GB；除以 2^30 约 104 GiB）。这是<strong>还没有激活值</strong>的模型状态。激活粗估用公式：</p>
+<p><code>激活粗估 ≈ micro_batch × seq_len × hidden × layers × param_bytes × activation_factor</code></p>
+<p>取 micro_batch=1、seq_len=2048、hidden=4096、layers=32、param_bytes=2、activation_factor=2.0：1 × 2048 × 4096 × 32 × 2 × 2 = 1.074×10^9 B ≈ <strong>1.07 GB</strong>；再按“模型状态 + 激活”（约 113.07 GB）的 10% 留余量约 11.31 GB，单卡合计约 124.38 GB。激活系数、余量比例都是显式配置里的构造参数，10% 的余量不是行业标准，它只提醒模型状态之外还有碎片、通信缓冲与临时工作区，真实留多少要看实测；粗估<strong>不含</strong>碎片、通信缓冲、workspace，也<strong>不含</strong> seq² 注意力分数项（长上下文归 C9）。它回答“量级和哪笔账主导”，不是精确峰值。</p>
+<p>为什么把结构尺寸和参数量分开写？<code>total_params=7e9</code> 是显式给定的，32 层、hidden 4096、intermediate 11008、heads 32 只为整除约束和激活粗估量级服务，与 7B 取整的对应是教学构造，不代表真实模型。单位统一用十进制 GB（1 GB = 10^9 B），112 GB ≈ 104.31 GiB；卡商标称常用十进制 GB、驱动显示常用 GiB，别混用。</p>
+<p>答案很清楚：单卡 24 GB 连模型状态都放不下，单卡 80 GB 也放不下 112 GB 的模型状态；把 batch 从 1 减到 0.5 不会让模型状态变小，只会让激活变小。要让它装进单卡，只能换切法或换训练方式。四笔主账与 8 卡模型状态的关系见 <a href="#fig-c07-1-memory-ledger" class="quarto-xref">图&nbsp;<span>7.1</span></a>。</p>
+<div id="fig-c07-1-memory-ledger" class="only-light quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c07-1-memory-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c07/fig-c07-1-memory-ledger-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c07-1-memory-ledger-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;7.1: 7B 混合精度 Adam 的 112 GB 模型状态拆解（参数 14 + 梯度 14 + 主权重 28 + m 28 + v 28），以及 8 卡下 DP、ZeRO-1、ZeRO-2、ZeRO-3 每卡模型状态（112 / 38.5 / 26.25 / 14 GB）与单卡 24 GB 预算线。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c07/fig-c07-1-memory-ledger-dark.svg" class="only-dark img-fluid figure-img" alt="深色版信息图：左图是一份模型状态拆解的五行横向条，从上到下为参数 14 GB、梯度 14 GB、FP32 主权重 28 GB、Adam m 28 GB、Adam v 28 GB，合计 112 GB（约 104 GiB，未算激活）；右图是 8 卡下每卡模型状态的四条横向条，从上到下为 DP/ZeRO-0 112 GB、ZeRO-1 38.5 GB、ZeRO-2 26.25 GB、ZeRO-3 14 GB，一条红色竖直虚线标出单卡 24 GB 预算线，前三条超过或高于虚线，仅最后一条 ZeRO-3 14 GB 在虚线左侧、低于 24 GB。"></p>
+<figcaption>7B 混合精度 Adam 模型状态与 8 卡每卡模型状态（深色版）：左侧五行横向条为参数 14 GB、梯度 14 GB、FP32 主权重 28 GB、Adam m 28 GB、Adam v 28 GB，合计 112 GB（约 104 GiB，未算激活）；右侧四条横向条为 DP/ZeRO-0 112 GB、ZeRO-1 38.5 GB、ZeRO-2 26.25 GB、ZeRO-3 14 GB，红色虚线标出单卡 24 GB 预算线，DP/ZeRO-0、ZeRO-1、ZeRO-2 三条高于虚线，仅 ZeRO-3 低于虚线。</figcaption>
+</figure>
+</div>
+<p><strong>能说清四笔主账与 16 B/参数拆解、算出 7B 约 112 GB 模型状态并解释为什么减 batch 救不了，即达标。</strong></p>
+</section>
+<section id="混合精度与-zero同一本账的三种改法" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="混合精度与-zero同一本账的三种改法"><span class="header-section-number">7.3</span> 混合精度与 ZeRO：同一本账的三种改法</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>（概念簇 <strong>C-C7-1</strong> 续）：能说清 AMP、梯度累积、激活检查点各改哪笔账；能说清 ZeRO-1/2/3 分别分片什么，并算出 7B 在 8 卡上每卡 38.5/26.25/14 GB。</p>
+</blockquote>
+<p>先分清“改哪笔账”。<strong>混合精度训练</strong>（Mixed Precision Training，回链基础册第 39 章 AMP）让前向反向的大部分计算和部分激活用 16 位，省计算与带宽，但参数、梯度、优化器状态（含主权重）仍按 <a href="#tbl-c07-1-ledger" class="quarto-xref">表&nbsp;<span>7.1</span></a> 的口径存在，所以模型状态仍是 16 B/参数，不会减半；fp32 + Adam 也是 16 B/参数，可用来对照。<strong>梯度累积</strong>（Gradient Accumulation，回链基础册第 39 章）把多个 micro-batch 的梯度攒起来再更新一次，扩大有效 batch 但不改模型状态，激活按 micro-batch 计算。<strong>激活检查点</strong>（Activation Checkpointing，回链基础册第 39 章 L3 点名）不保存全部激活、反向时重算一部分，用计算换激活显存，同样不碰模型状态。三种办法能压的是激活或算力，压不了那 112 GB 的模型状态。</p>
+<p>要压模型状态，得把优化器状态、梯度、参数分片到多张卡上。<strong>ZeRO</strong>（Zero Redundancy Optimizer，零冗余优化器，在数据并行组内把原本每卡重复的副本切开、用通信换显存；类比：本来每人手里都有一整本账，现在改成每人只管几页、要用时互相传）分三级：</p>
+<div id="tbl-c07-2-zero" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c07-2-zero-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;7.2: ZeRO 三个阶段的分片对象与 7B、8 卡每卡模型状态（构造算例）
+</figcaption>
+<div aria-describedby="tbl-c07-2-zero-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>分片到 DP 组</th>
+<th>每卡保留</th>
+<th>每卡模型状态公式</th>
+<th>7B、8 卡每卡</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ZeRO-0（普通 DP）</td>
+<td>全部</td>
+<td>参数 + 梯度 + 优化器状态（含主权重）</td>
+<td>112 GB</td>
+</tr>
+<tr class="even">
+<td>ZeRO-1</td>
+<td>参数、梯度</td>
+<td>参数 + 梯度 + 优化器状态（含主权重）/DP</td>
+<td>28 + 84/8 = 38.5 GB</td>
+</tr>
+<tr class="odd">
+<td>ZeRO-2</td>
+<td>参数</td>
+<td>参数 + (梯度 + 优化器状态含主权重)/DP</td>
+<td>14 + 98/8 = 26.25 GB</td>
+</tr>
+<tr class="even">
+<td>ZeRO-3</td>
+<td>无（参数也分片）</td>
+<td>(参数 + 梯度 + 优化器状态含主权重)/DP</td>
+<td>112/8 = 14 GB</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>38.5/26.25/14 GB 三个数怎么来：7B 的参数 14、梯度 14、优化器状态（含主权重）84 GB，合计 112 GB。ZeRO-1 只把优化器状态（含主权重）按 8 份分，参数和梯度仍每卡一份，得 14+14+10.5=38.5 GB；ZeRO-2 连梯度也分，得 14+(14+84)/8=14+12.25=26.25 GB；ZeRO-3 连参数也分，得 112/8=14 GB。对照 24 GB 的卡：单看模型状态，ZeRO-1 和 ZeRO-2 都高于 24 GB，ZeRO-3 的 14 GB 才过线；再叠上激活粗估与余量（约 2.6 GB）约 16.6 GB，仍有余地。这些数都是算术复算，不是实测。</p>
+<p><strong>分片不是免费的</strong>：ZeRO-1 在更新处多做一次 reduce-scatter，ZeRO-2 在前向反向多出梯度 reduce-scatter，ZeRO-3 每层前向要 all-gather 参数、反向用完即释放、再 reduce-scatter 梯度，通信最重；分片维度是数据并行组，DP=1 时没有可分的对象，所以 <code>--zero 3</code> 配 <code>--gpus 1</code> 会被脚本判为参数错误。详细的通信量级归 C11。<strong>PyTorch FSDP</strong>（Fully Sharded Data Parallel，按层分片参数的数据并行；类比：与 ZeRO-3 同一种思路的框架实现）在思想上是同一类做法，到 L3 再说。</p>
+<p><strong>能算清 ZeRO 三阶段的每卡模型状态、说清每一级分片什么和代价，即达标。</strong></p>
+</section>
+<section id="数据并行张量并行流水线并行切什么通信什么" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="数据并行张量并行流水线并行切什么通信什么"><span class="header-section-number">7.4</span> 数据并行、张量并行、流水线并行：切什么、通信什么</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>（概念簇 <strong>C-C7-2 并行切分</strong>）：能用一句话说清 DP/TP/PP/ZeRO 各切什么、每步通信什么、省的是模型状态还是吞吐；能写全局批公式与理想气泡比例。</p>
+</blockquote>
+<p><strong>数据并行</strong>（Data Parallelism, DP，每张卡一份完整模型，数据分成不同批各自前向反向，再汇总梯度；类比：四个学生各做一套题，最后对答案统一改错）不减少每卡模型状态，只提高吞吐。它的关键动作是反向后的<strong>全归约</strong>（All-Reduce，把各卡梯度求和并让每张卡都拿到同样的结果；类比：把四本错题本合订成一本，每人发一本复印件），见 <a href="#fig-c07-dp-step" class="quarto-xref">图&nbsp;<span>7.2</span></a>。DP 下的<strong>全局批</strong>（Global Batch，一次参数更新等效处理的样本数）是 <code>micro-batch × 梯度累积 × DP 大小</code>；例如 micro-batch=2、梯度累积=4、DP=8 时全局批是 64。全局批越大、梯度噪声越小（回链 C0《数学补强》§2“条件数、收敛速度与数值稳定”与基础册第 41 章），但它和数据怎么同张量并行配合，要看下一层。</p>
+<div id="fig-c07-dp-step" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c07-dp-step-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    D["全局批：切分成 DP 份"] --&gt; G0["GPU0：前向 + 反向"]
+    D --&gt; G1["GPU1：前向 + 反向"]
+    D --&gt; G2["GPU2：前向 + 反向"]
+    D --&gt; G3["GPU3：前向 + 反向"]
+    G0 --&gt; A["梯度全归约 All-Reduce"]
+    G1 --&gt; A
+    G2 --&gt; A
+    G3 --&gt; A
+    A --&gt; U["各卡用相同梯度更新参数"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c07-dp-step-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;7.2: 数据并行的一步：数据分片到各卡 → 各卡用自己的批前向与反向 → 对梯度做全归约 → 各卡拿到相同梯度并各自更新参数，模型副本保持一致。
+</figcaption>
+</figure>
+</div>
+<p><strong>张量并行</strong>（Tensor Parallelism, TP，把同一层内的矩阵按列或按行切开、Attention 按 head 分给不同卡；类比：一道大菜按工序切开，几个厨师同时处理同一道菜的不同部分）切的是层内张量。每卡只持有 1/TP 的层权重和对应的优化器状态，所以模型状态随之下降；代价是每层前后向要对激活做 All-Reduce，通信频繁且延迟敏感，因此更适合单机内高带宽互联，且要求 <code>TP</code> 整除 head 数与中间维度（FFN 的 hidden 维度）。<strong>流水线并行</strong>（Pipeline Parallelism, PP，按层把模型切成 p 个阶段，micro-batch 依次流过各阶段；类比：流水线上每站只管一道工序）切的是层间：每卡放若干层，前向时把激活从上一阶段传到下一阶段（点对点通信），微批依次填满流水线。阶段之间有等待，<strong>流水线气泡</strong>（Pipeline Bubble，流水线没填满时的空转比例；类比：流水线开头和结尾还没站满人）的理想估算为 <code>(p−1)/(p−1+m)</code>，p 为阶段数、m 为填入的 micro-batch 数；p=4、m=4 时是 3/7≈42.9%，m=16 时降到 3/19≈15.8%，m 越大越淡，但 m 受限于<strong>在途激活</strong>（in-flight activations，流水线各阶段同时驻留、等待反向的那份激活；类比：流水线上同时摆着的好几盘半成品）与显存。图 <a href="#fig-c07-2-parallel-split" class="quarto-xref">图&nbsp;<span>7.3</span></a> 只画四种切法的几何，每步通信、省哪笔账与适用场景看下面的对照表。</p>
+<div id="fig-c07-2-parallel-split" class="only-light quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c07-2-parallel-split-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c07/fig-c07-2-parallel-split-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c07-2-parallel-split-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;7.3: 四种切法的几何示意：DP 每卡完整模型、数据分片；TP 同一层矩阵与 head 切开；PP 按层切成阶段，micro-batch 流过；ZeRO 在数据并行组内分片（几何图画的是 ZeRO-3 同时分片优化器状态、梯度、参数的全分片形态，ZeRO-1/2 只分片其中一部分，见表 <a href="#tbl-c07-2-zero" class="quarto-xref">表&nbsp;<span>7.2</span></a>）。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c07/fig-c07-2-parallel-split-dark.svg" class="only-dark img-fluid figure-img" alt="深色版四格示意图：左上 DP，四张卡各画完整方块并标批 0 到 3；右上 TP，四格各画同一层的一个切片并标 1/4 权重，标注层内切开；左下 PP，四个阶段按层 1-8、9-16、17-24、25-32 排列；右下 ZeRO，四格各画两块色条并标分片 0/4 到 3/4，标注沿 DP 组分片，画的是 ZeRO-3 同时分片优化器状态、梯度、参数的形态，ZeRO-1/2 的分片范围见正文表。底部文字说明 DP 每卡模型完整、TP 切层内、PP 切层间、ZeRO 在数据并行组内分片不切层。"></p>
+<figcaption>四种切法几何示意（深色版）：DP 四张卡各装一份完整模型、批不同；TP 四张卡各持同一层 1/4 权重；PP 四张卡各持 8 层、阶段依次串联；ZeRO 四张卡按数据并行组分片，每卡只放 1/4 的优化器状态、梯度、参数分片（画的是 ZeRO-3 的全分片形态）。</figcaption>
+</figure>
+</div>
+<div id="tbl-c07-3-parallel-compare" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c07-3-parallel-compare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;7.3: 四种切法的对象、状态、通信与取舍
+</figcaption>
+<div aria-describedby="tbl-c07-3-parallel-compare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>切法</th>
+<th>切什么</th>
+<th>每卡模型状态</th>
+<th>每步通信</th>
+<th>优点与代价</th>
+<th>典型适用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DP</td>
+<td>切数据</td>
+<td>仍是完整一份</td>
+<td>反向梯度 All-Reduce</td>
+<td>实现简单、扩吞吐；不省模型状态</td>
+<td>模型放得进单卡</td>
+</tr>
+<tr class="even">
+<td>TP</td>
+<td>切层内矩阵/head</td>
+<td>约 1/TP</td>
+<td>每层前后向激活 All-Reduce</td>
+<td>单层显存和算力都分；通信频、要求高带宽，整除约束</td>
+<td>单机内多卡</td>
+</tr>
+<tr class="odd">
+<td>PP</td>
+<td>切层成阶段</td>
+<td>约 1/PP</td>
+<td>层间点对点传激活</td>
+<td>跨机友好；有气泡、需负载均衡与足够 micro-batch</td>
+<td>多机跨节点</td>
+</tr>
+<tr class="even">
+<td>ZeRO</td>
+<td>DP 组内分片优化器状态/梯度/参数</td>
+<td>按阶段如表 <a href="#tbl-c07-2-zero" class="quarto-xref">表&nbsp;<span>7.2</span></a></td>
+<td>reduce-scatter / all-gather 类，随阶段加重</td>
+<td>配置即可，不切层；通信随阶段增加</td>
+<td>单机/多机数据并行组</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>能用一句话说清四种切法，写对全局批与理想气泡比例，即达标。</strong></p>
+</section>
+<section id="zerofsdp-与-3d-并行把切分组合起来" class="level2" data-number="7.5">
+<h2 data-number="7.5" class="anchored" data-anchor-id="zerofsdp-与-3d-并行把切分组合起来"><span class="header-section-number">7.5</span> ZeRO、FSDP 与 3D 并行：把切分组合起来</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>（概念簇 <strong>C-C7-2</strong> 续）：能说清 ZeRO 与 TP 的区别、3D 并行的组合关系与各维职责；能说出 Accelerate/DeepSpeed 配置口径与 Megatron 自研路线的取舍。</p>
+</blockquote>
+<p>ZeRO 和 TP 都能把每卡模型状态降下来，但切的对象不同：ZeRO 是数据并行组内的分片，不切层，配置就能开；TP 是层内切分，要改模型代码或依赖框架支持。两者不能互相替换，可以叠加。把三种维度组合起来就是<strong>3D 并行</strong>（3D Parallelism，DP × TP × PP 共同铺满卡数）：<code>dp × tp × pp = 总卡数</code>。三个维度职责不同：DP（含 ZeRO 分片）扩大数据并行、提吞吐；TP 切层内显存和单层算力；PP 切层间、跨机搬激活。比如 8 张卡可以 <code>DP=8、TP=1、PP=1</code> 配 ZeRO-3，也可以 <code>TP=8</code>，还可以 <code>DP=2、TP=2、PP=2</code>；选哪个要看卡数、单卡预算、互联带宽，以及所选策略能把每卡模型状态降到多少。</p>
+<p>主流工具的口径只需知道两件事：<strong>HF Accelerate</strong> + <strong>DeepSpeed</strong> 的配置入口最成熟的是数据并行与 ZeRO（含 offload），适合代码改动较小地接上；流水线并行在 DeepSpeed/HF 集成里通常还需要模型切分或额外支持，不能当作与 ZeRO 同等的“配置即开”。<strong>Megatron-LM</strong> 是自研 TP/PP 的代表实现，适合在超大模型上做大吞吐，但要求专用代码和更深的工程投入。这里只给概念与入口，真实配置和性能到 C11 与 L3 再看。<strong>3D 组合先检查四项</strong>：<code>dp × tp × pp = 卡数</code>；<code>pp</code> 整除总层数（或做显式负载均衡）；<code>tp</code> 整除 head 数；<code>tp</code> 整除中间维度。任一项不满足，计划就应按 <code>plan</code> 判为 <code>fail</code>。</p>
+<p><strong>能说清 ZeRO 不是 TP、写出 3D 组合的乘积与整除约束，即达标。</strong></p>
+</section>
+<section id="策略选择7b-算例推演与降级路线" class="level2" data-number="7.6">
+<h2 data-number="7.6" class="anchored" data-anchor-id="策略选择7b-算例推演与降级路线"><span class="header-section-number">7.6</span> 策略选择：7B 算例推演与降级路线</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>（概念簇 <strong>C-C7-3 策略选择、代价评估与降级路线</strong>）：能按固定顺序对给定配置写出候选策略表、推荐与降级路线；能区分纸面可行与实测跑通。</p>
+</blockquote>
+<p>选型顺序固定：确认规模、精度、优化器与可训练比例 → 算模型状态 → 估激活与余量 → 列候选并检查乘积、整除、容量 → 比通信、气泡、改动量 → 给推荐与降级路线 → 单列未验证项。以 7B 为例，看 8×24 GB 下的候选（数字由 <code>compare</code> 复算）：DP/ZeRO-0 每卡 112 GB、ZeRO-1 38.5 GB、ZeRO-2 26.25 GB 均不过线；ZeRO-3 模型状态 14 GB、合计约 16.6 GB，过线且改动最小；TP=8 模型状态也是 14 GB、合计约 16.6 GB（激活粗估按整层上界算），但每层通信、代码改动大；PP2+ZeRO-2（DP=4）19.25 GB、合计约 22.36 GB，过线但 PP 引入气泡、好处是能跨机；PP4+ZeRO-2（DP=2）15.75 GB、合计约 18.51 GB，也过线。推荐写“8×24 GB 首选 ZeRO-3，备选 TP=8（同机高带宽）或 PP+ZeRO-2（跨机）”；代价栏写“ZeRO-3 通信最重、TP 要求高带宽、PP 有气泡”，未验证栏单列真实多卡结果。</p>
+<p><strong>全参 vs LoRA</strong> 是同一本账的两种路线。全参 7B 在单卡 24 GB 上不成立；<strong>LoRA</strong>（Low-Rank Adaptation，冻结基座权重、只训练额外加上的低秩旁路矩阵；实现回链基础册第 48 章，方法选择与成本归 C10）的基座仍是完整的 7B，按推理精度驻留约 14.0 GB；旁路参数是<strong>额外加上的</strong>、不从基座扣减，按显式<strong>可训练比例</strong>（Trainable Ratio，旁路参数相对基座的比例，构造示例取 0.01）计入可训练参数状态：参数 0.14 + 梯度 0.14 + 主权重 0.28 + 优化器状态（m/v）0.56 = 1.12 GB（70M × 16 B），模型状态 15.12 GB，加激活与余量约 17.81 GB，纸面上进 24 GB。这里只算账、不写实现；比例必须显式配置，代码不设隐含默认。</p>
+<p><strong>降级路线</strong>（Degradation Path，从理想方案按代价逐级退到能做的最小实验；类比：机票没了，先看联程、再换成火车的对应档位）按顺序写：全参多卡（ZeRO-3/TP/PP 组合）→ 单卡或少量卡上 LoRA → 更小模型或更短序列 → 只做评测不训练。<strong>缩放效率</strong>（Scaling Efficiency，N 卡相对单卡的加速比除以 N；类比：四个人干活是否真抵得上一个人干四倍）只点概念：纸面能切不等于实测线性。报告里必须把两栏分开：“已复算的算术事实”（如 7B × 16 B = 112 GB）与“未验证”（真实多卡吞吐、NCCL、DeepSpeed/FSDP/Megatron 行为）。把纸面可行写成“多卡跑通”是过度声称。</p>
+<p><strong>能写出带推荐、代价、降级路线与未验证清单的策略表，并分清算术事实与实测结论，即达标。</strong></p>
+</section>
+<section id="在-cpu-上算账与验证策略" class="level2" data-number="7.7">
+<h2 data-number="7.7" class="anchored" data-anchor-id="在-cpu-上算账与验证策略"><span class="header-section-number">7.7</span> 在 CPU 上算账与验证策略</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能按 README 跑通 <code>c07</code> 的 <code>ledger</code>/<code>parallel</code>/<code>compare</code>/<code>plan</code>/<code>check</code>，读懂输出、<code>status</code>、退出码 0/1/2 与 <code>unverified</code>。</p>
+</blockquote>
+<p><code>code/shiguang/track-c/c07/</code> 只用 Python 3.12 标准库：<code>model_config.py</code> 定义配置与校验（<code>trainable_ratio</code> 必须显式给出），<code>ledger.py</code> 算显存账，<code>parallel_math.py</code> 算乘积/整除/全局批/气泡，<code>plan_check.py</code> 校验夹具并扫描候选，<code>main.py</code> 提供六个子命令，<code>make_figures.py</code> 生成书内 SVG。关键函数只有几十行：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ledger.py（节选）：单参数字节与 ZeRO 每卡模型状态</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bytes_per_param(cfg):</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> cfg.param_bytes</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    master <span class="op">=</span> <span class="dv">4</span> <span class="cf">if</span> p <span class="op">&lt;</span> <span class="dv">4</span> <span class="cf">else</span> <span class="dv">0</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> cfg.optimizer <span class="op">==</span> <span class="st">"adam"</span>:</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        momentum, variance <span class="op">=</span> <span class="dv">4</span>, <span class="dv">4</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> cfg.optimizer <span class="op">==</span> <span class="st">"sgd_momentum"</span>:</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        momentum, variance <span class="op">=</span> <span class="dv">4</span>, <span class="dv">0</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        momentum, variance <span class="op">=</span> <span class="dv">0</span>, <span class="dv">0</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> p <span class="op">+</span> master <span class="op">+</span> momentum <span class="op">+</span> variance</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"params"</span>: p, <span class="st">"grads"</span>: p, <span class="st">"master"</span>: master,</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>            <span class="st">"optimizer_total"</span>: momentum <span class="op">+</span> variance, <span class="st">"total"</span>: total}</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="co"># zero_stage 1/2/3 分别把 (m+o)/(g+m+o)/(p+g+m+o) 除以 dp</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>按 README 建环境后运行，关键预期输出：</p>
+<pre class="text"><code>$ python main.py ledger --config configs/7b_bf16_adam.json
+  "bytes_per_param": {..., "total": 16}
+  "model_state_gb": 112.0
+  "activation_gb": 1.0737
+  "headroom_gb": 11.3074
+  "total_gb": 124.3811
+  "gib_hint": {"model_state_gib": 104.31, "total_gib": 115.84}
+
+$ python main.py ledger --config configs/7b_bf16_adam.json --zero 3 --gpus 8
+  "model_state_gb": 14.0
+  "total_gb": 16.5811
+
+$ python main.py plan --fixture fixtures/plan_ok.json
+plan: plan_ok (constructed fixture, not a dataset)  status=ok
+
+$ python main.py check
+check ok</code></pre>
+<p>输出里的 <code>assumptions</code> 列出激活公式、<code>activation_factor=2.0</code>、<code>headroom_ratio=0.1</code> 与“不含碎片、通信缓冲、seq² 注意力项、workspace、TP/PP 激活细分”；测试断言与正文数字同源。夹具候选带 <code>strategy</code>，合法值 <code>dp</code>/<code>zero</code>/<code>tp</code>/<code>pp</code>/<code>3d</code>，<code>strategy_valid</code> 检查它是否在集合内（<code>moe</code> 判失败）；TP 中间维度缺陷单列在 <code>plan_defects_tp_intermediate</code>（<code>intermediate=101</code>、<code>tp=2</code>）。退出码：<code>plan</code> 0 仅当 <code>status=ok</code>，失败退 1，夹具结构/参数错误退 2；<code>parallel</code> 结构约束不满足退 1、输入错误退 2；<code>ledger</code> 在 <code>--zero &gt; 0</code> 且 DP=1 时退 2。<code>plan</code> 的 <code>unverified</code> 恒列真实多卡、NCCL、DeepSpeed/FSDP/Megatron 行为、吞吐与气泡开销四项，只作说明、不判失败，也不能写成“已验证”。夹具是测试夹具，不是数据集；配置是构造算例。</p>
+</section>
+<section id="常见失败与排查" class="level2" data-number="7.8">
+<h2 data-number="7.8" class="anchored" data-anchor-id="常见失败与排查"><span class="header-section-number">7.8</span> 常见失败与排查</h2>
+<div id="tbl-c07-4-triage" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c07-4-triage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;7.4: 常见失败与排查顺序
+</figcaption>
+<div aria-describedby="tbl-c07-4-triage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>症状</th>
+<th>常见原因</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>显存预算偏小一半</td>
+<td>漏算优化器状态、主权重或梯度</td>
+<td>按 <a href="#tbl-c07-1-ledger" class="quarto-xref">表&nbsp;<span>7.1</span></a> 补齐 16 B/参数再算</td>
+</tr>
+<tr class="even">
+<td>以为开 AMP 就够</td>
+<td>把“计算省一半”当“模型状态省一半”</td>
+<td>模型状态仍 16 B/参数（bf16 Adam 与 fp32 Adam 同量级）</td>
+</tr>
+<tr class="odd">
+<td>减 batch 仍 OOM</td>
+<td>模型状态不随 batch 变</td>
+<td>换切法（ZeRO/TP/PP）或降级到 LoRA</td>
+</tr>
+<tr class="even">
+<td>配置了 ZeRO 没扩容</td>
+<td>DP=1，没有可分的组</td>
+<td>令 DP&gt;1；脚本直接退 2 提示</td>
+</tr>
+<tr class="odd">
+<td>卡数对不上</td>
+<td><code>dp × tp × pp ≠ 总卡数</code></td>
+<td>先查乘积，再查层数/头数整除</td>
+</tr>
+<tr class="even">
+<td>流水线空转高</td>
+<td>气泡 <code>(p−1)/(p−1+m)</code> 大</td>
+<td>增大 micro-batch 数或减阶段数，注意在途激活</td>
+</tr>
+<tr class="odd">
+<td>TP 跨机很慢</td>
+<td>层内通信对带宽敏感</td>
+<td>TP 留在单机内，跨机用 PP/DP</td>
+</tr>
+<tr class="even">
+<td>LoRA 账算成 0.1 GB</td>
+<td>漏算基座权重与激活</td>
+<td>基座按推理精度单独列；只算可训练参数状态（参数 + 梯度 + 主权重 + 优化器状态（m/v））</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>排查顺序：先查配置（精度、优化器、可训练比例、micro-batch、seq_len）→ 再查模型状态拆解与字节数 → 再查激活与余量 → 再查并行维乘积与整除 → 再查通信与气泡取舍 → 最后对照卡数与单卡预算，把无法验证的运行项写进未验证清单。不要先怪硬件，也不要拿纸面估算当实测。</p>
+</section>
+<section id="l3真实多卡nccldeepspeed-与-megatron-地图" class="level2" data-number="7.9">
+<h2 data-number="7.9" class="anchored" data-anchor-id="l3真实多卡nccldeepspeed-与-megatron-地图"><span class="header-section-number">7.9</span> 🔴 L3：真实多卡、NCCL、DeepSpeed 与 Megatron 地图</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L3，可跳过，不影响 C8 及后续）</strong>：能说出其中两类的适用前提与两个风险，全部标“未验证”。</p>
+</blockquote>
+<p>以下类别只作地图，不写版本、参数名、价格、榜单或云厂商评测，见 <a href="#tbl-c07-5-l3" class="quarto-xref">表&nbsp;<span>7.5</span></a>。</p>
+<div id="tbl-c07-5-l3" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c07-5-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;7.5: L3 真实多卡、通信与框架地图（均未验证、可跳过）
+</figcaption>
+<div aria-describedby="tbl-c07-5-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>前提</th>
+<th>主要风险</th>
+<th>验证点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>真实多卡训练（单机多卡）</td>
+<td>多张同型 GPU、驱动与互联</td>
+<td>显存估算与实测不符、卡间互联不同</td>
+<td>小模型小步数起，逐卡核对峰值</td>
+</tr>
+<tr class="even">
+<td>NCCL 集合通信</td>
+<td>卡数与拓扑、通信库</td>
+<td>通信与计算未重叠、跨机带宽瓶颈</td>
+<td>记录每步通信占比与扩展效率</td>
+</tr>
+<tr class="odd">
+<td>DeepSpeed ZeRO 配置</td>
+<td>与框架/版本匹配、配置文件</td>
+<td>阶段配错、offload 慢、通信开销</td>
+<td>对照 ZeRO-1/2/3 的显存与吞吐</td>
+</tr>
+<tr class="even">
+<td>PyTorch FSDP</td>
+<td>框架版本与分片策略</td>
+<td>包装方式与冻结参数处理</td>
+<td>小模型核对每卡状态与 checkpoint</td>
+</tr>
+<tr class="odd">
+<td>Megatron-LM TP/PP/3D</td>
+<td>专用代码、高带宽互联</td>
+<td>代码改动大、气泡与负载均衡</td>
+<td>从 TP 单机内开始，记录气泡</td>
+</tr>
+<tr class="even">
+<td>多机调度与集群</td>
+<td>调度系统、容错与存储</td>
+<td>排队、节点故障、存储瓶颈</td>
+<td>先单机复现，再扩到多机</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>官方入口（只作概念入口，均未验证，请查最新文档）：Hugging Face Accelerate <a href="https://huggingface.co/docs/accelerate/index" class="uri">https://huggingface.co/docs/accelerate/index</a>；DeepSpeed <a href="https://www.deepspeed.ai/" class="uri">https://www.deepspeed.ai/</a>；PyTorch FSDP <a href="https://pytorch.org/docs/stable/fsdp.html" class="uri">https://pytorch.org/docs/stable/fsdp.html</a>；Megatron-LM <a href="https://github.com/NVIDIA/Megatron-LM" class="uri">https://github.com/NVIDIA/Megatron-LM</a>；NCCL <a href="https://developer.nvidia.com/nccl" class="uri">https://developer.nvidia.com/nccl</a>。论文（标题、作者、年份、链接）：《ZeRO: Memory Optimizations Toward Training Trillion Parameter Models》（Rajbhandari 等，2020，<a href="https://arxiv.org/abs/1910.02054" class="uri">https://arxiv.org/abs/1910.02054</a>）；《Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism》（Shoeybi 等，2019，<a href="https://arxiv.org/abs/1909.08053" class="uri">https://arxiv.org/abs/1909.08053</a>）；《GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism》（Huang 等，2019，<a href="https://arxiv.org/abs/1811.06965" class="uri">https://arxiv.org/abs/1811.06965</a>）；《Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM》（Narayanan 等，2021，<a href="https://arxiv.org/abs/2104.04473" class="uri">https://arxiv.org/abs/2104.04473</a>）。选做里的只读 GPU 核对只查型号/显存/驱动，不占卡、不常驻、不写服务器信息。</p>
+<p><strong>能说出其中两类的前提与两个风险，不纳入核心验收；可跳过，不影响后续。</strong></p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）显存账与 7B 手算</strong>：说清四笔主账（参数、梯度、优化器状态含主权重、激活值）各是什么、前两笔与优化器状态不随 batch 变而激活随微批变；推导 bf16 + Adam 的 16 B/参数（2 + 2 + 4 + 4 + 4）；算 7B × 16 B = 112 GB（≈104 GiB）；说清 24 GB/80 GB 单卡为什么放不下全参 7B，以及减 batch 为什么只救激活。</li>
+<li><strong>（L1）四种切法</strong>：用自己的话写清 DP、TP、PP、ZeRO 各切什么、每步通信什么、省哪笔账；写出 8 卡 DP 全局批公式与理想气泡比例（p=4、m=4 与 m=16 各算一次）。</li>
+<li><strong>（L1）跑通 L1 命令</strong>：按 README 跑 <code>ledger --config configs/7b_bf16_adam.json</code>、<code>ledger ... --zero 1/2/3 --gpus 8</code>、<code>parallel --gpus 8 --dp 4 --pp 2 --layers 32</code>、<code>check</code>；说明哪些是算术事实、哪些是估算或未验证。</li>
+<li><strong>（L1/L2）7B 在 8×24 GB 下推演</strong>：算 ZeRO-1/2/3 每卡模型状态 38.5/26.25/14 GB，叠加激活约 1.07 GB 与余量约 10%，判断哪级过线；对比 TP=8 与 PP+ZeRO-2 的代价。</li>
+<li><strong>（L2）策略与缺陷夹具</strong>：跑 <code>compare --config configs/7b_bf16_adam.json --gpus 8 --card-gb 24</code> 与 <code>plan --fixture fixtures/plan_ok.json</code>、<code>plan --fixture fixtures/plan_defects.json</code>、<code>plan --fixture fixtures/plan_defects_tp_intermediate.json</code>，指认容量超预算、卡数乘积不符、pp 整除失败、tp 整除 head 失败、tp 整除中间维度失败（在独立夹具中）、ZeRO 分片维度不是 DP 组、缺字段、零阶段非法、未知 strategy（合法值 <code>dp</code>/<code>zero</code>/<code>tp</code>/<code>pp</code>/<code>3d</code>）与未知 role；<code>plan_defects</code> 每个缺陷候选只触发一条目标检查，在 <code>out/</code> 副本补回该项再看变绿，不改夹具源；读懂 <code>status</code>、退出码与 <code>unverified</code>。</li>
+<li><strong>（L2）7B 显存预算与策略表</strong>：写一份 7B 预算与并行策略表（模型状态、激活粗估、余量、至少 3 种候选、推荐与理由、通信/气泡取舍、单卡 24 GB 降级路线、未验证清单），分开列算术事实与未验证运行。</li>
+<li><strong>（L2）工程门</strong>：跑 <code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>；按 README 从零复跑；在 <code>c07/review-record.md</code> 填写命令、结果、未验证项与日期（未跑项如实写“未运行”）。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2）</strong> 用 <code>parallel</code> 算 PP 阶段 p=4、m=4/8/16/32 的气泡比例变化，解释为什么 m 越大越淡以及实际受什么限制。</li>
+<li><strong>（L2）</strong> 换 13B/70B 构造配置（只作算例，不写真实模型结论）重算模型状态与候选策略，说明规模增大后切法怎么变。</li>
+<li><strong>（L2/L3 🔴）</strong> 算 24 GB 单卡上 7B LoRA 的账：基座权重、可训练参数状态、激活与余量各占多少；说明这只到账本，实现归基础册第 48 章，方法选择与成本对比归 C10。</li>
+<li><strong>（L3 🔴）</strong> 查 Accelerate、DeepSpeed、FSDP、Megatron-LM 官方文档，写一页概念对照地图（类别、前提、风险、验证点），只写链接，标“未验证”。</li>
+<li><strong>（L3 🔴）</strong> 若手边有运行环境，用 <code>nvidia-smi</code> 一类只读命令查 GPU 型号、显存与驱动，与纸面预算对照；不占显存、不跑训练、不常驻、不做基准，正文与报告不写服务器名/账号与卡型号排名。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li>给 <code>plan_check.py</code> 加一条检查（例如激活检查点开关对激活粗估的影响，或 PP 在途 micro-batch 对激活的放大），构造通过/失败夹具与 pytest 测试，保持退出码 0/1/2 且不改夹具源。</li>
+<li>写一个 7B 全参 vs LoRA 的纸面预算报告（脚本生成算术表 + 推荐、风险、降级条件、未验证项），不声称真实跑过、不写价格/榜单。</li>
+<li>读 ZeRO、Megatron-LM 3D 并行或 GPipe 论文的摘要/方法节，写一页对应本章三簇的笔记，只给标题、作者、年份、链接，不复制原文。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>统一验收只看 L1/L2。</p>
+<p><strong>L1</strong>：能说清三簇；能说清四笔主账（参数、梯度、优化器状态含主权重、激活值）与 16 B/参数拆解，算 7B ≈ 112 GB；能说清 ZeRO-1/2/3 每卡 38.5/26.25/14 GB；能说清单卡 24/80 GB 为何放不下全参 7B；能说清 DP/TP/PP/ZeRO 各切什么、每步通信什么、省哪笔账；能写全局批与理想气泡比例；能说清 LoRA 降级：基座仍是完整 7B（14 GB）按推理精度占位，旁路 1% 额外加 1.12 GB，模型状态 15.12 GB，并非从基座扣减；能说清 C4 的约 14 GB 推理权重与本章 112 GB 训练模型状态的差别；能跑通 <code>ledger</code>/<code>parallel</code>/<code>check</code> 并读懂输出与构造假设；能说明纸面估算不等于实测、真实多卡未验证；能在无 GPU/API key/Docker/云账号下完成。</p>
+<p><strong>L2</strong>：L1 全部；能复算不同精度/ZeRO/可训练比例的显存账并叠激活与余量；能写候选策略表并检查乘积、heads 与中间维度整除、分片维度与容量；能用 <code>compare</code>/<code>plan</code> 指认正常/缺陷夹具的失败项并先红后绿；能写 7B 显存预算与并行策略表（推荐、取舍、降级路线、未验证清单）；能按 README 从零复跑并通过 <code>pytest</code>/<code>ruff</code>/<code>ruff format --check</code>/<code>compileall</code>，补齐 <code>review-record.md</code>；能说清与基础册第 38/39/40/41/44/46 章、C0、C4（推理权重显存 ≠ 训练模型状态）、C6、C8–C12 的边界，并说明 E2（AI Infra 自包含的 GPU/集群内容）只回链、E5 是算法题/手撕/系统设计的唯一来源（本章的并行策略选型不等同于 E5 的系统设计模板）。</p>
+<p><strong>L3（可选）</strong>：完成选做 3–5 或挑战 1–3 中至少一项；能给出真实多卡/NCCL/DeepSpeed/FSDP/Megatron 的地图，全部标“未验证”；不写价格、榜单、云厂商评测与公司结论。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>先作答，再看参考思路：</p>
+<ol type="1">
+<li>训练显存账有哪四笔主账？哪些随 batch 变？为什么减 batch 救不了 7B 单卡？</li>
+<li>混合精度 Adam 的 16 B/参数怎么拆？为什么“开 AMP 就能把模型状态减半”是错的？</li>
+<li>激活粗估受哪些维度影响？梯度累积与激活检查点各改哪笔账？粗估不含什么？</li>
+<li>DP、TP、PP 各切什么、每步通信什么？ZeRO 为什么不算张量并行？</li>
+<li>ZeRO-1/2/3 分别分片什么？7B 在 8 卡上 38.5/26.25/14 GB 怎么来？为什么 ZeRO-2 仍过不了 24 GB 线？</li>
+<li>为什么 TP 更适合单机内、PP 适合跨机？气泡公式是什么、m 的作用与上限是什么？</li>
+<li>给定 7B 与 24 GB 单卡，为什么全参不可行、LoRA 可行但也要算基座权重与激活？降级路线怎么排？</li>
+<li>哪些是 CPU 可复算的算术事实、哪些必须标“未验证”？为什么纸上并行可行不能写成“多卡跑通”？</li>
+</ol>
+<p><strong>参考思路</strong>：训练显存账 = 四笔主账（参数、梯度、优化器状态含主权重、激活值）+ 显存余量；参数、梯度与优化器状态是模型状态，不随 batch 变，只有激活值随 micro-batch × seq_len × hidden × layers × 精度字节 × 系数线性变，所以减 batch 只降激活。bf16 + Adam 为 2+2+4+4+4=16 B，fp32 + Adam 也是 16 B；AMP 省计算与部分激活，不按固定比例省模型状态。梯度累积不改模型状态，激活检查点用重算换激活；粗估不含碎片、通信缓冲、seq² 注意力项与 workspace。DP 每卡整模型、全归约梯度；TP 切层内矩阵/head、每层通信激活；PP 切层、传激活、有气泡；ZeRO 在 DP 组内分片优化器状态（1）、梯度（2）、参数（3）。7B × 16 B = 112 GB；ZeRO-1 保留参数+梯度 28 GB，分片 84/8=10.5，合计 38.5；ZeRO-2 保留参数 14 GB，分片 (14+84)/8=12.25，合计 26.25；ZeRO-3 得 14；叠激活与余量，24 GB 线只容得下 14 GB 那一档。TP 层内通信频繁、要求高带宽互联；PP 靠 micro-batch 填流水线，气泡 (p−1)/(p−1+m) 随 m 下降但受在途激活与显存限制。24 GB 单卡全参 7B 模型状态放不下；LoRA 基座仍是完整 7B（bf16 占 14.0 GB），旁路 1% 是额外参数（7e7 × 16 B ≈ 1.12 GB），模型状态 15.12 GB，加激活 1.07 与余量约 1.62 合 17.81 GB，可行但不免费。C4 的约 14 GB 是推理权重显存，不是本章 112 GB 的训练模型状态；算术事实来自 CPU 复算，真实多卡、NCCL、DeepSpeed/FSDP/Megatron 与 GPU 环境均未验证。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 6–8 小时：L1 约 2–3 小时，L2 约 3–4 小时，L3 约 1–1.5 小时。CPU-only、离线；L1/L2 不需要 GPU、Docker、API key 或云账号。</p>
+<p><strong>下一章问题</strong>：显存和并行算得下之后，真正开始大规模预训练前，海量语料怎么采集、清洗、去重、做质量分类、处理合成数据与许可溯源，怎么防止数据污染？→ C8《预训练数据工程（大规模）》。</p>
+<p>本章写作时主流做法是：显存先按模型状态（参数 + 梯度 + 优化器状态含主权重）估，再估激活与余量；并行策略通常以“数据并行 + ZeRO/FSDP 分片”为基本盘，超大模型再在单机内叠张量并行、跨机叠流水线并行；工具与 API 2–3 年一变，请查最新官方文档：Accelerate <a href="https://huggingface.co/docs/accelerate/index" class="uri">https://huggingface.co/docs/accelerate/index</a>、DeepSpeed <a href="https://www.deepspeed.ai/" class="uri">https://www.deepspeed.ai/</a>、PyTorch FSDP <a href="https://pytorch.org/docs/stable/fsdp.html" class="uri">https://pytorch.org/docs/stable/fsdp.html</a>、Megatron-LM <a href="https://github.com/NVIDIA/Megatron-LM" class="uri">https://github.com/NVIDIA/Megatron-LM</a>、NCCL <a href="https://developer.nvidia.com/nccl" class="uri">https://developer.nvidia.com/nccl</a>（均未验证）。本章估算与算例为构造教学示例，不是集群实测，不含云厂商评测、价格或榜单。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./06-compliance-risk.html" class="pagination-link" aria-label="合规与风险">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">合规与风险</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./08-pretraining-data-engineering.html" class="pagination-link" aria-label="预训练数据工程（大规模）">
+        <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">预训练数据工程（大规模）</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

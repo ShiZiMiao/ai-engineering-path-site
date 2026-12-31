@@ -1,0 +1,2576 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>61&nbsp; Streamlit：网页聊天应用 – AI 工程之路</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../foundation-lower/26-streaming-error-handling.html" rel="next">
+<link href="../foundation-lower/24-prompts-messages.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d193556ccd3e51dbd72d5e27f80cb02a.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-b7998334c215a321d3a4a59857aa05ea.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-8513b3ba14831a6e3b076ab1ea91f556.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-02d273877baf9abc0908aa672a83bcdd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-8513b3ba14831a6e3b076ab1ea91f556.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundation-lower/25-streamlit-chat-app.html"><span class="chapter-number">61</span>&nbsp; <span class="chapter-title">Streamlit：网页聊天应用</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI 工程之路</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI 工程之路：从零到上岗</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第一部：语言与工具</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/01-welcome.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">欢迎来到 AI 工程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/02-command-line.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">命令行与文件（Windows 优先）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/03-python-syntax.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Python 语法核心</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/04-data-structures-and-strings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">数据结构与字符串</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/05-files-exceptions-modules.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">文件、异常与模块</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/06-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Python 调试（含 assert/pytest 入门）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/07-classes-and-objects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">类与对象（核心）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/08-algorithms-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">算法基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/09-advanced-data-structures.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据结构进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/10-git.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Git 与版本控制</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/11-linux-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Linux 基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/12-linux-advanced-remote.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linux 进阶与远程开发</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/13-engineering-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">企业级工程规范</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/14-ai-pair-programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">用 AI 结对编程</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/15-reviewing-ai-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">审 AI 写的代码：从 diff 到上线</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/16-generators-decorators.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">生成器、装饰器与上下文管理器</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/17-concurrency-async.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">并发与异步</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/project-0.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">阶段项目 0：商品清洗 CLI</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/18-advanced-typing-refactor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">类型系统进阶与重构</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-1-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第一部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第二部：数据与数学</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/19-numpy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">NumPy</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/20-pandas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Pandas</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/21-sql-and-databases.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">SQL 与数据库</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/22-visualization-eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">可视化与 EDA</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/23-linear-algebra-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">线性代数直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/24-probability-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">概率统计直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/25-statistical-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">统计推断与实验基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/26-derivatives-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">导数与梯度下降</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-2-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第二部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第三部：机器学习与伦理</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/27-what-is-machine-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">机器学习是什么</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/28-feature-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">特征工程与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/29-model-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">模型评估</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/30-linear-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">线性回归与逻辑回归</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/31-tree-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">树模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/32-unsupervised-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">无监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/33-ai-ethics-privacy-security.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">AI 伦理、隐私与安全基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/34-p1-charter-pricing-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">P1 立项：定价与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/35-p1-implementation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">P1 实现：特征、模型与实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/36-p1-delivery-retrospective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">P1 交付与复盘</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/part-3-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第三部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-upper/graduation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">P1 阶段验收</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第四部：深度学习</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/01-perceptron-to-neural-network.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">从感知机到神经网络</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/02-pytorch-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">PyTorch 入门</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/03-gpu-vram-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">GPU 与显存基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/04-training-debugging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">训练调试</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/05-regularization-optimizers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">正则化、优化器与泛化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/06-cnn.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">CNN 与视觉任务</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/07-sequence-models-nlp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">43</span>&nbsp; <span class="chapter-title">序列模型与 NLP 核心任务</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-4-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第四部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第五部：大模型原理</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/08-attention-transformer.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">44</span>&nbsp; <span class="chapter-title">Attention 与 Transformer</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/09-tokenizer-embedding-huggingface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">45</span>&nbsp; <span class="chapter-title">Tokenizer、Embedding 与 HuggingFace</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/10-pretraining-scaling-law.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">46</span>&nbsp; <span class="chapter-title">预训练与 Scaling Law</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/11-p2-small-gpt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">47</span>&nbsp; <span class="chapter-title">P2 小 GPT</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/12-sft-peft.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">48</span>&nbsp; <span class="chapter-title">SFT 与 PEFT</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/13-rl-alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">49</span>&nbsp; <span class="chapter-title">强化学习与对齐</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/14-llm-evaluation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">50</span>&nbsp; <span class="chapter-title">评测大模型</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/15-inference-local-deployment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">51</span>&nbsp; <span class="chapter-title">推理与本地模型部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/16-reasoning-test-time.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">52</span>&nbsp; <span class="chapter-title">推理模型与测试时计算</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/17-embeddings-contrastive.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">53</span>&nbsp; <span class="chapter-title">嵌入与对比学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/18-vector-retrieval-rerank.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">54</span>&nbsp; <span class="chapter-title">向量检索与 Rerank</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/19-multimodal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">55</span>&nbsp; <span class="chapter-title">多模态</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/20-p3-image-understanding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">56</span>&nbsp; <span class="chapter-title">P3 图片理解</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/21-diffusion-intuition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">57</span>&nbsp; <span class="chapter-title">扩散模型直觉</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/22-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">58</span>&nbsp; <span class="chapter-title">复盘：评测、成本与数据质量</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-5-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第五部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-6.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第六部：对话应用</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/23-http-api-json.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">59</span>&nbsp; <span class="chapter-title">HTTP、API 与 JSON</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/24-prompts-messages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">60</span>&nbsp; <span class="chapter-title">提示与消息：从一次问答到多轮对话</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/25-streamlit-chat-app.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">61</span>&nbsp; <span class="chapter-title">Streamlit：网页聊天应用</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/26-streaming-error-handling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">62</span>&nbsp; <span class="chapter-title">流式输出、错误处理与工程打磨</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-6-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第六部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-7.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第七部：选方向</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/27-direction-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">63</span>&nbsp; <span class="chapter-title">就业方向地图与选册</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/part-7-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第七部回顾</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundation-lower/graduation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">全书毕业验收</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/compute-cost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录五 算力与成本指南</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/algorithm-roadmap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录六 算法练习路线图</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix/employment-map.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录：就业竞争力地图</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#从终端到网页先看终点" id="toc-从终端到网页先看终点" class="nav-link active" data-scroll-target="#从终端到网页先看终点"><span class="header-section-number">61.1</span> 从终端到网页：先看终点</a></li>
+  <li><a href="#streamlit-的重跑模型" id="toc-streamlit-的重跑模型" class="nav-link" data-scroll-target="#streamlit-的重跑模型"><span class="header-section-number">61.2</span> Streamlit 的重跑模型</a></li>
+  <li><a href="#聊天界面把消息列表画成气泡" id="toc-聊天界面把消息列表画成气泡" class="nav-link" data-scroll-target="#聊天界面把消息列表画成气泡"><span class="header-section-number">61.3</span> 聊天界面：把消息列表画成气泡</a></li>
+  <li><a href="#多轮与清空消息列表是唯一真相" id="toc-多轮与清空消息列表是唯一真相" class="nav-link" data-scroll-target="#多轮与清空消息列表是唯一真相"><span class="header-section-number">61.4</span> 多轮与清空：消息列表是唯一真相</a></li>
+  <li><a href="#接上模型页面客户端端点三层" id="toc-接上模型页面客户端端点三层" class="nav-link" data-scroll-target="#接上模型页面客户端端点三层"><span class="header-section-number">61.5</span> 接上模型：页面、客户端、端点三层</a></li>
+  <li><a href="#页面配置与可用性" id="toc-页面配置与可用性" class="nav-link" data-scroll-target="#页面配置与可用性"><span class="header-section-number">61.6</span> 页面配置与可用性</a></li>
+  <li><a href="#工程门把状态逻辑拆出来测" id="toc-工程门把状态逻辑拆出来测" class="nav-link" data-scroll-target="#工程门把状态逻辑拆出来测"><span class="header-section-number">61.7</span> 工程门：把状态逻辑拆出来测</a></li>
+  <li><a href="#收口这个应用离生产级还差什么" id="toc-收口这个应用离生产级还差什么" class="nav-link" data-scroll-target="#收口这个应用离生产级还差什么"><span class="header-section-number">61.8</span> 收口：这个应用离生产级还差什么</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">61</span>&nbsp; <span class="chapter-title">Streamlit：网页聊天应用</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>本章问题</strong>：第 60 章结尾问：对话能在终端里跑通了；怎么把它搬到网页上，让历史留在页面上、连续对话不丢，还能接上第 51 章的本地模型？<br>
+<strong>下一章问题</strong>：页面能聊了，但回复要等整段生成完才出现；网络慢、超时、429、密钥错误怎么办？怎么让回答一个字一个字出来，并把它打磨到可交付？第 62 章。<br>
+<strong>前置</strong>：第 2、5、7、13 章（venv、模块/异常、类、工程门）；第 51 章（Ollama，L2 配置路径）、第 59–60 章（HTTP、messages/多轮）；第 44/45 章只回链。<br>
+<strong>设备</strong>：普通 CPU 笔记本，Windows 优先；Python 3.12；streamlit + requests；无 GPU、无 API key（Ollama 仅 L2 选做）。<br>
+<strong>本章目标</strong>：能做出多轮、Markdown、错误提示的 Streamlit 聊天页面，并说清页面/会话状态/对话服务三层与单用户边界。<br>
+<strong>产出物</strong>：<code>code/shiguang/foundation/ch61/</code>（app/state/client/config/demo_server/tests/README）；<code>book/assets/images/ch61/</code>（2 张图；另 2 张 Mermaid）；<code>review-record/ch61.md</code>；CI <code>ch61.yml</code>。<br>
+<strong>读法</strong>：L1 = §61.1–61.4 + §61.8 + 必做 1–4；L2 = §61.1–61.8 + 必做 5–8 + 工程门；L3 = §61.5 的 Ollama 段/§61.7 的 L3 段 + 至少完成选做 3–4 或挑战 1–3 中的一项，可跳过。</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：原理层：脚本重跑、会话状态、消息列表是应用状态、界面与调用分层、单用户边界。工具层：Streamlit 组件、Ollama 的 OpenAI 兼容层、端口与版本；只给地图与官方链接。</li>
+<li><strong>全书位置</strong>：本章是第 61 章（第六部第 3 章，第 59–62 章）</li>
+<li><strong>概念预算</strong>：C25-1 重跑与会话状态（§61.1–61.4）、C25-2 聊天界面与消息渲染（§61.3–61.4/§61.6）、C25-3 界面与模型调用的分层（§61.5/§61.7）；§61.8 是地图，不设新簇。</li>
+<li><strong>层级</strong>：L1 = §61.1–61.4 + §61.8 + 必做 1–4；L2 = §61.1–61.8 + 必做 5–8 + 工程门；L3 = §61.5 的 Ollama 段/§61.7 的 L3 段 + 至少完成选做 3–4 或挑战 1–3 中的一项。</li>
+<li><strong>工具层</strong>：主线装 <code>streamlit</code> + <code>requests</code>；本章自带离线教学回放服务 <code>demo_server.py</code>；Ollama 只走 L2 配置路径，不引入 FastAPI/React/OpenAI SDK。</li>
+<li><strong>工程门</strong>：第 13 章（<code>.env</code>、ruff、pytest、CI）、第 15 章（review record）；本章做最小工程门，完整打磨在第 62 章。</li>
+<li><strong>写法/数据边界</strong>：教学回放服务不是模型，回复是预置文本；商品沿用 SP001–SP008；不新增平台支付/物流/退款规则；无真实 PII。</li>
+<li><strong>能力边界</strong>：不做流式/错误分类/重试/结构化日志/完整日志策略（第 62 章）；不做持久化/鉴权/部署（方向 A；持久化另有 L3 选做）；不做 RAG/Agent（A1–A3）。</li>
+<li><strong>算力与验证</strong>：CPU-only；L1 离线、无需 API key；Ollama 为 L2 配置路径，未装/未跑标“未实跑”；macOS/Linux 与远端 CI 未验证。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="从终端到网页先看终点" class="level2" data-number="61.1">
+<h2 data-number="61.1" class="anchored" data-anchor-id="从终端到网页先看终点"><span class="header-section-number">61.1</span> 从终端到网页：先看终点</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能启动教学回放服务与 Streamlit 页面；能指出页面上的侧栏、历史气泡、输入框；能说出页面/会话状态/对话服务三层。</p>
+</blockquote>
+<p>第 60 章的最后，终端里已经能这样聊：</p>
+<pre class="text"><code>user&gt; SP001 还在吗？
+assistant: {"item_id":"SP001","intent":"availability",...}
+user&gt; 能便宜点吗？260 行不行？
+assistant: {"item_id":"SP001","intent":"price",...}</code></pre>
+<p>这段对话能跑，但它有三个问题：每次都要敲命令；历史只活在这个终端进程里；给别人看时，对方得先会配环境。网页要解决的不是“再写一个模型”，而是把同一份 <code>messages</code> 放到一个能看见、能点击、能保留历史的壳里。</p>
+<p>这个壳用 <strong>Streamlit</strong>：一个把 Python 脚本变成网页应用的库。类比是“给脚本装一个会自动刷新的网页外壳”——你写 Python，它负责页面、控件和重跑；不用先学 HTML/CSS/JavaScript。</p>
+<p>先看终点。进入 <code>code/shiguang/foundation/ch61/</code>，按 README 建好 venv、装依赖、复制 <code>.env.example</code> 为 <code>.env</code>。终端 A：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>python demo_server<span class="op">.</span><span class="fu">py</span> <span class="op">--</span>port <span class="dv">8767</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>预期输出：</p>
+<pre class="text"><code>教学回放服务已启动：http://127.0.0.1:8767
+它返回预置回复，不是模型；另开终端运行 streamlit run app.py --server.address 127.0.0.1。Ctrl+C 停止。</code></pre>
+<p>终端 B（保持 venv 激活）：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>streamlit run app<span class="op">.</span><span class="fu">py</span> <span class="op">--</span>server<span class="op">.</span><span class="fu">address</span> <span class="dv">127.0</span><span class="op">.</span><span class="dv">0.1</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>浏览器打开 <code>http://127.0.0.1:8501</code>。页面左边是侧栏，显示后端地址、模型名和“清空对话”；主区域是标题、说明、消息气泡和底部输入框。第一次打开还没有消息，页面显示三个示例问题。</p>
+<p><code>--server.address 127.0.0.1</code> 别省：Streamlit 默认绑 <code>0.0.0.0</code>，日志会打印 <code>External URL</code>，同网段可访问；应用没有鉴权，默认等于把「替别人调后端」的入口暴露出去。只监听回环才是本地应用的姿势。</p>
+<p>先别急着读代码，按顺序点一遍：发一句“SP001 还在吗？”，看 assistant 气泡里的 Markdown 列表；再发“能便宜点吗？”，看历史有没有一起带上；点“清空对话”，看页面是否回到空状态；最后按 F5，看历史是不是没了。这四步围绕本章的三个概念：气泡怎么画、历史存在哪、刷新边界在哪。</p>
+<p>这里要先把一个边界说清：<code>demo_server.py</code> <strong>不是模型</strong>。它按 OpenAI 兼容形状接收 <code>messages</code>，按最近一条 user 定意图、商品编号从最近 user 历史解析；不联网、不调用任何模型、不需要 key。它存在的目的，是让“页面 → 客户端 → 端点 → 页面”这条链路在离线环境稳定复跑。真实对话在第 51 章的 Ollama 上验证；第 5 节会给配置。</p>
+<p>图 61.1 是页面的结构：侧栏放会话级操作，主区域放历史与输入。</p>
+<div id="fig-61-1-app-layout" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-61-1-app-layout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/ch61/fig-61-1-app-layout-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-61-1-app-layout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;61.1: 页面结构：侧栏、历史气泡与底部输入框。
+</figcaption>
+</figure>
+</div>
+<p>把这张图拆成三层，本章就三件事：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>层</th>
+<th>负责</th>
+<th>本章概念</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>页面层</td>
+<td>画标题、气泡、输入框；接收点击</td>
+<td>C25-2 聊天界面与消息渲染</td>
+</tr>
+<tr class="even">
+<td>会话状态层</td>
+<td>保存这一轮会话的 <code>messages</code></td>
+<td>C25-1 重跑与会话状态</td>
+</tr>
+<tr class="odd">
+<td>对话服务层</td>
+<td>接收 <code>messages</code>，返回 assistant 文本</td>
+<td>C25-3 界面与模型调用的分层</td>
+</tr>
+</tbody>
+</table>
+<p>页面层不知道 HTTP，客户端不知道 Streamlit 控件，配置层不知道两边怎么画。三层分开，换后端才不用改页面。</p>
+<p>这三层也是本章的难点：页面每次重跑、会话状态要自己管、后端地址要能配置。难点不在模型，在这三件工程事。</p>
+<p><strong>把这一节带走的一句话：网页聊天不是新协议，是同一份 messages 加一个界面和一份会话状态。</strong></p>
+</section>
+<section id="streamlit-的重跑模型" class="level2" data-number="61.2">
+<h2 data-number="61.2" class="anchored" data-anchor-id="streamlit-的重跑模型"><span class="header-section-number">61.2</span> Streamlit 的重跑模型</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能解释“一次交互，脚本从头跑”；能区分局部变量与 <code>st.session_state</code>；能初始化、读取、清空会话状态；能说清重跑与 F5 的边界。</p>
+</blockquote>
+<p>Streamlit 最反直觉的一点：<strong>每次交互，脚本都从头执行一遍</strong>。你点按钮、按回车、改选项，Streamlit 不是“只更新那个控件”，而是把整个 <code>app.py</code> 从上到下重新跑一次，再把新页面推给浏览器。</p>
+<p>先看一个反例。假设页面里写：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 反例：历史放在局部变量</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>count <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> st.button(<span class="st">"+1"</span>):</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    count <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>st.write(count)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>点“+1”时，脚本重跑：<code>count = 0</code> 先执行，<code>count += 1</code> 变成 1，页面显示 1；再点一次，又是 <code>count = 0</code>，还是显示 1。不是按钮没生效，是变量每次都被重新创建。</p>
+<p><code>st.button</code> 的返回值也只在“被点击的那一次重跑”里是 <code>True</code>；没有点击时，它返回 <code>False</code>。所以不要把“按钮状态”当成持久状态，它只是这一次运行的输入。</p>
+<p>正例是把状态放进 <code>st.session_state</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 正例：状态放进 session_state</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">"count"</span> <span class="kw">not</span> <span class="kw">in</span> st.session_state:</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    st.session_state.count <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> st.button(<span class="st">"+1"</span>):</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    st.session_state.count <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>st.write(st.session_state.count)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>st.session_state</code> 提供的就是<strong>会话状态</strong>（session state）：一个按浏览器会话隔离的字典式对象。同一个标签页里的重跑共享它；换一个标签页、按 F5，就是新会话，里面的东西重新开始。</p>
+<p>为什么不能把 <code>messages</code> 写成全局变量？全局变量会被所有访问者共享，A 的聊天记录可能出现在 B 的页面；<code>session_state</code> 按会话隔离，是隐私边界。</p>
+<p>初始化也有个小坑：不要每次重跑都重置。写成 <code>if "messages" not in st.session_state:</code>，只在第一次创建；如果无条件 <code>st.session_state.messages = new_messages()</code>，每次交互都会把历史清空，页面看起来像“模型失忆”。</p>
+<p>图 61.2 把这个循环画出来：左边是一次交互的四步，右边是 <code>session_state</code> 这个“储物柜”。</p>
+<div id="fig-61-2-rerun-state" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-61-2-rerun-state-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/ch61/fig-61-2-rerun-state-light.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-61-2-rerun-state-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;61.2: 交互触发脚本重跑：局部变量重置，session_state 保留。
+</figcaption>
+</figure>
+</div>
+<p>本章的聊天历史就是这个储物柜里的一项：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># app.py（节选）</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">"messages"</span> <span class="kw">not</span> <span class="kw">in</span> st.session_state:</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    st.session_state.messages <span class="op">=</span> state.new_messages()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>只在第一次运行时初始化；之后每次重跑都复用同一份列表。<code>new_messages()</code> 返回 <code>[{"role": "system", "content": SYSTEM_PROMPT}]</code>，system 是应用配置，不是聊天历史，所以它固定在第一位。</p>
+<p>还有一个常用动作是 <code>st.rerun()</code>：它主动结束当前这次运行，让脚本立刻从头再跑一遍。清空对话时会用到：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># app.py（节选）</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> st.sidebar.button(<span class="st">"清空对话"</span>):</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    st.session_state.messages <span class="op">=</span> state.clear_messages()</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    st.rerun()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>没有 <code>st.rerun()</code> 也能清空状态，但当前这次运行已经画过的气泡可能还留在页面上，看起来像“没清干净”。重置状态后立刻重跑，页面从空状态重新画。</p>
+<p><code>st.rerun()</code> 只重跑当前会话，不新开会话，也不丢 <code>session_state</code>；别把它和 F5 混为一谈。</p>
+<p><strong>这里必须说清一条边界</strong>：<code>session_state</code> 是内存状态。同一浏览器会话内，交互重跑不丢；按 F5、新开标签页、换浏览器，都会开新会话，历史丢失。本章不做持久化；要把历史存到磁盘或数据库，是 L3 选做，生产方案不在基础册。</p>
+<p><strong>把这一节带走的一句话：页面每次重跑，状态放 session_state；局部变量活不过一次交互。</strong></p>
+</section>
+<section id="聊天界面把消息列表画成气泡" class="level2" data-number="61.3">
+<h2 data-number="61.3" class="anchored" data-anchor-id="聊天界面把消息列表画成气泡"><span class="header-section-number">61.3</span> 聊天界面：把消息列表画成气泡</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能用 <code>st.chat_message</code>/<code>st.chat_input</code> 渲染历史与当前轮；能解释组件不保存历史；能渲染 Markdown；知道不要开 <code>unsafe_allow_html</code>。</p>
+</blockquote>
+<p>有了状态，页面就做两件事：把历史画出来，把新输入接进来。Streamlit 提供了两个聊天组件：<code>st.chat_message</code>（聊天消息组件）画一个带角色的气泡，<code>st.chat_input</code>（聊天输入组件）在页面底部放一个输入框。</p>
+<p>渲染历史的代码很短：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># app.py（节选）</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> message <span class="kw">in</span> state.visible_messages(st.session_state.messages):</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> st.chat_message(message[<span class="st">"role"</span>]):</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        st.markdown(message[<span class="st">"content"</span>])</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>state.visible_messages()</code> 过滤掉 system，只留 user/assistant；<code>with st.chat_message(role)</code> 打开一个气泡容器；<code>st.markdown</code> 把 <code>content</code> 渲染成富文本。模型回复里如果有列表、加粗、代码块，都会按 Markdown 显示。</p>
+<p>第一个参数是角色名；传 <code>user</code>/<code>assistant</code> 会得到默认头像与对齐。一个容器放一条消息，历史重画时顺序稳定。</p>
+<p>教学回放里有一条回复长这样：</p>
+<pre class="text"><code>**SP001** 机械键盘 87键 箱说齐全
+- 成色：九成新
+- **挂牌价**：300 元
+- 说明：议价需要和卖家确认；我可以帮你转人工客服。</code></pre>
+<p>SP001 回复末尾还有一个围栏代码块，用来验证代码块渲染。</p>
+<p><code>st.markdown</code> 会把以 <code>-</code> 开头的行渲染成列表，把 <code>**加粗**</code> 渲染成粗体，把反引号里的内容渲染成行内代码。模型输出是不是 Markdown，取决于提示词与模型；页面能做的，是把它当 Markdown 渲染，而不是把星号和短横线原样显示。</p>
+<p><code>st.chat_message</code> <strong>不保存历史</strong>。它只是一个容器：这次运行画了，下次重跑不画就没了。历史始终在 <code>st.session_state.messages</code> 里；组件只是把列表“投影”到页面上。把这一点记反，就会写出“气泡还在，历史没了”或“历史还在，气泡重复”的 bug。</p>
+<p>当前轮的输入用 <code>st.chat_input</code>：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># app.py（节选）</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> prompt <span class="op">:=</span> st.chat_input(<span class="st">"问问 SP001 的成色或价格…"</span>):</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    text <span class="op">=</span> prompt.strip()</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    st.session_state.messages <span class="op">=</span> state.append_user(st.session_state.messages, text)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> st.chat_message(<span class="st">"user"</span>):</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>        st.markdown(text)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> st.chat_message(<span class="st">"assistant"</span>):</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> st.spinner(<span class="st">"正在回复…"</span>):</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>            result <span class="op">=</span> chat(st.session_state.messages)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        st.markdown(result.text)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    st.session_state.messages <span class="op">=</span> state.append_assistant(</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>        st.session_state.messages, result.text</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>顺序很重要：先把 user 追加进历史，再调模型，这样请求里才带着当前问题；拿到 assistant 文本后，先画出来，再追加进历史。下一次重跑，历史循环会把这两条一起画出来。当前轮不需要额外 <code>st.rerun()</code>；清空按钮才需要。</p>
+<p>上面这段先省略了错误分支，复制时不要把它当成完整实现；§61.5 会把 <code>try/except ChatError</code> 补进同一个位置。主路径先看懂，再把失败路径接上。</p>
+<p>为什么不会重复画？下一次重跑时 <code>st.chat_input</code> 返回 <code>None</code>，<code>if</code> 不进入；页面只走历史循环。当前轮手动补画，下一次从历史重画，不会同时生效。</p>
+<p><code>st.chat_input</code> 固定在底部，返回字符串或 <code>None</code>；本章只放一个输入框，空输入 <code>strip()</code> 后不追加。</p>
+<p><code>st.spinner</code> 只是等待提示，不改变请求。模型调用是同步的，回复没回来之前，这次脚本就停在这里；第 62 章会把它换成流式。</p>
+<p><strong>Markdown 是渲染，不是执行。</strong> <code>st.markdown</code> 默认不渲染原始 HTML（<code>unsafe_allow_html=False</code>）。不要为了“好看”打开 <code>unsafe_allow_html=True</code>：模型输出是不可信内容，用户也可能把 HTML 粘进对话。完整的输出护栏在第 60 章；本章只守住“默认不开”这条线。</p>
+<p><strong>把这一节带走的一句话：聊天界面 = 历史列表 + 两个角色气泡 + 一个输入框；组件只负责画。</strong></p>
+</section>
+<section id="多轮与清空消息列表是唯一真相" class="level2" data-number="61.4">
+<h2 data-number="61.4" class="anchored" data-anchor-id="多轮与清空消息列表是唯一真相"><span class="header-section-number">61.4</span> 多轮与清空：消息列表是唯一真相</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：能维护完整 <code>messages</code>（system 首位）；能清空但保留 system；能说清会话隔离与 F5 边界；能列出三个常见 bug。</p>
+</blockquote>
+<p>第 60 章已经讲过：对话接口无状态，每次请求都要把 <code>system + 历史 + 当前 user</code> 重新发一遍。网页只是把这份列表从终端变量搬进 <code>session_state</code>。</p>
+<p><code>state.py</code> 把状态操作写成纯函数，页面只负责调用：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># state.py（节选）</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> new_messages() <span class="op">-&gt;</span> <span class="bu">list</span>[Message]:</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [{<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: SYSTEM_PROMPT}]</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> append_user(messages: <span class="bu">list</span>[Message], text: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">list</span>[Message]:</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [<span class="op">*</span>messages, {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: text}]</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> append_assistant(messages: <span class="bu">list</span>[Message], text: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">list</span>[Message]:</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [<span class="op">*</span>messages, {<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: text}]</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clear_messages() <span class="op">-&gt;</span> <span class="bu">list</span>[Message]:</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> new_messages()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>Message</code> 只是 <code>dict[str, str]</code> 的别名，不是新类型；完整实现还会拒绝空串。</p>
+<p>这些函数都返回新列表，不修改入参。这样做有两个好处：测试可以直接断言“旧列表没变”；页面里也不会出现“一边遍历一边追加”的隐蔽 bug。</p>
+<p>这份列表有三条不变式：system 永远在第一位；user 与 assistant 按时间顺序排列；每条消息都有非空的 <code>content</code>（<code>append_*</code> 拒绝空串，assistant 空内容由页面报错且不追加）。页面渲染时跳过 system，请求时带着 system。把这三条守住，多轮就不会出现“角色错位”或“模型把自己的上一条当成用户”的问题。</p>
+<p>历史不是免费的。第 60 章讲过：每一轮都要把 system、历史与当前 user 重新发一遍；轮次越多，prompt token 越多。本章不实现 <code>fit_history</code> 裁剪，因为页面只有 3–5 轮教学对话；真要做长对话，回链第 60 章的预算与裁剪，别在页面里随手截断字符串。</p>
+<p>清空对话只清历史，不清 system：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># app.py（节选）</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> st.sidebar.button(<span class="st">"清空对话"</span>):</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    st.session_state.messages <span class="op">=</span> state.clear_messages()</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    st.rerun()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>为什么不能把 <code>messages</code> 直接设成 <code>[]</code>？因为下一次请求需要 system。system 是你的岗位说明，不是某一轮聊天；清空对话是“换一个话题”，不是“换一个应用”。如果连 system 都删了，模型会失去角色与规则，页面看起来还能聊，行为已经变了。</p>
+<p>“清空”和“新会话”也不是一回事。本章的“清空对话”是把当前会话的历史归零，标签页还是同一个，<code>session_state</code> 还是同一个；新开标签页是另一个会话，里面没有旧历史。前者是应用内的操作，后者是浏览器层的隔离。两者都能让对话重新开始，但边界不同。</p>
+<p>会话隔离也要说清。两个浏览器标签页各有自己的 <code>session_state</code>；在 A 标签聊 SP001，B 标签不会看到。F5 会开新会话，历史丢失；这不是 bug，是内存状态的边界。本章说的“连续对话不丢”，指同一会话内的重跑；跨刷新持久化不在本章。</p>
+<p>三个常见 bug：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>现象</th>
+<th>原因</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>追问“它多少钱”时模型不知道指哪件商品</td>
+<td>只发了最新一句，没带历史</td>
+<td>发完整 <code>messages</code>，不是 <code>[system, 当前 user]</code></td>
+</tr>
+<tr class="even">
+<td>页面上出现一个 system 气泡</td>
+<td>渲染时没过滤 system</td>
+<td>用 <code>visible_messages()</code> 或 <code>messages[1:]</code></td>
+</tr>
+<tr class="odd">
+<td>清空后第一句话就报错/角色变了</td>
+<td>把 system 也清了</td>
+<td><code>clear_messages()</code> 返回 <code>new_messages()</code></td>
+</tr>
+</tbody>
+</table>
+<p>三个 bug 的共同点：把页面看到的当成状态里存的；改状态前先问下一次请求需要什么。</p>
+<p>换买家、换商品、话题完全变了，就清空或新建会话；历史是应用状态，隔离由应用负责。</p>
+<p>用户原文进了 <code>messages</code>，是对话需要；但不要把它顺手写进日志、URL 参数或侧栏。第 60 章讲过 PII 最小化：页面只需要把消息发给端点，不需要把消息复制到别处。本章的客户端只记录错误类型与状态码，不记录消息内容；完整日志策略在第 62 章。</p>
+<p><strong>把这一节带走的一句话：历史只存一处；清空是换话题，不是换应用。</strong></p>
+</section>
+<section id="接上模型页面客户端端点三层" class="level2" data-number="61.5">
+<h2 data-number="61.5" class="anchored" data-anchor-id="接上模型页面客户端端点三层"><span class="header-section-number">61.5</span> 接上模型：页面、客户端、端点三层</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能说清页面/客户端/配置的分工；能用 <code>.env</code> 切换教学回放与 Ollama；能处理最小连接失败；知道 base 不带 <code>/v1</code>、Ollama 首次加载要放宽超时。</p>
+</blockquote>
+<p>页面里没有 <code>requests.post</code>。它只调用一个函数：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># app.py（节选）</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> chat(st.session_state.messages)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>chat()</code> 在 <code>chat_client.py</code>，负责拼请求、发 HTTP、解析响应、抛 <code>ChatError</code>。这段客户端在第 60 章已经写过；第 59 章讲过 HTTP/状态码/超时，这里不重讲，只保留本章需要的最小形状：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># chat_client.py（节选）</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>payload <span class="op">=</span> {</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"model"</span>: config.chat_model(),</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"messages"</span>: messages,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"temperature"</span>: <span class="fl">0.0</span>,</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"max_tokens"</span>: config.max_output_tokens(),</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>resp <span class="op">=</span> requests.post(</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"</span><span class="sc">{</span>config<span class="sc">.</span>chat_base()<span class="sc">}</span><span class="ss">/v1/chat/completions"</span>,</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    json<span class="op">=</span>payload,</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    headers<span class="op">=</span>headers,</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    timeout<span class="op">=</span>config.timeout_s(),</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>text <span class="op">=</span> resp.json()[<span class="st">"choices"</span>][<span class="dv">0</span>][<span class="st">"message"</span>][<span class="st">"content"</span>]</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>配置在 <code>config.py</code>，从 <code>.env</code> 读这些值：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>变量</th>
+<th>作用</th>
+<th>教学回放默认</th>
+<th>Ollama 示例</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>SHIGUANG_CHAT_BASE</code></td>
+<td>端点地址，<strong>不带 <code>/v1</code></strong></td>
+<td><code>http://127.0.0.1:8767</code></td>
+<td><code>http://127.0.0.1:11434</code></td>
+</tr>
+<tr class="even">
+<td><code>SHIGUANG_CHAT_MODEL</code></td>
+<td>请求里的 <code>model</code></td>
+<td><code>teaching-chat</code></td>
+<td><code>qwen2.5:0.5b</code>（以 <code>ollama list</code> 为准）</td>
+</tr>
+<tr class="odd">
+<td><code>SHIGUANG_CHAT_API_KEY</code></td>
+<td>需要时放 <code>Authorization</code></td>
+<td>空</td>
+<td>通常空；若端点要求，用占位 <code>ollama</code></td>
+</tr>
+<tr class="even">
+<td><code>SHIGUANG_CHAT_TIMEOUT</code></td>
+<td>请求超时（秒）</td>
+<td><code>10</code></td>
+<td><code>60</code>（首次加载可能更久）</td>
+</tr>
+<tr class="odd">
+<td><code>SHIGUANG_MAX_OUTPUT_TOKENS</code></td>
+<td>请求的 <code>max_tokens</code> 默认值</td>
+<td><code>256</code></td>
+<td><code>256</code>（按模型/任务调整）</td>
+</tr>
+</tbody>
+</table>
+<p>base 不带 <code>/v1</code> 是本章最容易踩的坑：客户端会自己拼 <code>/v1/chat/completions</code>。写成 <code>http://127.0.0.1:11434/v1</code>，请求就变成 <code>/v1/v1/chat/completions</code>，通常直接 404。</p>
+<p>配置的读取顺序是“环境变量优先于 <code>.env</code>”。这样测试可以用环境变量覆盖，部署时也可以不改文件；<code>.env</code> 只是本地默认值。<code>.env</code> 不要入库，仓库只留 <code>.env.example</code>；页面只显示 base/model，不显示 key。</p>
+<p>教学回放服务的形状与真实接口一致：请求里有 <code>model</code>/<code>messages</code>/<code>temperature</code>/<code>max_tokens</code>，响应里取 <code>choices[0].message.content</code>，<code>usage</code> 是教学估算。它返回的是自然语言预置回复，不是第 60 章抽取服务的 JSON；这样页面首屏才像聊天，而不是像调试窗口。</p>
+<p>它的回复覆盖 8 件商品的简单查询，最常用的是 SP001 机械键盘、SP003 降噪耳机、SP007 布艺沙发，以及议价、未知商品和人工客服回退。问法超出这些关键词，它会明确说“只准备了少量回复”，不会假装懂所有商品。退款、投诉、配送、发票、个人信息这类敏感话题优先转人工，不返回商品信息。这是教学夹具的诚实边界：它验证的是页面链路，不是模型能力。</p>
+<p>接第 51 章的 Ollama 时，先确认本机有模型：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>ollama list</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>然后把 <code>.env</code> 改成：</p>
+<pre class="text"><code>SHIGUANG_CHAT_BASE=http://127.0.0.1:11434
+SHIGUANG_CHAT_MODEL=qwen2.5:0.5b
+SHIGUANG_CHAT_TIMEOUT=60</code></pre>
+<p><code>qwen2.5:0.5b</code> 是第 51 章的示例 tag；tag、量化标签与许可证以 <code>ollama list</code> 和模型页为准。Ollama 的 OpenAI 兼容层与原生 <code>/api/chat</code> 形状不同；本章主路径用兼容层，原生适配是 L3 挑战。首次加载可能超过 10 秒，所以示例把 timeout 调到 60；如果端点要求 Authorization，用 <code>SHIGUANG_CHAT_API_KEY=ollama</code> 占位，不要填真实密钥。</p>
+<p>为什么主路径用兼容层？第 60 章的 <code>chat_client</code> 按 <code>messages</code>/<code>choices</code>/<code>usage</code> 写，换 Ollama 只改 base/model；原生 <code>/api/chat</code> 的字段不同，适配器是 L3 契约对照。先把同一份 messages 接两个端点跑通。</p>
+<p>切换后端只改 <code>.env</code>，<code>app.py</code> 一行不改。这就是 C25-3 的分层：页面不知道 HTTP，客户端不知道控件，配置不知道两边怎么画。换 Ollama、换教学回放、换任意 OpenAI 兼容端点，改的是最外面那层配置；改完必须重启 <code>streamlit run app.py --server.address 127.0.0.1</code>，<code>.env</code> 不会热加载。</p>
+<p>失败时页面只做最小处理：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># app.py（节选）</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> chat(st.session_state.messages)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> ChatError <span class="im">as</span> exc:</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    st.error(<span class="ss">f"调用失败：</span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    st.caption(<span class="st">"检查 demo_server 是否在运行，或 .env 的 base/model 是否正确。"</span>)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    st.markdown(result.text)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    st.session_state.messages <span class="op">=</span> state.append_assistant(</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>        st.session_state.messages, result.text</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>失败时<strong>不追加假 assistant</strong>，也不自动重发上一条。用户消息留在历史里，页面显示错误；是修服务、改配置还是清空重来，由用户决定。429/401/超时分类、重试、退避、结构化日志都在第 62 章；本章只保证“失败可见，不伪装成功”。</p>
+<p>失败后历史里会留下这条 user；本章不自动合并、也不自动重发。修好服务后，先点“清空对话”再继续，或者按第 62 章的重试逻辑处理。不要为了“看起来连续”偷偷把错误吞掉。</p>
+<p>排查时先看错误落在哪一层：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>现象</th>
+<th>多半是哪层</th>
+<th>先查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>connection_error</code> / 连接失败</td>
+<td>端点没起或端口不对</td>
+<td>demo server 是否在 8767；<code>.env</code> 的 base</td>
+</tr>
+<tr class="even">
+<td>404</td>
+<td>路径拼错</td>
+<td>base 是否多写了 <code>/v1</code></td>
+</tr>
+<tr class="odd">
+<td>401/403</td>
+<td>鉴权</td>
+<td>端点是否要 key；占位值是否被拒</td>
+</tr>
+<tr class="even">
+<td>超时</td>
+<td>模型首次加载或生成太慢</td>
+<td>调大 timeout；先命令行预热</td>
+</tr>
+<tr class="odd">
+<td>200 但页面空白</td>
+<td>响应形状不对</td>
+<td><code>choices[0].message.content</code> 是否存在</td>
+</tr>
+<tr class="even">
+<td>Markdown 显示成星号</td>
+<td>渲染成了纯文本</td>
+<td>是否用了 <code>st.markdown</code>，而不是 <code>st.text</code></td>
+</tr>
+</tbody>
+</table>
+<p>这张表只做“先查什么”，不做完整错误分类。第 62 章会把 429、5xx、超时、密钥错误分开处理，并加日志与重试。</p>
+<p>图 61.3 是一次发送经过的层：页面追加 user，客户端发请求，端点返回 assistant，页面再追加并渲染。</p>
+<div id="fig-61-3-mermaid" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-61-3-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/ch61/fig-61-3-mermaid.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-61-3-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;61.3: 一次发送的消息流：页面 → 客户端 → 端点 → 页面；历史在页面侧追加。
+</figcaption>
+</figure>
+</div>
+<p>图 61.4 把三层放在一起：页面只依赖 <code>chat()</code>，客户端只依赖配置，端点可替换。</p>
+<div id="fig-61-4-mermaid" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-61-4-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../assets/images/ch61/fig-61-4-mermaid.svg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-61-4-mermaid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;61.4: 页面、客户端、配置与端点：换后端只改配置，不改页面。
+</figcaption>
+</figure>
+</div>
+<p><strong>L3（可跳过）</strong>：在 Ollama 上跑同一 3 轮，记录首次加载、总延迟、<code>usage</code> 是否返回、回复风格；与教学回放对比。真机读数随模型/版本/硬件变化，不写模型排名。本书未附 Ollama 实测读数；未跑就标“未实跑”。</p>
+<p><strong>把这一节带走的一句话：页面只调用一个 <code>chat(messages)</code>；换后端只改配置，不改界面。</strong></p>
+</section>
+<section id="页面配置与可用性" class="level2" data-number="61.6">
+<h2 data-number="61.6" class="anchored" data-anchor-id="页面配置与可用性"><span class="header-section-number">61.6</span> 页面配置与可用性</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能用 <code>st.set_page_config</code> 设标题/图标/布局；能搭侧栏与空状态；能显示可选 usage；知道默认主题与产品化的边界。</p>
+</blockquote>
+<p>页面能跑之后，再加一点“像应用”的东西。第一件事是<strong>页面配置</strong>（page config）：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># app.py（节选）</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>st.set_page_config(</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    page_title<span class="op">=</span><span class="st">"拾光集市 · 客服对话（教学）"</span>,</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    page_icon<span class="op">=</span><span class="st">"💬"</span>,</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    layout<span class="op">=</span><span class="st">"centered"</span>,</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>st.set_page_config</code> 必须是脚本里第一个 Streamlit 命令，而且只能调用一次。它设置浏览器标签标题、图标和布局；放在 <code>st.title</code> 之后就晚了。它不改变模型行为，只改变页面外壳。</p>
+<p>“第一个 Streamlit 命令”不等于“第一行 Python”。在它之前读 <code>.env</code>、导入模块都可以；只要不调用 <code>st.title</code>、<code>st.sidebar</code> 这类会输出页面的函数。把配置加载放在最前面，页面配置紧随其后，是本章的顺序。</p>
+<p>第二件事是<strong>侧栏</strong>（sidebar，页面侧边的控制区）。本章的侧栏只放三类信息：</p>
+<ul>
+<li>当前后端：<code>base</code> 与 <code>model</code>，方便确认自己接的是回放还是 Ollama。</li>
+<li>清空对话：一个按钮，重置 <code>messages</code> 并重跑。</li>
+<li>边界说明：单用户、本地运行、历史只在当前浏览器会话。</li>
+</ul>
+<p>不要显示 <code>SHIGUANG_CHAT_API_KEY</code>。即使本地端点不校验 key，也没有必要把密钥放到页面上；页面是给人看的，不是给调试器看的。</p>
+<p>侧栏只放会话级操作与身份信息：后端、清空、页面边界；商品列表、模型参数、评测结果不进侧栏。</p>
+<p>第三件事是<strong>空状态</strong>（empty state，还没有消息时的引导）。还没有消息时，页面不要只有一片空白；给三个示例问题，读者知道能问什么：</p>
+<pre class="text"><code>SP001 还在吗？
+SP001 成色怎么样？
+SP001 能便宜点吗？</code></pre>
+<p>有历史之后，空状态让位给气泡列表。空状态不是新概念，它只是“历史为空时画什么”的一个分支。</p>
+<p>示例问题先做成文本，不做可点击按钮。按钮要处理点击、把问题塞进状态、再触发重跑，会把“空状态”变成另一个状态机；本章先把历史与输入跑顺，可点击示例留作 L3 加练。文本示例已经足够告诉读者“能问什么”。</p>
+<p>第四件事是<strong>加载指示</strong>（spinner，等待时的提示）。模型调用期间显示 <code>st.spinner("正在回复…")</code>；回复回来后在 assistant 气泡里渲染 Markdown。<code>usage</code> 可选显示：教学回放的数字是估算，Ollama 不返回就不显示，不伪造 0。</p>
+<p><code>usage</code> 不是装饰，它是第 60 章 token 预算的回链：看到 prompt token 随轮次增长，才知道“多轮不是免费的”。但本章不拿它算账；教学回放的估算是 CJK 字符 1 token，其他字符约 4 个 1 token，和真实 tokenizer 不同。要算成本，用真实接口返回的 <code>usage</code> 与价目表，别拿估算写账单。</p>
+<p>页面底部再写一句边界：</p>
+<pre class="text"><code>教学演示；F5/新标签页会开新会话，历史会丢失。</code></pre>
+<p>本章只用 Streamlit 默认主题，不写自定义 CSS；“像 DeepSeek 网页端”指有历史、气泡、输入框与等待提示的交互，不是像素级复刻。深度美化、主题、响应式布局不在基础册。</p>
+<p><strong>把这一节带走的一句话：可用性是把状态、入口和边界摆清楚；产品化是另一回事。</strong></p>
+</section>
+<section id="工程门把状态逻辑拆出来测" class="level2" data-number="61.7">
+<h2 data-number="61.7" class="anchored" data-anchor-id="工程门把状态逻辑拆出来测"><span class="header-section-number">61.7</span> 工程门：把状态逻辑拆出来测</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能为 <code>state</code>/<code>config</code>/<code>chat_client</code> 写最小测试；能跑 ruff/format/compileall/pytest；能按手动清单验证 UI；知道 AppTest 是 L3。</p>
+</blockquote>
+<p>UI 不好测，所以本章把能测的逻辑从页面里拆出来。<code>state.py</code> 是纯函数，不依赖 Streamlit；<code>config.py</code> 读环境变量与 <code>.env</code>（环境变量优先）；<code>chat_client.py</code> 只依赖一个 HTTP 端点。页面 <code>app.py</code> 只剩“读状态、画组件、调函数”。</p>
+<p>拆的时候按“会不会变”来分：消息的追加与清空会变，放进 <code>state.py</code>；后端地址与模型名会变，放进 <code>config.py</code>；HTTP 细节会变，放进 <code>chat_client.py</code>；页面的标题、侧栏、空状态也会变，但它们不影响逻辑，留在 <code>app.py</code>。测试只盯前三个，页面靠手动清单。</p>
+<p>先测状态：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># tests/test_state.py（节选）</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_append_user_and_assistant_are_pure() <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    messages <span class="op">=</span> new_messages()</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    after_user <span class="op">=</span> append_user(messages, <span class="st">"SP001 还在吗？"</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="bu">len</span>(messages) <span class="op">==</span> <span class="dv">1</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    after_assistant <span class="op">=</span> append_assistant(after_user, <span class="st">"还在。"</span>)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="bu">len</span>(after_user) <span class="op">==</span> <span class="dv">2</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>这条测试验证 <code>append_*</code> 没有修改旧列表；另一条 <code>test_clear_keeps_system</code> 验证清空保留 system。配置测试验证“环境变量优先于 <code>.env</code>”；客户端测试用 <code>demo_server.serve(port=0)</code> 起一个临时端口，不依赖固定 8767，也不依赖网络。</p>
+<p>为什么用临时端口？因为测试可能在 CI 或本机并行跑，固定端口会互相抢；<code>port=0</code> 让操作系统分配一个空闲端口，测试结束就关。客户端测试还应该有一条“连不上”的用例：把 base 指到一个关闭的端口，断言抛出 <code>ChatError</code> 且 <code>retryable=True</code>。这样页面上的 <code>st.error</code> 分支至少有一条离线证据。</p>
+<p>手动 UI 清单放在 <code>CHECKLIST.md</code>，至少走一遍：</p>
+<ol type="1">
+<li>发 3 轮，确认历史增长、system 仍在首位。</li>
+<li>确认 assistant 的 Markdown 列表正常渲染。</li>
+<li>点清空，确认只剩 system、页面回到空状态。</li>
+<li>按 F5，确认历史丢失，并能解释这是 <code>session_state</code> 的边界。</li>
+<li>停掉 demo_server 再发一条，确认出现 <code>st.error</code>，没有假 assistant。</li>
+<li>改 <code>.env</code> 的 base/model，重启页面，确认 <code>app.py</code> 不用改。</li>
+</ol>
+<p>这 6 条各对应一个验收点：多轮/状态、Markdown、清空、F5、错误、分层。清单写进 <code>CHECKLIST.md</code>，跑完再勾；没跑不要勾。</p>
+<p>工程门命令：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>ruff check <span class="op">.</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>ruff format <span class="op">--</span>check <span class="op">.</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m compileall <span class="op">-</span>q <span class="op">.</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>pytest</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>四个命令各管一段：<code>ruff check</code> 查未使用导入、明显错误与导入顺序；<code>ruff format --check</code> 查格式；<code>compileall</code> 查语法；<code>pytest</code> 查行为。它们都不能证明页面在浏览器里好看、好点；所以 <code>CHECKLIST.md</code> 不能省。自动检查与手动清单各管一半，缺一半都不算工程门。</p>
+<p>本章不做 <code>AppTest</code> 的硬验收。<code>streamlit.testing.v1.AppTest</code> 可以自动点按钮、读组件，但它是另一套 API，且 UI 自动化不是本章核心；放在 L3/挑战，第 62 章再决定是否纳入工程门。CI 只跑静态检查与离线单测，不跑浏览器；手动清单负责 UI。</p>
+<p><code>RUNS.md</code> 记录实际跑过的命令与结果，<code>review-record/ch61.md</code> 记录 AI 生成代码的审查、测试范围与未验证项。两者都不写“已验证”来掩盖没跑的东西：Ollama 未装就写“未实跑”，macOS/Linux 没跑就写“未验证”，远端 CI 没触发就写“未触发”。工程门的意义是让下一个人能复跑，不是让交付看起来漂亮。</p>
+<p>README、<code>.env.example</code>、<code>review-record/ch61.md</code>、CI <code>ch61.yml</code> 都属于最小工程门。第 62 章会把错误分类、结构化日志、配置校验、测试矩阵、安全清单和上线前检查补齐；本章不提前做。</p>
+<p><strong>把这一节带走的一句话：UI 难测，就把状态与请求拆成纯函数；页面只做薄薄一层。</strong></p>
+</section>
+<section id="收口这个应用离生产级还差什么" class="level2" data-number="61.8">
+<h2 data-number="61.8" class="anchored" data-anchor-id="收口这个应用离生产级还差什么"><span class="header-section-number">61.8</span> 收口：这个应用离生产级还差什么</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：能复述三簇；能填“有/没有”边界表；能说出第 62 章（流式/错误）与方向 A（生产架构）各补什么；能说清毕业挂靠。</p>
+</blockquote>
+<p>这一章就三件事：</p>
+<ul>
+<li><strong>C25-1 重跑与会话状态</strong>：每次交互脚本从头跑；局部变量重置；<code>session_state</code> 按浏览器会话保留；F5/新标签页会丢历史。</li>
+<li><strong>C25-2 聊天界面与消息渲染</strong>：<code>chat_message</code>/<code>chat_input</code> 只负责画；消息列表是唯一真相；Markdown 默认不渲染原始 HTML。</li>
+<li><strong>C25-3 界面与模型调用的分层</strong>：页面调 <code>chat(messages)</code>；客户端管 HTTP；配置管 base/model/timeout；换后端只改配置。</li>
+</ul>
+<p>把能力边界写成表：</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>能力</th>
+<th>本章</th>
+<th>还差什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>多轮对话</td>
+<td>有；<code>session_state.messages</code></td>
+<td>跨刷新持久化（本章 L3 选做）</td>
+</tr>
+<tr class="even">
+<td>Markdown</td>
+<td>有；<code>st.markdown</code></td>
+<td>更细的渲染与安全策略（方向 A4）</td>
+</tr>
+<tr class="odd">
+<td>清空对话</td>
+<td>有；保留 system</td>
+<td>多会话管理（L3）</td>
+</tr>
+<tr class="even">
+<td>页面配置</td>
+<td>有；标题/图标/布局/侧栏</td>
+<td>自定义主题、响应式（不在基础册）</td>
+</tr>
+<tr class="odd">
+<td>后端切换</td>
+<td>有；<code>.env</code> 切回放/Ollama</td>
+<td>多模型路由、成本核算（A10/A14）</td>
+</tr>
+<tr class="even">
+<td>流式输出</td>
+<td>没有</td>
+<td>第 62 章</td>
+</tr>
+<tr class="odd">
+<td>错误分类/重试</td>
+<td>只有 <code>st.error</code></td>
+<td>第 62 章</td>
+</tr>
+<tr class="even">
+<td>日志/监控</td>
+<td>最小错误日志</td>
+<td>第 62 章/A15</td>
+</tr>
+<tr class="odd">
+<td>鉴权/多用户</td>
+<td>没有</td>
+<td>方向 A5</td>
+</tr>
+<tr class="even">
+<td>部署</td>
+<td>没有</td>
+<td>方向 A13/A14</td>
+</tr>
+<tr class="odd">
+<td>RAG/Agent</td>
+<td>没有</td>
+<td>方向 A1–A3</td>
+</tr>
+</tbody>
+</table>
+<p>这张表也是“会做页面 ≠ 会做产品”的清单。页面能跑，说明你理解了界面、状态和调用分层；离上线还差流式体验、错误恢复、日志、鉴权、部署与评测。第 62 章先把流式与错误处理补上；方向 A 再用 FastAPI + React 重做生产版。</p>
+<p>注意表里“流式输出”这一行是“没有”，不是“做得不好”。本章的模型调用是同步的：回复整段回来才渲染。这不是遗漏，是刻意的分层——先把状态与界面做对，再在第 62 章把同步调用换成流式生成器。否则一边学 session_state、一边学 SSE、一边学错误分类，三簇预算会被撑爆。</p>
+<p>毕业验收里“能做出一个 Streamlit 网页聊天应用：多轮对话、流式输出、Markdown、错误提示”由第 61–62 章共同承担：本章负责多轮、Markdown、清空、页面配置与后端切换；第 62 章负责流式、错误提示与工程打磨。不要把整项挂在第 61 章头上。</p>
+<p>岗位镜头：应用开发（A）每天在做“把模型接进产品”，界面、状态、接口分层是日常；算法工程（B）与大模型算法（C）也要能做一个能演示的页面，给同事、面试官或用户看。本章的页面不是作品集的终点，但它是第一块能拿给别人点的界面。</p>
+<p>如果面试官问“这个聊天应用怎么做的”，按三层说：页面画历史与输入；历史存在 <code>session_state</code>，重跑不丢、F5 会丢；后端通过 <code>chat_client</code> 调用，配置切回放或 Ollama。能说清三层，比背组件名有用。</p>
+<p>工具层只给地图：</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>工具/标准</th>
+<th>用途</th>
+<th>入口</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Streamlit</td>
+<td>页面、聊天组件、会话状态、页面配置</td>
+<td><a href="https://docs.streamlit.io/" class="uri">https://docs.streamlit.io/</a></td>
+</tr>
+<tr class="even">
+<td>Ollama</td>
+<td>本地模型与 OpenAI 兼容层</td>
+<td><a href="https://ollama.com/" class="uri">https://ollama.com/</a>；API 文档以官方仓库为准</td>
+</tr>
+<tr class="odd">
+<td>requests</td>
+<td>同步 HTTP 客户端</td>
+<td><a href="https://requests.readthedocs.io/" class="uri">https://requests.readthedocs.io/</a></td>
+</tr>
+</tbody>
+</table>
+<p>下一章问题：页面能聊了，但回复要等整段生成完才出现；网络慢、超时、429、密钥错误怎么办？怎么让回答一个字一个字出来，并把它打磨到可交付？第 62 章。</p>
+<p>本节写作时的主流做法是：单用户本地聊天页用 Streamlit 的聊天组件 + <code>session_state</code> 保存历史，后端走 OpenAI 兼容接口；工具与接口会变，请查最新文档。</p>
+<p><strong>把这一节带走的一句话：会做页面 ≠ 会做产品；先能跑、能说清差距，再谈上线。</strong></p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先做练习，再勾验收，最后自检。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）跑起来</strong>：按 README 装依赖；终端 A <code>python demo_server.py --port 8767</code>，终端 B <code>streamlit run app.py --server.address 127.0.0.1</code>；发 3 轮（SP001 还在吗/能便宜点吗/成色怎么样），记录页面输出与 demo server 启动输出。</li>
+<li><strong>（L1）重跑实验</strong>：在页面加一个局部变量计数器和一个 <code>session_state</code> 计数器；各点两次，记录“1/1”与“2”的差别；解释为什么。</li>
+<li><strong>（L1）聊天界面</strong>：确认 3 轮气泡、Markdown 列表/加粗/代码块渲染；点“清空对话”，确认只剩 system、页面回到空状态；确认页面标题/图标正常显示（改动在必做 5）。</li>
+<li><strong>（L1）多轮与刷新边界</strong>：打印每轮 <code>len(st.session_state.messages)</code> 与角色序列；按 F5/新标签页，记录历史是否还在；用一句话解释“交互重跑不丢”和“F5 会丢”的差别。</li>
+<li><strong>（L2）拆分与配置</strong>：在空目录里搭 <code>app.py</code>/<code>state.py</code>/<code>chat_client.py</code>/<code>config.py</code> 四层骨架（可参考实现删减），把最小页面、状态、客户端、配置接起来；改 <code>page_title</code>/<code>page_icon</code> 看浏览器标签；<code>.env</code> 改 base/model，确认 <code>app.py</code> 不变；已装 Ollama 的按 §61.5 切过去，未装的用 demo server 验收并标“Ollama 未实跑”。</li>
+<li><strong>（L2）空状态与错误</strong>：确认空状态有 3 个示例问题；停掉 demo server 再发一条，确认页面有 <code>st.error</code>、没有假 assistant；重启服务后清空/继续，记录历史里留下了什么。</li>
+<li><strong>（L2）状态函数测试</strong>：为 <code>new_messages</code>/<code>append_user</code>/<code>append_assistant</code>/<code>clear_messages</code> 写 pytest；为 <code>config</code> 写环境变量优先测试；用 demo server 临时端口写 1 条 client 成功/失败测试；跑 <code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>、<code>pytest</code>。</li>
+<li><strong>（L2）工程门</strong>：README 按命令可复跑；<code>.env.example</code>；<code>CHECKLIST.md</code>/<code>RUNS.md</code>；<code>review-record/ch61.md</code>；CI <code>ch61.yml</code>；<code>git grep</code> 确认无密钥；未跑项标“待调度方实跑/未实跑”。</li>
+</ol>
+<p>L2 = L1 + 必做 5–8 + 工程门；必做与挑战不重复。</p>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2/L3）Ollama 真机对照</strong>：用第 51 章的 0.5B 级模型跑同一 3 轮；记录 tag/许可证、首次加载时间、总延迟、回复风格、usage 是否返回；与 demo server 对比，写清不能外推处。</li>
+<li><strong>（L2）侧栏增强</strong>：把 usage 或 3 个示例问题移到侧栏（当前 usage 在气泡下、示例在主区）；不显示 key；保持默认主题。</li>
+<li><strong>（L3，🔴）多会话</strong>：在 <code>session_state</code> 里做“新建/切换/删除会话”；说明状态 schema、清空语义、标签页隔离；不引入数据库。</li>
+<li><strong>（L3，🔴）持久化</strong>：把历史存到单用户 JSON（或 SQLite），让 F5 后能恢复；说明并发、PII、清理与“这不是生产方案”。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li>用 <code>streamlit.testing.v1.AppTest</code> 自动跑 3 轮 + 清空；记录版本 API 差异；不把 UI 自动化作为 L2 硬门槛。</li>
+<li>给 <code>chat_client</code> 加原生 Ollama <code>/api/chat</code> 适配器，与 OpenAI 兼容形状对照；测试全离线；说明两种契约差异与适配层位置。</li>
+<li>对比 <code>st.markdown(..., unsafe_allow_html=False/True)</code> 的渲染差异，用无害标签演示；写“为什么模型输出不能开 raw HTML”的安全说明；不写可复用攻击载荷。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<ul>
+<li><strong>L1</strong>：必做 1–4；能独立启动 demo server + Streamlit，完成 3 轮；能说清 <code>chat_message</code> 不保存历史、历史在 <code>session_state</code>；能清空且保留 system；能看到 Markdown；能看到页面标题/图标；能解释“重跑不丢；F5/新标签页会丢”。</li>
+<li><strong>L2</strong>：L1 + 必做 5–8 + 工程门；能拆成 app/state/client/config；<code>app.py</code> 里没有 HTTP 细节；能通过 <code>.env</code> 切换 demo/Ollama（至少跑通一种，另一种未跑标“未实跑”）；有空状态、侧栏、清空、最小错误提示；不显示 key；不追加假 assistant；<code>pytest</code>/<code>ruff</code>/<code>format</code>/<code>compileall</code> 通过；README 从零可复跑；<code>review-record/ch61.md</code>；CI <code>ch61.yml</code>。</li>
+<li><strong>数据口径</strong>：demo server 回复是教学回放/构造示例，不是模型输出；<code>usage</code> 是估算，不是账单；Ollama 读数是本机读数，随模型/版本/硬件变化；商品沿用 SP001–SP008；无真实 PII。</li>
+<li><strong>标注口径</strong>：<code>session_state</code> 是内存状态，F5/新标签页会丢历史；不要把 F5 写成保留历史；Ollama 未跑标“未实跑/待读者自测”；不写模型排名/能力结论；示例 tag 仅作配置示例，以 <code>ollama list</code> 为准。</li>
+<li><strong>毕业挂靠</strong>：全书毕业验收“Streamlit 网页聊天应用”由第 61–62 章共同承担；本章负责多轮/Markdown/清空/页面配置/后端切换，第 62 章负责流式/错误提示/工程打磨。</li>
+<li><strong>L3（可选，不进统一验收）</strong>：至少完成选做 3–4 或挑战 1–3 中的一项；能说清多会话/持久化/AppTest/原生适配的边界与残余风险。</li>
+<li><strong>工程门</strong>：ruff/format/compileall/pytest；README；<code>.env.example</code>；review record；CI；无密钥；CPU-only；L1 离线；未跑项如实标“待调度方实跑/未实跑”。</li>
+</ul>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<ol type="1">
+<li>为什么普通局部变量在点击后消失，而 <code>session_state</code> 还在？F5 时它还在吗？</li>
+<li><code>st.chat_message</code> 保存历史吗？历史到底存在哪？</li>
+<li>清空对话应该清掉什么、保留什么？为什么不能把 system 也清掉？</li>
+<li>换 Ollama 时改了哪一层？为什么 <code>app.py</code> 不用改？</li>
+<li>页面显示模型输出时，为什么不能开 <code>unsafe_allow_html=True</code>？</li>
+</ol>
+<p>参考思路：局部变量活在单次脚本运行里；<code>session_state</code> 活在一个浏览器会话里，F5 会开新会话。<code>chat_message</code> 只是容器，历史在 <code>messages</code>。清空是重置为 <code>[system]</code>，system 是应用配置。换后端改 <code>.env</code> 的 base/model，页面只调 <code>chat()</code>。模型输出是不可信内容，开 raw HTML 可能注入不可信 HTML/事件属性/脚本，带来 XSS/内容伪造风险。</p>
+<p>动手：停掉 demo server，再发一条，确认 <code>st.error</code> 与“没有假 assistant”；重启后清空，确认 system 还在。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 L1/L2 6–8 小时；L3 另计 2 小时；CPU-only；L1 离线；Ollama 为 L2 配置路径，首次加载与真机对照另计；教学数据为合成数据，无真实个人信息。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- 全书通用脚本：不依赖章号或具体章节文件。 -->
+<script>
+/* 移动端表格横向滚动：只加滚动容器，不改表格内容。 */
+(() => {
+  const wrapTables = () => {
+    document.querySelectorAll("#quarto-document-content table.table").forEach((table) => {
+      if (table.parentElement && table.parentElement.classList.contains("table-scroll")) {
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  };
+
+  wrapTables();
+
+  /* 代码块语言标签：用 data-lang 交给 CSS，避免依赖 :has()。
+     同时标记带文件名的代码块，避免语言栏和文件名栏重复。 */
+  const decorateCodeBlocks = () => {
+    const labels = {
+      python: "Python",
+      bash: "Shell",
+      sh: "Shell",
+      powershell: "PowerShell",
+      text: "Text",
+      json: "JSON",
+      yaml: "YAML",
+      sql: "SQL",
+    };
+
+    document.querySelectorAll(".code-copy-outer-scaffold").forEach((wrap) => {
+      const pre = wrap.querySelector("pre.sourceCode");
+      if (!pre) return;
+
+      const lang = Array.from(pre.classList).find(
+        (cls) => !["sourceCode", "code-with-copy", "numberLines"].includes(cls)
+      );
+      wrap.dataset.lang = labels[lang] || (lang ? lang.toUpperCase() : "Code");
+
+      if (wrap.closest(".code-with-filename")) {
+        wrap.classList.add("has-code-filename");
+      }
+    });
+  };
+
+  decorateCodeBlocks();
+
+  /* 浏览器标签页标题也统一成“第 N 章 …”，与页面内章标题一致。 */
+  const syncDocumentTitle = () => {
+    const chapterNumber = document
+      .querySelector("#title-block-header h1.title .chapter-number")
+      ?.textContent.trim();
+
+    if (!chapterNumber || !/^\d+$/.test(chapterNumber)) return;
+    document.title = document.title.replace(/^\d+\s+/, `第 ${chapterNumber} 章 `);
+  };
+
+  syncDocumentTitle();
+})();
+</script>
+
+<script>
+/* 全书图片放大：悬停显示放大按钮；弹窗内可缩放、拖拽平移。 */
+(() => {
+  const MODAL_ID = "figure-zoom-modal";
+  if (document.getElementById(MODAL_ID)) return;
+
+  const modal = document.createElement("div");
+  modal.className = "figure-zoom-modal";
+  modal.id = MODAL_ID;
+  modal.hidden = true;
+  modal.innerHTML = `
+    <div class="figure-zoom-panel" role="dialog" aria-modal="true" aria-label="放大查看图片">
+      <div class="figure-zoom-toolbar" role="group" aria-label="缩放">
+        <button class="figure-zoom-out" type="button" aria-label="缩小">−</button>
+        <span class="figure-zoom-level">100%</span>
+        <button class="figure-zoom-in" type="button" aria-label="放大">+</button>
+        <button class="figure-zoom-reset" type="button" aria-label="适应窗口">适应</button>
+      </div>
+      <button class="figure-zoom-close" type="button" aria-label="关闭放大视图" title="关闭">×</button>
+      <div class="figure-zoom-body">
+        <div class="figure-zoom-viewport">
+          <div class="figure-zoom-stage"></div>
+        </div>
+        <p class="figure-zoom-caption"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const viewport = modal.querySelector(".figure-zoom-viewport");
+  const stage = modal.querySelector(".figure-zoom-stage");
+  const captionEl = modal.querySelector(".figure-zoom-caption");
+  const closeBtn = modal.querySelector(".figure-zoom-close");
+  const levelEl = modal.querySelector(".figure-zoom-level");
+  const zoomInBtn = modal.querySelector(".figure-zoom-in");
+  const zoomOutBtn = modal.querySelector(".figure-zoom-out");
+  const resetBtn = modal.querySelector(".figure-zoom-reset");
+
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 4;
+  const ZOOM_STEP = 0.25;
+
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+  let lastButton = null;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const maxPan = () => {
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    return {
+      x: Math.max(0, (w * zoom - w) / 2),
+      y: Math.max(0, (h * zoom - h) / 2),
+    };
+  };
+
+  const applyTransform = () => {
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    levelEl.textContent = `${Math.round(zoom * 100)}%`;
+    viewport.classList.toggle("can-pan", zoom > 1);
+  };
+
+  const clampPan = () => {
+    const max = maxPan();
+    panX = clamp(panX, -max.x, max.x);
+    panY = clamp(panY, -max.y, max.y);
+    if (zoom <= 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+  };
+
+  const setZoom = (next) => {
+    zoom = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    clampPan();
+  };
+
+  zoomInBtn.addEventListener("click", () => setZoom(zoom + ZOOM_STEP));
+  zoomOutBtn.addEventListener("click", () => setZoom(zoom - ZOOM_STEP));
+  resetBtn.addEventListener("click", () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  });
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (zoom <= 1) return;
+    event.preventDefault();
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragStartPanX = panX;
+    dragStartPanY = panY;
+    if (viewport.setPointerCapture) {
+      viewport.setPointerCapture(event.pointerId);
+    }
+    viewport.classList.add("dragging");
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const max = maxPan();
+    panX = clamp(dragStartPanX + (event.clientX - dragStartX), -max.x, max.x);
+    panY = clamp(dragStartPanY + (event.clientY - dragStartY), -max.y, max.y);
+    applyTransform();
+  });
+
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("dragging");
+    if (
+      viewport.hasPointerCapture &&
+      viewport.hasPointerCapture(event.pointerId) &&
+      viewport.releasePointerCapture
+    ) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (!modal.hidden) clampPan();
+    });
+    resizeObserver.observe(viewport);
+  }
+
+  const findMedia = (fig) =>
+    Array.from(fig.querySelectorAll("svg, img")).find(
+      (el) => !el.closest(".figure-zoom-btn")
+    );
+
+  const open = (fig, button) => {
+    const media = findMedia(fig);
+    if (!media) return;
+
+    stage.innerHTML = "";
+    const clone = media.cloneNode(true);
+    clone.removeAttribute("style");
+    if (clone.tagName.toLowerCase() === "svg") {
+      // 保留 SVG 的 id：Mermaid 的内部 <style> 以 id 为作用域。
+      clone.setAttribute("width", "100%");
+      clone.setAttribute("height", "100%");
+    } else {
+      clone.setAttribute("draggable", "false");
+    }
+    stage.appendChild(clone);
+
+    const caption =
+      fig.querySelector("figcaption") ||
+      fig.closest(".tippy-content, .quarto-xref-preview")?.querySelector("figcaption");
+    captionEl.textContent = caption ? caption.textContent.trim() : "";
+
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    lastButton = button;
+    modal.hidden = false;
+    document.body.classList.add("figure-zoom-open");
+    applyTransform();
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    stage.innerHTML = "";
+    document.body.classList.remove("figure-zoom-open");
+    if (lastButton) lastButton.focus();
+  };
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) close();
+  });
+
+  // 事件委托：正文图和交叉引用预览里的克隆按钮都能触发。
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".figure-zoom-btn");
+    if (!btn) return;
+    const fig = btn.closest(".quarto-figure, figure.figure");
+    if (!fig) return;
+    event.preventDefault();
+    open(fig, btn);
+  }, true);
+
+  const icon = `
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+      <path d="M11 8v6"></path>
+      <path d="M8 11h6"></path>
+    </svg>
+  `;
+
+  const addButtons = () => {
+    const containers = new Set();
+    document.querySelectorAll(".quarto-figure").forEach((el) => containers.add(el));
+    document.querySelectorAll("figure.figure").forEach((el) => {
+      if (!el.closest(".quarto-figure")) containers.add(el);
+    });
+
+    containers.forEach((fig) => {
+      const existing = Array.from(fig.querySelectorAll(".figure-zoom-btn"));
+
+      if (existing.length > 1) {
+        // 悬浮预览/旧构建可能克隆出多个按钮，只保留一个。
+        existing.slice(1).forEach((btn) => btn.remove());
+      }
+
+      if (existing.length === 0) {
+        if (!findMedia(fig)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "figure-zoom-btn";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "放大查看图片");
+        btn.title = "放大查看";
+        btn.innerHTML = icon;
+        fig.appendChild(btn);
+      }
+
+      fig.classList.add("has-figure-zoom");
+    });
+
+    // 预览容器内再兜底一次：不管按钮在哪个子容器，只留一个。
+    document
+      .querySelectorAll(".tippy-box, .tippy-content, [role='tooltip'], .quarto-xref-preview")
+      .forEach((preview) => {
+        preview.classList.add("figure-zoom-preview");
+        const content = preview.classList.contains("tippy-content")
+          ? preview
+          : preview.querySelector(".tippy-content");
+        if (content) content.classList.add("figure-zoom-preview-content");
+
+        const buttons = Array.from(preview.querySelectorAll(".figure-zoom-btn"));
+        buttons.slice(1).forEach((btn) => btn.remove());
+      });
+  };
+
+  addButtons();
+
+  if (window.MutationObserver) {
+    let addButtonsTimer = null;
+
+    const scheduleAddButtons = () => {
+      if (addButtonsTimer) return;
+      addButtonsTimer = window.setTimeout(() => {
+        addButtonsTimer = null;
+        addButtons();
+      }, 50);
+    };
+
+    const observer = new MutationObserver(scheduleAddButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+<script>
+/* 合并目录：本页目录并入左栏；窄屏由右下角按钮开合。 */
+(() => {
+  const pageToc = document.querySelector("#quarto-margin-sidebar #TOC");
+  const side = document.querySelector("#quarto-sidebar");
+  if (!side) return;
+
+  side.querySelectorAll(".sidebar-link").forEach((link) => {
+    const text = (link.querySelector(".menu-text")?.textContent || "").trim();
+    if (/^第[一二三四五六七八九十]+部：/.test(text)) link.classList.add("sidebar-part");
+    else if (/^第[一二三四五六七八九十]+部回顾$/.test(text)) link.classList.add("sidebar-review");
+    else if (text.startsWith("AI 工程之路")) link.classList.add("sidebar-book");
+  });
+
+  if (pageToc) {
+    const tocTitle = pageToc.querySelector("#toc-title");
+    if (tocTitle) tocTitle.remove();
+
+    const wrap = document.createElement("div");
+    wrap.id = "sidebar-toc";
+    wrap.appendChild(pageToc);
+
+    const active = side.querySelector(".sidebar-link.active");
+    const activeItem = active ? active.closest("li.sidebar-item") : null;
+    if (activeItem) {
+      activeItem.appendChild(wrap);
+      const top =
+        activeItem.getBoundingClientRect().top - side.getBoundingClientRect().top + side.scrollTop;
+      side.scrollTop = Math.max(0, top - 70);
+    } else {
+      const menu = side.querySelector(".sidebar-menu-container");
+      if (menu && menu.parentElement) menu.parentElement.insertBefore(wrap, menu);
+      else side.appendChild(wrap);
+    }
+  }
+
+  const sidebarSearch = side.querySelector(".sidebar-search");
+  if (sidebarSearch) {
+    const pop = document.createElement("div");
+    pop.id = "search-pop";
+    pop.appendChild(sidebarSearch);
+    document.body.appendChild(pop);
+
+    let activeButton = null;
+    const placePop = (btn) => {
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      pop.style.top = `${Math.round(rect.bottom + 8)}px`;
+      pop.style.right = `${Math.round(document.documentElement.clientWidth - rect.right)}px`;
+    };
+
+    const openSearch = () => {
+      placePop(activeButton);
+      document.body.classList.add("search-open");
+      if (window.quartoOpenSearch) window.quartoOpenSearch();
+      const input = pop.querySelector("input");
+      if (input) setTimeout(() => input.focus(), 60);
+    };
+    const closeSearch = () => document.body.classList.remove("search-open");
+    const toggleSearch = () => {
+      if (document.body.classList.contains("search-open")) closeSearch();
+      else openSearch();
+    };
+
+    document.querySelectorAll(".quarto-search-button").forEach((orig) => {
+      const fresh = orig.cloneNode(true);
+      fresh.removeAttribute("onclick");
+      orig.replaceWith(fresh);
+      fresh.addEventListener("click", (event) => {
+        event.preventDefault();
+        activeButton = fresh;
+        toggleSearch();
+      });
+    });
+
+    window.addEventListener("resize", () => {
+      if (document.body.classList.contains("search-open")) placePop(activeButton);
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!document.body.classList.contains("search-open")) return;
+      if (pop.contains(event.target)) return;
+      if (event.target.closest && event.target.closest(".quarto-search-button")) return;
+      closeSearch();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSearch();
+    });
+  }
+
+  const backdrop = document.createElement("div");
+  backdrop.id = "nav-backdrop";
+  document.body.appendChild(backdrop);
+
+  const btn = document.createElement("button");
+  btn.id = "toc-toggle";
+  btn.type = "button";
+  btn.setAttribute("aria-controls", "quarto-sidebar");
+  btn.setAttribute("aria-expanded", "false");
+  btn.textContent = "目录";
+  document.body.appendChild(btn);
+
+  const setOpen = (open) => {
+    document.body.classList.toggle("nav-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  };
+
+  btn.addEventListener("click", () => setOpen(!document.body.classList.contains("nav-open")));
+  backdrop.addEventListener("click", () => setOpen(false));
+  side.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setOpen(false);
+  });
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/shizimiao\.github\.io\/ai-engineering-path-site\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundation-lower/24-prompts-messages.html" class="pagination-link" aria-label="提示与消息：从一次问答到多轮对话">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">60</span>&nbsp; <span class="chapter-title">提示与消息：从一次问答到多轮对话</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../foundation-lower/26-streaming-error-handling.html" class="pagination-link" aria-label="流式输出、错误处理与工程打磨">
+        <span class="nav-page-text"><span class="chapter-number">62</span>&nbsp; <span class="chapter-title">流式输出、错误处理与工程打磨</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

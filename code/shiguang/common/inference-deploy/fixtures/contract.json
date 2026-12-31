@@ -1,0 +1,235 @@
+{
+  "_notice": "测试夹具，不是数据集；不用于业务读数/不进入案例圣经",
+  "baseline": {
+    "required_fields": ["request_id", "ttft_s", "tpot_s", "total_s", "output_tokens", "status"],
+    "allowed_status": ["ok", "timeout"],
+    "percentiles": [50, 95],
+    "percentile_method": "nearest_rank",
+    "min_samples": 10,
+    "max_timeout_rate": 0.1
+  },
+  "cost": {
+    "required_params": [
+      "hourly_cost_per_gpu_example",
+      "gpu_per_instance",
+      "instances",
+      "utilization",
+      "tokens_per_second",
+      "hours",
+      "units"
+    ],
+    "unit_label": "每百万 token 成本（示例参数，非报价、非实测）",
+    "range_rules": {
+      "hourly_cost_per_gpu_example": {"gt": 0},
+      "gpu_per_instance": {"gte": 1},
+      "instances": {"gte": 1},
+      "utilization": {"gt": 0, "lte": 1},
+      "tokens_per_second": {"gt": 0},
+      "hours": {"gt": 0},
+      "units": {"gt": 0}
+    },
+    "sensitivity_fields": ["utilization_delta", "throughput_delta_ratio"]
+  },
+  "capacity": {
+    "required_scenario_fields": [
+      "target_rps",
+      "headroom_ratio",
+      "max_concurrency",
+      "avg_output_tokens",
+      "p95_output_tokens",
+      "tokens_per_second"
+    ],
+    "optional_scenario_fields": ["avg_latency_s"],
+    "usage_rules": {
+      "target_rps": {"gt": 0},
+      "headroom_ratio": {"gt": 0},
+      "max_concurrency": {"gte": 1},
+      "avg_output_tokens": {"gt": 0},
+      "p95_output_tokens": {"gt": 0},
+      "tokens_per_second": {"gt": 0}
+    },
+    "rounding": "ceil"
+  },
+  "config": {
+    "required_fields": [
+      "service_name",
+      "model_id",
+      "model_version",
+      "listen_host",
+      "listen_port",
+      "max_model_len",
+      "max_output_tokens",
+      "max_concurrency",
+      "queue_limit",
+      "timeouts",
+      "max_retries",
+      "backoff_s",
+      "ready_timeout_s",
+      "expected_load_time_s",
+      "endpoints",
+      "log_fields",
+      "secret_refs"
+    ],
+    "required_endpoint_fields": ["liveness_path", "readiness_path"],
+    "max_model_len_field": "max_model_len",
+    "max_output_tokens_field": "max_output_tokens",
+    "max_concurrency_field": "max_concurrency",
+    "queue_limit_field": "queue_limit",
+    "listen_port_field": "listen_port",
+    "listen_port_range": [1, 65535],
+    "timeout_fields": ["timeouts.connect_s", "timeouts.first_token_s", "timeouts.total_s"],
+    "total_timeout_field": "timeouts.total_s",
+    "max_retries_field": "max_retries",
+    "backoff_field": "backoff_s",
+    "ready_timeout_field": "ready_timeout_s",
+    "expected_load_time_field": "expected_load_time_s",
+    "secret_ref_fields": ["api_key"],
+    "ref_name_pattern": "^[A-Z][A-Z0-9_]*$",
+    "plaintext_secret_patterns": [
+      "(?i)(sk-[A-Za-z0-9_-]{12,})",
+      "(?i)(password|passwd|secret)\\s*[:=]\\s*[^\\s\"']{4,}",
+      "(?i)Bearer\\s+[A-Za-z0-9._-]{8,}"
+    ],
+    "required_log_fields": ["ts", "level", "request_id", "status", "latency_ms", "ttft_ms"],
+    "placeholder_values": ["CHANGE_ME", "REPLACE_ME", "TBD", "<empty>"]
+  },
+  "degrade": {
+    "required_thresholds": ["queue_ratio_warn", "p95_slo_s", "error_rate_warn"],
+    "ladder": [
+      {"step": "queue_wait", "trigger": "queue_ratio_warn"},
+      {"step": "shorten_output", "trigger": "p95_slo_s"},
+      {"step": "smaller_or_quantized_model", "trigger": "error_rate_warn"},
+      {"step": "async_or_cache", "trigger": "sustained_overload"}
+    ],
+    "trigger_definitions": {
+      "queue_ratio_warn": {
+        "comparisons": [{"metric": "queue_ratio", "op": "gte", "threshold": "queue_ratio_warn"}]
+      },
+      "p95_slo_s": {
+        "comparisons": [{"metric": "p95_total_s", "op": "gte", "threshold": "p95_slo_s"}]
+      },
+      "error_rate_warn": {
+        "comparisons": [{"metric": "error_rate", "op": "gte", "threshold": "error_rate_warn"}]
+      },
+      "sustained_overload": {
+        "comparisons": [
+          {"metric": "queue_ratio", "op": "gte", "threshold": "queue_ratio_warn"},
+          {"metric": "p95_total_s", "op": "gte", "threshold": "p95_slo_s"},
+          {"metric": "error_rate", "op": "gte", "threshold": "error_rate_warn"}
+        ]
+      }
+    },
+    "required_step_fields": ["trigger", "action", "cost", "recovery"],
+    "required_observation_fields": ["queue_ratio", "p95_total_s", "error_rate"],
+    "recovery_rule": {
+      "all": [
+        {"metric": "queue_ratio", "op": "lte", "threshold": "queue_ratio_warn"},
+        {"metric": "p95_total_s", "op": "lte", "threshold": "p95_slo_s"},
+        {"metric": "error_rate", "op": "lte", "threshold": "error_rate_warn"}
+      ]
+    },
+    "rollback_fields": ["previous_version", "trigger", "checklist"],
+    "quality_gate_field": "degraded_version",
+    "quality_gate_required_values": ["required"]
+  },
+  "select": {
+    "required_scenario_fields": [
+      "scenario_id",
+      "sla_latency",
+      "load_shape",
+      "gpu_budget_gb",
+      "data_sensitivity",
+      "ops_capacity",
+      "allowed_forms"
+    ],
+    "decision_order": [
+      "sla_and_load_shape",
+      "eligible_forms_by_ops_and_compliance",
+      "memory_budget_and_quantization",
+      "unit_cost_not_sticker_price",
+      "ops_and_compliance_recheck"
+    ],
+    "forms": {
+      "online_serving": {
+        "label": "在线实时服务（自托管推理引擎，工具层）",
+        "applicable_load_shapes": ["online_realtime"],
+        "applicable_sla": ["low", "medium"],
+        "min_ops_capacity": "basic",
+        "allowed_sensitivities": ["public", "internal", "restricted"],
+        "engine_categories": ["inference_engine_serving"],
+        "preconditions": [
+          "有满足显存预算的 GPU/CPU 资源与可用机时（示例，不是报价）",
+          "能长期运行服务进程并维护健康/就绪探测与结构化日志",
+          "已有性能基线、部署配置契约与容量余量估算"
+        ],
+        "risks": [
+          "GPU 空转也计机时，利用率低时单位 token 成本变高",
+          "并发上升时排队导致 P95 与首 token 延迟恶化",
+          "引擎与模型版本漂移，变更后需重测基线"
+        ]
+      },
+      "offline_batch": {
+        "label": "离线批处理（批量推理任务）",
+        "applicable_load_shapes": ["offline_batch"],
+        "applicable_sla": ["relaxed"],
+        "min_ops_capacity": "basic",
+        "allowed_sensitivities": ["public", "internal", "restricted"],
+        "engine_categories": ["batch_inference_pipeline"],
+        "preconditions": [
+          "任务不要求交互式首 token 延迟",
+          "能接受批处理结果延迟与失败重跑成本",
+          "有输入批次、输出存档与幂等重跑机制"
+        ],
+        "risks": [
+          "结果时效性弱，不能直接当在线服务用",
+          "失败批次重跑会重复消耗机时",
+          "批量大小与显存不匹配导致 OOM"
+        ]
+      },
+      "managed_api": {
+        "label": "托管 API（第三方推理服务，工具层）",
+        "applicable_load_shapes": ["low_volume", "online_realtime"],
+        "applicable_sla": ["low", "medium"],
+        "min_ops_capacity": "none",
+        "allowed_sensitivities": ["public", "internal"],
+        "engine_categories": ["managed_inference_api"],
+        "preconditions": [
+          "数据允许出域进入第三方服务（合规只点名，不展开条款）",
+          "无需自建 GPU 与运维值班",
+          "能接受供应商模型版本与单价变化，变更后按评测协议复测"
+        ],
+        "risks": [
+          "数据出域与留存边界需要单独确认",
+          "供应商模型/版本变化可能让质量回退，需重跑回归门禁",
+          "单价不能直接比较，必须按实际输入/输出形状折算单位 token 成本"
+        ]
+      }
+    },
+    "form_fallback_order": ["online_serving", "offline_batch", "managed_api"],
+    "form_compliance_rule": {
+      "managed_api": {
+        "allowed_sensitivities": ["public"],
+        "note": "数据不得出域时不得选择托管 API；合规条款只在选型维度点名"
+      }
+    },
+    "selection_rules": [
+      {"id": "offline-batch-load", "prefer": "offline_batch", "when": {"load_shape": ["offline_batch"]}},
+      {
+        "id": "online-low-latency",
+        "prefer": "online_serving",
+        "when": {"load_shape": ["online_realtime"], "sla_latency": ["low"]}
+      },
+      {"id": "managed-low-volume", "prefer": "managed_api", "when": {"load_shape": ["low_volume"]}}
+    ],
+    "quantization_options": [
+      {"quantization": "fp16", "weight_bytes_per_param": 2.0, "note": "基线精度（FP16/BF16 同档）"},
+      {"quantization": "fp8", "weight_bytes_per_param": 1.0, "note": "降低权重显存；质量风险需回归门禁"},
+      {"quantization": "int8", "weight_bytes_per_param": 1.0, "note": "降低权重显存；质量风险需回归门禁"},
+      {"quantization": "int4", "weight_bytes_per_param": 0.5, "note": "最低权重显存；质量风险最高"}
+    ],
+    "baseline_quantization": "fp16",
+    "quality_gate_required_for": ["fp8", "int8", "int4"],
+    "quality_gate_ref": "评测协议与回归门禁（按名称引用，不写读数）",
+    "quality_gate_evidence_field": "evaluation_evidence"
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "_notice": "测试夹具，不是数据集；事件名、字段、窗口与去重口径为教学示例，不是平台埋点规范",
+  "contract_version": "1.0",
+  "cases": [
+    {
+      "name": "valid_created",
+      "event": {
+        "event_id": "XE0001",
+        "event_name": "draft_created",
+        "event_time": 1800000600,
+        "processing_time": 1800000610,
+        "schema_version": "1.0",
+        "seller_id": "XS0001",
+        "draft_id": "XD0001",
+        "channel": "web"
+      },
+      "expected": []
+    },
+    {
+      "name": "unknown_event",
+      "event": {
+        "event_id": "XE0002",
+        "event_name": "draft_deleted",
+        "event_time": 1800001200,
+        "processing_time": 1800001210,
+        "schema_version": "1.0",
+        "seller_id": "XS0001",
+        "draft_id": "XD0002"
+      },
+      "expected": ["unknown_event"]
+    },
+    {
+      "name": "schema_version_unsupported",
+      "event": {
+        "event_id": "XE0003",
+        "event_name": "draft_created",
+        "event_time": 1800001800,
+        "processing_time": 1800001810,
+        "schema_version": "2.0",
+        "seller_id": "XS0001",
+        "draft_id": "XD0003"
+      },
+      "expected": ["schema_version_unsupported"]
+    },
+    {
+      "name": "missing_required_field",
+      "event": {
+        "event_id": "XE0004",
+        "event_name": "draft_created",
+        "event_time": 1800002400,
+        "processing_time": 1800002410,
+        "schema_version": "1.0",
+        "seller_id": "XS0001"
+      },
+      "expected": ["missing_required_field"]
+    },
+    {
+      "name": "field_type_mismatch",
+      "event": {
+        "event_id": "XE0005",
+        "event_name": "draft_created",
+        "event_time": "1800003000",
+        "processing_time": 1800003010,
+        "schema_version": "1.0",
+        "seller_id": "XS0001",
+        "draft_id": "XD0005"
+      },
+      "expected": ["field_type_mismatch"]
+    },
+    {
+      "name": "forbidden_pii_field",
+      "event": {
+        "event_id": "XE0006",
+        "event_name": "draft_created",
+        "event_time": 1800003600,
+        "processing_time": 1800003610,
+        "schema_version": "1.0",
+        "seller_id": "XS0001",
+        "draft_id": "XD0006",
+        "seller_phone": "000-0000-0000"
+      },
+      "expected": ["forbidden_pii_field"]
+    },
+    {
+      "name": "late_outside_window",
+      "event": {
+        "event_id": "XE0007",
+        "event_name": "draft_created",
+        "event_time": 1800004200,
+        "processing_time": 1800094200,
+        "schema_version": "1.0",
+        "seller_id": "XS0001",
+        "draft_id": "XD0007"
+      },
+      "expected": ["late_outside_window"]
+    },
+    {
+      "name": "valid_decided",
+      "event": {
+        "event_id": "XE0008",
+        "event_name": "draft_decided",
+        "event_time": 1800024600,
+        "processing_time": 1800024610,
+        "schema_version": "1.0",
+        "seller_id": "XS0002",
+        "draft_id": "XD0001",
+        "decision": "accept"
+      },
+      "expected": []
+    },
+    {
+      "name": "unsupported_and_pii",
+      "event": {
+        "event_id": "XE0009",
+        "event_name": "draft_created",
+        "event_time": 1800004800,
+        "processing_time": 1800004810,
+        "schema_version": "2.0",
+        "seller_id": "XS0001",
+        "draft_id": "XD0009",
+        "buyer_email": "placeholder@example.invalid"
+      },
+      "expected": ["schema_version_unsupported", "forbidden_pii_field"]
+    }
+  ],
+  "dedup_cases": [
+    {
+      "name": "duplicate_event_id",
+      "events": [
+        {
+          "event_id": "XE0001",
+          "event_name": "draft_created",
+          "event_time": 1800000600,
+          "processing_time": 1800000610,
+          "schema_version": "1.0",
+          "seller_id": "XS0001",
+          "draft_id": "XD0001"
+        },
+        {
+          "event_id": "XE0001",
+          "event_name": "draft_created",
+          "event_time": 1800000600,
+          "processing_time": 1800000612,
+          "schema_version": "1.0",
+          "seller_id": "XS0001",
+          "draft_id": "XD0001"
+        }
+      ],
+      "expected": {"accepted": 1, "dropped": 1, "dropped_reasons": ["duplicate_event_id"]}
+    }
+  ]
+}

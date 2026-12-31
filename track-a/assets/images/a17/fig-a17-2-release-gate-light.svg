@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="640" viewBox="0 0 1180 640" role="img" aria-labelledby="title desc">
+  <title id="title">发布门与灰度/回滚：版本指针 → 发布门 → 分桶灰度 → 护栏 → 扩大或回滚（浅色）</title>
+  <desc id="desc">浅色版发布门流程：候选版本清单写齐助手/提示/规则/数据/评测集/合规记录版本指针与上一版本；发布门只读上游字段，要求 regression_gate_status 为 pass、compliance_recommendation 为 all_ok_requires_human_gate 且仍需人工审批、发布负责人与复核人双签且不同人、回滚计划齐全，任一 fail/skip/pending_confirmation/blocked/error 或缺失都阻断；通过后按 seller_id 与版本确定性分桶灰度（不是 A/B 实验），看错误率/P95/成本/拒绝率等示例护栏，无异常扩大或保持灰度，超阈值关闭特性开关、活动版本指针回退上一版本并追加审计事件；上游引擎只读不重跑，真实平台与监控为 L3 未验证。</desc>
+  <defs>
+    <marker id="arrow-a17-2a-light" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#52606d"/>
+    </marker>
+    <marker id="arrow-a17-2b-light" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#b91c1c"/>
+    </marker>
+  </defs>
+  <rect width="1180" height="640" fill="#ffffff"/>
+
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#1f2933">发布门与灰度/回滚：改一次助手也要走一遍上线流程</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" fill="#52606d">实线：通过路径；红色实线：阻断或护栏异常；灰色虚线：只读上游字段与 L3 未验证。教学构造，不是发布决定。</text>
+
+  <!-- Step 1: manifest -->
+  <rect x="40" y="110" width="230" height="150" rx="10" fill="#eef6ff" stroke="#2f6f9f" stroke-width="2"/>
+  <text x="155" y="136" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">① 候选版本清单</text>
+  <text x="155" y="158" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">version_pointers 必填：</text>
+  <text x="155" y="176" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">assistant / prompt / rule / data</text>
+  <text x="155" y="194" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">eval_set / compliance_record</text>
+  <text x="155" y="212" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">+ previous_version 与 expected_pointers</text>
+  <text x="155" y="234" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#2f6f9f">版本指针不一致 = 基线漂移，直接阻断</text>
+
+  <!-- Step 2: gate -->
+  <rect x="310" y="110" width="320" height="150" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="470" y="136" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">② 发布门（只读清单字段，不重跑上游）</text>
+  <text x="470" y="158" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">regression_gate_status == "pass"</text>
+  <text x="470" y="176" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">compliance_recommendation == "all_ok_requires_human_gate"</text>
+  <text x="470" y="194" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">且仍需人工审批（工程自检 ≠ 合规结论）</text>
+  <text x="470" y="212" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">approval.release_owner 与 reviewer 双签且不同人</text>
+  <text x="470" y="230" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">rollback_plan：previous_version/trigger/owner/steps</text>
+  <text x="470" y="250" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#b45309">fail/skip/pending_confirmation/blocked/error/缺失/未知 → 一律阻断</text>
+
+  <!-- Step 3: blocked sink -->
+  <rect x="680" y="110" width="200" height="150" rx="10" fill="#fef2f2" stroke="#b91c1c" stroke-width="2"/>
+  <text x="780" y="136" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">阻断：停止发布</text>
+  <text x="780" y="158" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">返回阻断原因列表</text>
+  <text x="780" y="176" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">不输出“合规通过/允许上线”</text>
+  <text x="780" y="194" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">补齐版本指针、上游结果、</text>
+  <text x="780" y="212" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">双人审批或回滚计划后重跑</text>
+  <text x="780" y="234" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#b91c1c">阻断/异常退出 1</text>
+
+  <!-- Step 4: gray -->
+  <rect x="930" y="110" width="210" height="150" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="1035" y="136" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">③ 确定性分桶灰度</text>
+  <text x="1035" y="158" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">sha256("a17:"+version+":"+seller)</text>
+  <text x="1035" y="174" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">取 8 位十六进制 mod 100 &lt; percent</text>
+  <text x="1035" y="194" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">percent 示例：10 → 30 → 100</text>
+  <text x="1035" y="212" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">同一卖家结果稳定、可复现</text>
+  <text x="1035" y="234" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#b45309">不是 A/B 实验，不做增长结论</text>
+
+  <!-- Arrows top -->
+  <line x1="270" y1="185" x2="306" y2="185" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a17-2a-light)"/>
+  <line x1="630" y1="185" x2="676" y2="185" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-a17-2b-light)"/>
+  <line x1="630" y1="230" x2="890" y2="230" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a17-2a-light)"/>
+  <text x="760" y="246" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">无阻断 + 护栏未配置/通过 → 进入灰度</text>
+
+  <!-- Step 5: guardrails -->
+  <rect x="930" y="330" width="210" height="130" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="1035" y="356" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">④ 护栏观测</text>
+  <text x="1035" y="378" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">error_rate · p95_ms</text>
+  <text x="1035" y="396" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">cost_per_1000 · reject_rate</text>
+  <text x="1035" y="416" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">阈值与观测为夹具示例</text>
+  <text x="1035" y="436" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#1d4ed8">不是 SLO 承诺或真实平台读数</text>
+
+  <!-- Step 6: expand / rollback -->
+  <rect x="540" y="330" width="310" height="130" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="695" y="356" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">⑤ 决定：扩大灰度 / 保持 / 回滚</text>
+  <text x="695" y="378" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">未超阈值 → 可扩大 percent（需重新核对护栏）</text>
+  <text x="695" y="396" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">超阈值或异常 → 关特性开关、回滚上一版本指针</text>
+  <text x="695" y="414" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">回滚不删记录：追加审计事件、写入原因与 request/trace</text>
+  <text x="695" y="434" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">回滚后仍需人工确认与复核；发布门不替人做决定</text>
+
+  <!-- Step 7: audit -->
+  <rect x="230" y="330" width="270" height="130" rx="10" fill="#faf5ff" stroke="#6d28d9" stroke-width="2"/>
+  <text x="365" y="356" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#1f2933">⑥ 审计与合规记录</text>
+  <text x="365" y="378" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">每次开关/发布/回滚追加审计事件</text>
+  <text x="365" y="396" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">哈希链串联，导出给合规台账</text>
+  <text x="365" y="414" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">版本指针与复核记录指向同一版本</text>
+  <text x="365" y="434" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#6d28d9">输出是工程证据，不是合规结论</text>
+
+  <!-- Step 8: upstream read-only -->
+  <rect x="40" y="330" width="160" height="130" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 4"/>
+  <text x="120" y="356" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1f2933">上游只读</text>
+  <text x="120" y="378" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">A12 回归门结果</text>
+  <text x="120" y="396" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">A13 发布门/回滚</text>
+  <text x="120" y="414" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">A15 版本指针/追踪</text>
+  <text x="120" y="432" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#52606d">A16 合规建议</text>
+  <text x="120" y="450" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">不 import、不重跑</text>
+
+  <!-- Arrows row 2 -->
+  <line x1="1035" y1="260" x2="1035" y2="326" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a17-2a-light)"/>
+  <line x1="930" y1="395" x2="854" y2="395" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a17-2a-light)"/>
+  <line x1="540" y1="395" x2="504" y2="395" stroke="#52606d" stroke-width="2" marker-end="url(#arrow-a17-2a-light)"/>
+  <line x1="230" y1="395" x2="204" y2="395" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-a17-2a-light)"/>
+  <!-- rollback loop back to manifest -->
+  <path d="M 695 460 L 695 520 L 155 520 L 155 264" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-a17-2b-light)"/>
+  <text x="430" y="514" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#b91c1c">回滚后版本指针回到上一版本；下一版改完重新从 ① 候选清单走发布门</text>
+
+  <!-- L3 row -->
+  <rect x="40" y="548" width="1100" height="64" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 4"/>
+  <text x="60" y="574" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#1f2933">L3 地图（未验证、可跳过）：</text>
+  <text x="60" y="596" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#52606d">真实特性开关/实验平台 · 对象存储与 CDN · 病毒扫描引擎 · OCR/VLM/LLM API · 监控告警/日志平台 · 真实部署；只给类别、前提、风险与验证点，不写厂商结论、价格或榜单。</text>
+</svg>

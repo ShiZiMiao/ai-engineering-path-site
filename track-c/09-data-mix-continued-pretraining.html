@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>9&nbsp; 数据配比与继续预训练 – AI 工程之路 · 方向 C：大模型算法</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./10-finetune-alignment.html" rel="next">
+<link href="./08-pretraining-data-engineering.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-e03d3e7a51fae546700f148075b0a66a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./09-data-mix-continued-pretraining.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据配比与继续预训练</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 C：大模型算法</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 C：大模型算法</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./00-math.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第 0 章 数学补强</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-docker-linux-deploy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-compliance-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">合规与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-distributed-training-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">分布式训练基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-pretraining-data-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">预训练数据工程（大规模）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-data-mix-continued-pretraining.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据配比与继续预训练</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-finetune-alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">微调与对齐实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-advanced-distributed-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">分布式训练进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-inference-engine-quantization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">推理引擎与量化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-distillation-small-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">蒸馏、小模型与论文复现</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-launch-retro-portfolio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">上线、复盘与作品集</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-resume-project-story.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">简历与项目讲述</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./16-interview-c-track.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">面试：本方向八股与业务场景</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">9.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#数据配比权重温度采样与有效轮次" id="toc-数据配比权重温度采样与有效轮次" class="nav-link" data-scroll-target="#数据配比权重温度采样与有效轮次"><span class="header-section-number">9.2</span> 数据配比：权重、温度采样与有效轮次</a></li>
+  <li><a href="#课程学习与配比实验阶段计划与代理实验" id="toc-课程学习与配比实验阶段计划与代理实验" class="nav-link" data-scroll-target="#课程学习与配比实验阶段计划与代理实验"><span class="header-section-number">9.3</span> 课程学习与配比实验：阶段计划与代理实验</a></li>
+  <li><a href="#继续预训练cpt什么时候做怎么设" id="toc-继续预训练cpt什么时候做怎么设" class="nav-link" data-scroll-target="#继续预训练cpt什么时候做怎么设"><span class="header-section-number">9.4</span> 继续预训练（CPT）：什么时候做、怎么设</a></li>
+  <li><a href="#灾难性遗忘度量回放与缓解" id="toc-灾难性遗忘度量回放与缓解" class="nav-link" data-scroll-target="#灾难性遗忘度量回放与缓解"><span class="header-section-number">9.5</span> 灾难性遗忘：度量、回放与缓解</a></li>
+  <li><a href="#长上下文训练位置插值rope-scaling-与数据配比" id="toc-长上下文训练位置插值rope-scaling-与数据配比" class="nav-link" data-scroll-target="#长上下文训练位置插值rope-scaling-与数据配比"><span class="header-section-number">9.6</span> 长上下文训练：位置插值、RoPE scaling 与数据配比</a></li>
+  <li><a href="#在-cpu-上跑最小配比与继续预训练模拟" id="toc-在-cpu-上跑最小配比与继续预训练模拟" class="nav-link" data-scroll-target="#在-cpu-上跑最小配比与继续预训练模拟"><span class="header-section-number">9.7</span> 在 CPU 上跑最小配比与继续预训练模拟</a></li>
+  <li><a href="#l3真实继续预训练长上下文训练与训练工具地图" id="toc-l3真实继续预训练长上下文训练与训练工具地图" class="nav-link" data-scroll-target="#l3真实继续预训练长上下文训练与训练工具地图"><span class="header-section-number">9.8</span> 🔴 L3：真实继续预训练、长上下文训练与训练工具地图</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据配比与继续预训练</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：C8 + 基础册第 44/46/47/48 章 + C7/C0 ｜ <strong>设备</strong>：CPU 笔记本，离线（运行命令纯标准库；L2 工程门的 <code>pytest</code>/<code>ruff</code> 首次安装需联网一次） ｜ <strong>层级</strong>：L1 必读 · L2 标准 · L3 🔴 可跳过</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：配比权重与温度采样、有效轮次/过采样、阶段配比与课程学习、小规模代理实验、CPT 设置与灾难性遗忘度量/回放缓解、位置插值/RoPE scaling 与长上下文数据配比是原理层（5–10 年）；HF Transformers/Accelerate/DeepSpeed/Megatron-LM、FlashAttention、训练配置与数据混合工具是工具层（2–3 年），只给地图与官方链接。</li>
+<li><strong>分册</strong>：本册 C9，独立章，不走公共源。</li>
+<li><strong>前置</strong>：序次 C8；概念基础册第 44 章（位置编码、RoPE 点名、长上下文成本）、第 46 章（预训练、Scaling Law、数据配比小实验）、第 47 章 P2（小 GPT、上下文 128）、第 48 章（SFT/PEFT、灾难性遗忘点名）；支撑 C7（显存与 seq² 激活）、C0、C2/C6 与基础册第 13/15/28/36/58 章。</li>
+<li><strong>产出物</strong>：<code>code/shiguang/track-c/c09/</code>（配比、toy 计数模拟、长上下文算账、夹具、测试、文档）；2 对浅/深 SVG 与最多 2 张 Mermaid。</li>
+<li><strong>概念预算</strong>：C-C9-1 数据配比与课程学习（§2–§3）；C-C9-2 继续预训练与灾难性遗忘（§4–§5）；C-C9-3 长上下文训练（§6）；§1 与 §8 L3 不计簇，§7 为工具验证。</li>
+<li><strong>层级</strong>：L1 = §1–§6 读懂 + §7 命令 + 必做 1–6；L2 = L1 全部 + 必做 7–8 + 本地工程门（不含 §8 L3）；L3 = §8 地图 + 选做 3–4 或挑战 1–3，可跳过、不影响 C10 及后续。</li>
+<li><strong>数据与边界</strong>：不新增案例事实、不新造原始数据、不改基础册已登记读数；不读取、不生成、不修改任何已登记的继续预训练与对齐实验包清单，也不对其语料做只读派生；夹具是<strong>测试夹具，不是数据集；不用于业务读数；不进入案例圣经</strong>；<code>cpt</code> 是 toy 计数模型，只做机制演示；<code>longctx</code> 全部为纸面估算。</li>
+<li><strong>口径与范围</strong>：不重讲基础册第 44/46/47/48 章、C7、C8 同层；不展开 C10（对齐实验）、C11（分布式训练进阶）、C12（推理引擎与量化）、E2、E5。</li>
+<li><strong>算力</strong>：CPU-only、离线（运行命令纯标准库；<code>pytest</code>/<code>ruff</code> 首次安装需联网一次）；C9 全程不占 GPU、无 API key、无 Docker、无云账号；真实多卡 CPT 与真实长上下文训练只作 §8 地图并标“未验证”。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="9.1">
+<h2 data-number="9.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">9.1</span> 这份工作的真实一天</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出今天按什么顺序核清单、定配比、设 CPT、算长上下文，为什么今天不训练真实大模型。</p>
+</blockquote>
+<p>周一上午九点半。上一章把可信语料与清单交付了（C8）：清洗、去重、质量、许可溯源与去污染都过了。负责人说：“先别急着上大训练。给我一份配比与阶段方案、一个小规模代理实验计划，说清继续预训练后通用能力会掉多少、回放能不能缓住；长上下文要不要这一轮上，也一起给结论。”</p>
+<p>工程师先核交接物：语料清单里的来源、切分、质量与合成标签、去污染报告齐全，评测集在训练前冻结。先明确一句：今天不训练真实大模型，也不做对齐实验（C10）；所有数字来自本机夹具与纸面估算。</p>
+<p>上午定配比。按领域列权重，确认归一化和 token 预算能落地；温度指数显式写出来，算每个领域的预期 token 与有效轮次；小领域过采样标风险。再排阶段：主训练阶段和退火阶段各占多少、阶段内权重怎么调，写成可检查的阶段计划。</p>
+<p>中午设计小规模代理实验。固定小模型、token 预算与 seed，记录每个领域 held-out loss 和通用评测；在 CPU 上用 toy 计数模拟复算“只喂领域数据会让通用探针 loss 变差、混入回放可以缓解”的机制——它是机制演示，不是 transformer，不是真实模型效果。判读规则在跑之前就写下来，负结果和噪声如实写。</p>
+<p>下午定 CPT 与遗忘防线：起始 checkpoint、token 预算、小学习率、衰减、序列长度、回放比例、训练前冻结的评测集、早停与回滚条件。把“通用能力退化”用退化评测量出来，分清灾难性遗忘、过拟合与数据污染。负责人追问：“回放比例给多少？”工程师回答：回放太少忘得多，回放太多目标领域 token 被挤掉；先在代理实验里扫几个值再定，不拍脑袋。</p>
+<p>最后评估长上下文。负责人问“这轮要不要扩窗？”工程师先算账：直接把窗口拉长会外推失效；比较位置插值（PI）与 RoPE scaling 的参数和代价，查数据里长文档够不够、长度分桶怎么配、长短怎么混；按 O(T²) 算注意力成本与 KV 量级。结论可以是“这一轮先不扩窗，留下方案与成本”，不硬上；所有数字标 <code>estimated</code>，不写成实测显存。</p>
+<p>傍晚交付：配比与阶段方案、代理实验计划、CPT 与遗忘评估方案、长上下文路线（做/不做及理由）、风险与未验证清单。一天里大部分时间在核清单、算 token 与有效轮次、排阶段、搭评估协议、写假设和未验证项，而不是训练模型。下面先把配比的账算清楚：权重、温度采样和有效轮次到底怎么落到 token 预算上。</p>
+</section>
+<section id="数据配比权重温度采样与有效轮次" class="level2" data-number="9.2">
+<h2 data-number="9.2" class="anchored" data-anchor-id="数据配比权重温度采样与有效轮次"><span class="header-section-number">9.2</span> 数据配比：权重、温度采样与有效轮次</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清权重归一化、温度采样、token 预算与有效轮次；能跑 <code>mix</code> 读懂各领域预期 token 与过采样警告。</p>
+</blockquote>
+<p><strong>数据配比</strong>（Data Mixture，各领域/来源在训练语料中的权重；类比：配饲料时各成分放多少）在基础册第 46 章用 tiny LM 演示过：换配比，分领域（per-domain，按领域分别统计）的 held-out loss 会变。本章把配比从一次小实验变成可检查的方案——权重、温度、token 预算、有效轮次。</p>
+<p><strong>权重归一化</strong>：输入权重加起来可能不是 1，先归一化成分布，比例才可解释、预算才分得完。<strong>温度采样</strong>（Temperature Sampling，用显式指数调节权重锐度，避免最大领域完全压倒其他领域；类比：把音量旋钮拧到合适档位）：先归一化，再令各领域概率正比于归一化权重的 <code>temperature</code> 次幂，最后再归一化。<code>temperature = 1</code> 是线性权重；小于 1 把分布压平、小领域相对变大；大于 1 拉尖、大领域更占优。指数必须显式传入，代码不内置默认。</p>
+<p><strong>token 预算</strong>：给定总 token 预算，先按各阶段 <code>share</code> 切成阶段 token（阶段 token = 总预算 × <code>share</code>）；阶段内用该阶段权重做温度采样，得到该阶段各领域 token；把各阶段的同一领域 token 相加，就是该领域汇总的 <code>expected_tokens</code>。<strong>有效轮次</strong>（Effective Epoch，某领域预期消耗 token 除以该领域唯一 token 数；类比：同一本练习册被反复做了几遍）= 汇总预期 token / 唯一 token。大于 1 表示同一批语料被看了不止一遍；过高就是<strong>过采样</strong>（Oversampling，同一批小语料反复看，容易记忆和过拟合；类比：同一套题刷太多遍会背题）。所以 <code>mix</code> 要求显式给出 <code>--max-epochs</code>，超出的领域写进 <code>failed</code> 的 <code>oversampling:&lt;领域&gt;</code>。这是按概率分配的设计值，不是实际采样结果。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c09 目录，先 cd code/shiguang/track-c/c09</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> mix <span class="op">--</span>spec fixtures<span class="op">/</span>mix_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>tokens <span class="dv">1000000</span> <span class="op">--</span>temperature <span class="dv">0.5</span> <span class="op">--</span>max-epochs <span class="dv">1.0</span> <span class="op">--</span>seed <span class="dv">7</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>下文所有命令都在 <code>code/shiguang/track-c/c09</code> 目录执行。</p>
+<p><code>mix</code> 的输出字段读法见 <a href="#tbl-c09-1-mix" class="quarto-xref">表&nbsp;<span>9.1</span></a>；五条假设（温度公式、有效轮次、阶段预算、阶段汇总口径、预期 token 设计值）写在 <code>assumptions</code>，<code>unverified</code> 写明未用真实语料 token 数、未训练模型。读输出时先看 <code>failed</code> 是否为空，再看阶段份额和为 1 时 <code>temperature_weight</code> 的和是否接近 1，最后逐领域看 <code>expected_tokens</code> 与 <code>effective_epochs</code> 是否匹配预期；<code>warnings</code> 为空不代表配比合理，只代表没有触发已写入的检查项。</p>
+<div id="tbl-c09-1-mix" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c09-1-mix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;9.1: <code>mix</code> 输出字段读法（构造夹具，数值以本机输出为准）
+</figcaption>
+<div aria-describedby="tbl-c09-1-mix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>字段</th>
+<th>含义</th>
+<th>读法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>normalized_weight</code></td>
+<td>原始权重归一化</td>
+<td>比例口径</td>
+</tr>
+<tr class="even">
+<td><code>temperature_weight</code></td>
+<td>阶段行：阶段内温度采样占比；<code>domains</code> 行：各阶段按 <code>share</code> 汇总后的分布占比（<code>expected_tokens / tokens</code>）</td>
+<td>阶段份额和为 1 时各项和为 1（<code>mix_bad</code> 为 0.9）</td>
+</tr>
+<tr class="odd">
+<td><code>expected_tokens</code></td>
+<td>各阶段按 <code>share</code> 汇总的预期 token（见 §3）</td>
+<td>设计值，不是采样结果</td>
+</tr>
+<tr class="even">
+<td><code>effective_epochs</code></td>
+<td>汇总预期 token / 唯一 token</td>
+<td>超过 <code>--max-epochs</code> 进 <code>failed</code></td>
+</tr>
+<tr class="odd">
+<td><code>seeded_draw_check</code></td>
+<td>固定 seed 的 1000 次抽样核对</td>
+<td>核对实现，不是训练</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>配比不是免费</strong>：提高目标领域权重会压缩其他领域 token；小领域过采样有记忆与过拟合风险。缺陷夹具 <code>mix_bad.json</code> 同时踩了三处：权重和不为 1、阶段份额和不为 1、<code>domain_c</code> 有效轮次超上限，<code>status</code> 判 <code>fail</code>（退 1）；只修阶段份额仍会失败（见必做 2）。边界：夹具不是真实语料，<code>mix</code> 只做纸面配比。</p>
+</section>
+<section id="课程学习与配比实验阶段计划与代理实验" class="level2" data-number="9.3">
+<h2 data-number="9.3" class="anchored" data-anchor-id="课程学习与配比实验阶段计划与代理实验"><span class="header-section-number">9.3</span> 课程学习与配比实验：阶段计划与代理实验</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1/L2）</strong>：能写阶段配比（主训练 + 退火）、说清课程学习直觉；能设计最小代理实验并知道结论不能直接外推。</p>
+</blockquote>
+<p><strong>课程学习</strong>（Curriculum Learning，把训练分成阶段、按顺序调整配比或数据难度/长度；类比：先打基础再上专项）。<strong>阶段配比</strong>（Stage Schedule，主训练阶段 + 退火阶段；<strong>退火阶段</strong> Annealing / Decay Stage 指训练末段，常提高高质量或目标领域占比；类比：考试前最后一周专攻重点）。要求全写在配置里：每个阶段有 <code>share</code> 与 <code>weights</code>，所有阶段的 <code>share</code> 之和必须为 1，阶段 token = 总预算 × <code>share</code>，阶段内权重做同样的温度采样。<code>mix</code> 的 <code>stages</code> 字段给出每阶段 token 与领域分配，阶段 token 合计必须与总预算对得上。<strong>汇总口径</strong>：各领域真正的 <code>expected_tokens</code> 与 <code>effective_epochs</code> 由各阶段按 <code>share</code> 汇总得到（各阶段该领域 token 相加），<code>domains</code> 的 <code>weight</code> 是总览，必须等于各阶段按 <code>share</code> 汇总后的权重（否则判 <code>stage_weights_align_domains</code>）；过采样检查 <code>--max-epochs</code> 也按阶段汇总后的有效轮次做，不再另算一套。</p>
+<p><strong>小规模代理实验</strong>（Proxy Experiment，用小模型、小 token 预算、固定 seed 做配比消融；类比：先在小锅里试味道）的要点：</p>
+<ul>
+<li>固定模型规模、token 预算与 seed，只改配比或阶段计划；</li>
+<li>记录每个领域的 held-out loss 和通用评测，不只看平均 loss；</li>
+<li>多 seed 看噪声；负结果如实报告，不能手改 seed 或数据硬画交叉（基础册第 46 章见过负结果）；</li>
+<li>小规模结论不能直接外推到大模型：模型规模、步数、held-out 分布都会改结论。</li>
+</ul>
+<div id="fig-c09-3-schedule" class="quarto-float quarto-figure quarto-figure-center anchored" alt="横向流程：领域权重与温度指数 → 归一化分配 token → 有效轮次与过采样检查 → 主训练阶段与退火阶段 → 小规模代理实验 → 目标领域与通用 held-out 判定；不达标回到权重。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c09-3-schedule-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[领域权重 + 温度指数] --&gt; B[归一化分配 token]
+    B --&gt; C[有效轮次与过采样检查]
+    C --&gt; D[主训练阶段 + 退火阶段]
+    D --&gt; E[小规模代理实验]
+    E --&gt; F{目标领域与通用 held-out}
+    F --&gt;|达标| G[进入 CPT 方案]
+    F --&gt;|噪声或负结果| B
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c09-3-schedule-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;9.1: 配比 → 阶段 → 代理实验流程：权重与温度指数归一化分配 token，检查有效轮次与过采样，排主训练/退火阶段，做小规模代理实验；达标才进入 CPT 方案。
+</figcaption>
+</figure>
+</div>
+<p>缺陷与边界：<code>mix_bad.json</code> 的阶段份额和为 0.9，会在 <code>failed</code> 里判 <code>stage_shares_not_normalized</code> 并返回 <code>status="fail"</code>（退 1）；配置缺 <code>stages</code> 则按参数/夹具错误处理（退 2 并打 <code>error:</code>），不返回 <code>failed</code> 列表。阶段顺序与切换点要有证据，不是免费。阶段计划写在输出 <code>stages</code> 字段和配置里（<code>assumptions</code> 只列阶段预算口径）。整个流程见 <a href="#fig-c09-3-schedule" class="quarto-xref">图&nbsp;<span>9.1</span></a>；为什么阶段计划值得单独写：同一份总预算，先均后专与一直专攻可能给出不同的通用/目标 trade-off；退火阶段把末段配比往高质量或目标领域倾斜，但倾斜多少、持续多久都要写进配置并能复算。</p>
+</section>
+<section id="继续预训练cpt什么时候做怎么设" class="level2" data-number="9.4">
+<h2 data-number="9.4" class="anchored" data-anchor-id="继续预训练cpt什么时候做怎么设"><span class="header-section-number">9.4</span> 继续预训练（CPT）：什么时候做、怎么设</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清 CPT 与从零预训练、SFT、RAG 的边界；能列出 CPT 最小配置并跑 <code>cpt</code> 读懂目标领域 loss、通用探针 loss 与遗忘差值。</p>
+</blockquote>
+<p><strong>继续预训练</strong>（Continual Pretraining, CPT，在已有基座权重上用领域/目标语料继续做下一 token 预训练；类比：已毕业的人再进修一门专业课）不是从零预训练，也不是指令微调。适用场景：领域适应、新知识或新语言、长上下文适应。与 SFT（基础册第 48 章、C10 的对齐实验）不同：CPT 仍是下一 token 目标，不改变指令问答形式；与 RAG/提示不同：CPT 更新的是权重。小事实更新、指令遵循更适合 SFT 或 RAG；许可或污染有问题的语料不能靠 CPT 洗白（回链 C8）。</p>
+<p>判断“这次该不该做 CPT”按三问走：语料是否与目标任务同分布且量够大；通用能力退化是否可接受或有回放兜底；评测集能否在训练前冻结并覆盖目标任务与通用能力。有一个答不上来就先按住 CPT，补数据、补评测或改用 SFT/RAG。</p>
+<p>CPT 的最小配置见 <a href="#tbl-c09-2-cpt" class="quarto-xref">表&nbsp;<span>9.2</span></a>。注意学习率通常比预训练小，序列长度与显存账相关（回链 C7），评测集要在训练前冻结（回链 C8/C2），否则前后对比不可信。</p>
+<div id="tbl-c09-2-cpt" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c09-2-cpt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;9.2: CPT 最小配置（纸面配置，不是某个真实训练脚本的参数；<code>cpt_config.json</code> 只实现其中 <code>replay_ratio</code>/<code>steps</code>/<code>decay</code>/<code>seed</code> 四项）
+</figcaption>
+<div aria-describedby="tbl-c09-2-cpt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>配置项</th>
+<th>为什么要有</th>
+<th>读出/检查</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>起始 checkpoint</td>
+<td>从哪个权重继续</td>
+<td>冻结记录（纸面配置，<code>cpt_config.json</code> 未含，toy 不训练权重）</td>
+</tr>
+<tr class="even">
+<td>token 预算</td>
+<td>这一轮看多少 token</td>
+<td>与配比计划一致（纸面配置，toy 用 <code>steps</code> 演示看多少步）</td>
+</tr>
+<tr class="odd">
+<td>学习率 / warmup / 衰减</td>
+<td>通常比预训练小，避免冲掉旧能力</td>
+<td>纸面配置；toy 的 <code>decay</code> 是每步计数衰减（模拟旧知识被覆盖），不是学习率衰减</td>
+</tr>
+<tr class="even">
+<td>序列长度</td>
+<td>与上下文、显存账相关</td>
+<td>回链 C7（纸面配置）</td>
+</tr>
+<tr class="odd">
+<td>回放/通用混入比例</td>
+<td>缓解遗忘</td>
+<td><code>replay_ratio</code>（<code>cpt_config.json</code> 有）</td>
+</tr>
+<tr class="even">
+<td>训练前冻结评测集</td>
+<td>前后对比才可信</td>
+<td>回链 C8/C2（toy 用 <code>target_heldout</code>/<code>probe_heldout</code> 两个独立角色）</td>
+</tr>
+<tr class="odd">
+<td>早停 / checkpoint 选择</td>
+<td>目标涨、通用不掉</td>
+<td>停止条件（纸面配置）</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>本章的 <code>cpt</code> 是<strong>机制演示</strong>：<code>model_kind: "toy_counting_model"</code>、<code>not_transformer: true</code>，即字符级 bigram 计数模型加显式计数衰减，不是 transformer，不是真实模型效果。<code>before</code>/<code>after</code>/<code>delta</code>/<code>forgetting_delta</code> 全部由夹具文本实算得出，配置里只有参数、没有预置结果数字；回放比例、步数、计数衰减、seed 全部显式传入，同 seed 两次运行结果一致。这里的 <code>decay</code> 是每步把已有计数乘一个系数（类比“每过一天记忆淡一点”），用来模拟旧能力被覆盖，不是真实训练里的学习率衰减；学习率衰减只在 <a href="#tbl-c09-2-cpt" class="quarto-xref">表&nbsp;<span>9.2</span></a> 的纸面配置里出现。<a href="#fig-c09-1-cpt-loop" class="quarto-xref">图&nbsp;<span>9.2</span></a> 把 CPT 与评估闭环串起来。</p>
+<div id="fig-c09-1-cpt-loop" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="横向五阶段：配比与阶段计划、CPT 设置、toy 计数模拟、前后评估与遗忘、决策与回滚；底部注数据与口径、层级边界、CPU-only 与未验证。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c09-1-cpt-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c09/fig-c09-1-cpt-loop-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c09-1-cpt-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;9.2: 继续预训练（CPT）机制演示与评估闭环：配比与阶段计划 → CPT 设置 → toy 计数模拟（model_kind 标 toy、not_transformer 为 true）→ 前后评估与遗忘 → 决策与回滚。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c09/fig-c09-1-cpt-loop-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-c09-1-cpt-loop" class="quarto-xref">图&nbsp;<span>9.2</span></a>（深色版）：CPT 机制演示与评估闭环。</figcaption>
+</figure>
+</div>
+</section>
+<section id="灾难性遗忘度量回放与缓解" class="level2" data-number="9.5">
+<h2 data-number="9.5" class="anchored" data-anchor-id="灾难性遗忘度量回放与缓解"><span class="header-section-number">9.5</span> 灾难性遗忘：度量、回放与缓解</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清灾难性遗忘的度量、回放等缓解手段的代价；能区分灾难性遗忘、过拟合与数据污染。</p>
+</blockquote>
+<p><strong>灾难性遗忘</strong>（Catastrophic Forgetting，新数据训练后原有能力明显退化；回链基础册第 48 章点名；类比：学了新菜，忘了旧菜）。只喂领域数据时更新方向单一，旧能力对应的统计被覆盖，所以新领域变好、通用能力可能变差。</p>
+<p><strong>怎么度量</strong>：用<strong>通用能力探针</strong>（General Capability Probe，一组代表原能力的 held-out 小评测；类比：体检的固定几项检查）和<strong>退化评测</strong>（模型能力回归评测，模型更新后原有能力是否退化；不使用与回归任务混淆的说法）。评测集必须训练前冻结，看 before/after 的差值，不事后换题。</p>
+<p><strong>三者别混</strong>：过拟合是训练 loss 降、held-out 升（基础册第 41 章讲正则化与泛化、第 48 章也提过）；数据污染是评测题混进训练语料（C8）；灾难性遗忘是新领域 loss 降、通用探针 loss 升，而通用探针既没进训练也没泄漏。</p>
+<p><strong>怎么设计探测</strong>：通用探针要覆盖原能力的几个侧面，不要只放一类题；探针集训练前冻结、与训练语料和回放池去重（夹具里 <code>probe_heldout</code> 与 <code>general</code>/<code>target_train</code> 逐字不重叠，<code>cpt.load_corpus</code> 检测到重叠会直接退 2）、不随轮次更换；每次 CPT 记录同一组探针的 before/after，才谈得上比较不同回放比例或学习率。只报平均探针分会掩盖“某一类能力掉得特别快”，至少要按能力类别分别看差值。</p>
+<p><strong>回放比例怎么选</strong>：这是取舍而不是越大越好。回放比例往 0 靠，目标领域 token 密度高，但通用探针掉得快；往 0.5 靠，通用探针稳，目标领域进得少、可能学不够。先在夹具或小规模代理实验里扫几个点（如 0、0.1、0.25、0.5），看目标域与通用探针的联合读数，再写定比例并保留回滚条件。</p>
+<div id="tbl-c09-3-forget" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c09-3-forget-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;9.3: 遗忘缓解手段与代价（原理层，不涉及实现）
+</figcaption>
+<div aria-describedby="tbl-c09-3-forget-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>手段</th>
+<th>缓解什么</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>回放/混通用数据（Replay / General Mix）</td>
+<td>遗忘</td>
+<td>目标领域 token 变少，回放太多学不够</td>
+</tr>
+<tr class="even">
+<td>小学习率 / 短步数</td>
+<td>遗忘</td>
+<td>目标领域学得慢、可能欠拟合</td>
+</tr>
+<tr class="odd">
+<td>早停 / checkpoint 选择</td>
+<td>后段退化</td>
+<td>要保存并评估多个 checkpoint</td>
+</tr>
+<tr class="even">
+<td>混高质量通用数据</td>
+<td>通用退化</td>
+<td>要配比与去重</td>
+</tr>
+<tr class="odd">
+<td>KL 约束 / 参考模型正则（只讲原理）</td>
+<td>输出分布漂移</td>
+<td>多一份参考模型的显存/计算与调参成本</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>这些手段的代价对比见 <a href="#tbl-c09-3-forget" class="quarto-xref">表&nbsp;<span>9.3</span></a>：没有哪一项是免费的，回放会挤掉目标领域 token，小学习率拖慢目标学得，早停要存多份 checkpoint，KL 约束要多一份参考模型。实际方案通常组合两三项并写清取舍。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 续用 §2 的目录；若已退出，先 cd code/shiguang/track-c/c09</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> cpt <span class="op">--</span>config fixtures<span class="op">/</span>cpt_config<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>corpus fixtures<span class="op">/</span>domains<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> cpt <span class="op">--</span>config fixtures<span class="op">/</span>cpt_config_replay<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>corpus fixtures<span class="op">/</span>domains<span class="op">.</span><span class="fu">jsonl</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>预期行为：无回放配置预期出现 <code>target_improved: true</code>、<code>probe_degraded: true</code>、<code>forgetting_delta &gt; 0</code>；回放 0.5 配置的 <code>forgetting_delta</code> 小于无回放配置；具体数值以本机输出为准，不预填。<code>forgetting_delta</code> 是通用探针 after loss 减 before loss，正值表示通用探针 loss 变差；目标领域 <code>delta</code> 为负表示目标域 loss 下降。两者联合看，才是“目标学了、通用掉了多少”的一口气读数。边界：这是 toy 计数模型（字符 bigram + 衰减），只演示“无回放→通用探针 loss 变差、回放缓解”的因果链，术语统一写“机制演示”，不把 toy 输出写成真实模型的能力变化；KL 约束、参考模型与真实 CPT 都不实现，真实多卡 CPT 归 L3 未验证。</p>
+</section>
+<section id="长上下文训练位置插值rope-scaling-与数据配比" class="level2" data-number="9.6">
+<h2 data-number="9.6" class="anchored" data-anchor-id="长上下文训练位置插值rope-scaling-与数据配比"><span class="header-section-number">9.6</span> 长上下文训练：位置插值、RoPE scaling 与数据配比</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1→L2）</strong>：能说清为什么直接拉长会外推失效；能算 PI/RoPE scaling 参数与 O(T²) 成本、检查长度分桶；全部纸面估算。</p>
+</blockquote>
+<p><strong>长上下文训练</strong>（Long-Context Training，把模型的有效上下文窗口从较短长度扩到更长长度；类比：把阅览室从短书架换成整面长书架）先把输入直接拉长有三个问题：位置编码外推失效（超出训练区间的位置角度没学过）、注意力 O(T²) 的时间与显存涨（回链 C7 的 seq² 激活项）、数据里缺少<strong>长程依赖</strong>（long-range dependency，相隔很远的两个位置之间的关联，例如长文开头给出的编号要到尾部才能用到；类比：读完整本合同才在最后一条对上前面的条款）。<strong>RoPE</strong>（旋转位置编码，基础册第 44 章只点名；本章只用直觉：把位置信息以旋转角度写进 Q/K，相对位置体现为旋转差；类比：按座位号转动一把钥匙）在超长位置会出问题，于是有两类做法：<strong>位置插值</strong>（Position Interpolation, PI，把更长位置索引按比例压缩回训练区间；类比：把长尺缩放到原刻度）与 <strong>RoPE scaling</strong>（RoPE 缩放：线性缩放位置/频率，或 NTK-aware 调整 base θ 让各频率不过度挤压；YaRN 等改进只入 L3 地图）。</p>
+<p><strong>长上下文数据配比</strong>：<strong>长度分桶</strong>（Length Buckets：按短/中/长文档统计 token 占比；类比：按衣服尺码分箱）。三桶占比之和必须为 1；长文档占比设上限；长短混合避免通用退化；长文档要有真实长程依赖；可以安排<strong>长度课程</strong>先短后长。<strong>打包</strong>（Packing，把短文档拼进固定长度序列；类比：拼车）与<strong>截断</strong>（Truncation，超长截掉）要写清开关与最大截断比例。</p>
+<p>为什么“长文档”要有真实长程依赖：十篇短文档拼成一条长序列只是“挤在一起”，没学到跨很远位置的信息；长上下文探针考的是“从前面很远的地方找依据”，填充式长序列在探针上仍会掉。所以数据配比要单列长文档占比，并检查它们是真正的长文档。</p>
+<p><strong>怎么选位置方法</strong>：PI 把位置按 train_len / target_len 压回训练区间，所有频率一起压、近距离分辨率有损失；linear 缩放与 PI 等价但写成缩放因子；NTK-aware 只调 base θ，高频变化小、低频变化大，但需显式算新 θ；YaRN 只列链接。三种只是参数对照，选哪种要写清理由并配评估探针；<code>compare</code> 字段并列三组参数。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c09 目录，先 cd code/shiguang/track-c/c09</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> longctx <span class="op">--</span>config fixtures<span class="op">/</span>longctx_ok<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>字段读法见 <a href="#tbl-c09-4-longctx" class="quarto-xref">表&nbsp;<span>9.4</span></a>，全部标 <code>estimated: true</code>，系数在 <code>assumptions</code>。</p>
+<div id="tbl-c09-4-longctx" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c09-4-longctx-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;9.4: <code>longctx</code> 字段读法（纸面估算，不是任何模型的实测显存）
+</figcaption>
+<div aria-describedby="tbl-c09-4-longctx-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>字段</th>
+<th>估算/公式</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>selected</code>（PI 时含 <code>pi_scale</code>）</td>
+<td>train_len / target_len</td>
+<td>PI 压缩因子</td>
+</tr>
+<tr class="even">
+<td><code>selected</code>（RoPE scaling 时含 <code>linear_factor</code>/<code>ntk_theta</code>）</td>
+<td>target_len / train_len；rope_theta × factor^(d/(d−2))</td>
+<td>缩放与 NTK-aware 参数</td>
+</tr>
+<tr class="odd">
+<td><code>compare</code></td>
+<td>同条件并列 PI / linear / NTK-aware 三组参数</td>
+<td>方法对照</td>
+</tr>
+<tr class="even">
+<td><code>attention_pairs</code></td>
+<td>layers × heads × T × (T+1) / 2</td>
+<td>O(T²) 量级</td>
+</tr>
+<tr class="odd">
+<td><code>est_kv_memory_gb</code></td>
+<td>layers×heads×head_dim×bytes×2×T / 1024³</td>
+<td>KV 量级</td>
+</tr>
+<tr class="even">
+<td><code>buckets</code></td>
+<td>short/medium/long 占比和 = 1</td>
+<td>长度分桶</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>夹具 <code>longctx_ok.json</code> 是 4096 → 32768、<code>ntk_aware</code>、<code>factor=8.0</code>、分桶 0.5/0.3/0.2；缺陷夹具 <code>longctx_bad.json</code> 目标长度不大于训练长度、分桶和不为 1、长文档占比越上限，<code>status</code> 判 <code>fail</code>（退 1）。边界：全部为纸面估算，不训练模型、不实现完整 RoPE 矩阵、不跑 FlashAttention/NTK-aware/YaRN；长上下文 ≠ 长记忆 ≠ 一定用得上远处信息；真实长上下文训练只入 §8 地图并标“未验证”。</p>
+<div id="fig-c09-2-longctx" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="横向五阶段：原训练长度、位置缩放、长度分桶与打包、O(T²) 成本估算、评估探针；底部注方法口径、数据配比、边界与未验证。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c09-2-longctx-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c09/fig-c09-2-longctx-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c09-2-longctx-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;9.3: 长上下文扩窗路线：原训练长度 → 位置缩放（PI / RoPE scaling）→ 长度分桶与打包 → O(T²) 成本估算 → 评估探针；全部 estimated，非真实训练。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c09/fig-c09-2-longctx-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-c09-2-longctx" class="quarto-xref">图&nbsp;<span>9.3</span></a>（深色版）：长上下文扩窗路线与成本估算。</figcaption>
+</figure>
+</div>
+</section>
+<section id="在-cpu-上跑最小配比与继续预训练模拟" class="level2" data-number="9.7">
+<h2 data-number="9.7" class="anchored" data-anchor-id="在-cpu-上跑最小配比与继续预训练模拟"><span class="header-section-number">9.7</span> 在 CPU 上跑最小配比与继续预训练模拟</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L2）</strong>：能按 README 跑通 <code>mix</code>/<code>cpt</code>/<code>longctx</code>/<code>check</code>，读懂 <code>status</code> 与退出码，并说明夹具与 toy 模型边界。</p>
+</blockquote>
+<p>代码在 <code>code/shiguang/track-c/c09/</code>，运行时只用 Python 3.12 标准库（不需要联网、不调用 GPU、不调用外部模型、不下载模型）；<code>pytest</code> 与 <code>ruff</code> 是开发依赖（L2 工程门用，首次安装需联网一次，离线环境可只跑运行命令）。目录有 <code>mixture.py</code>、<code>cpt.py</code>、<code>longctx.py</code>、<code>main.py</code>、<code>make_figures.py</code>、<code>practice.py</code>、<code>fixtures/</code>、<code>tests/</code> 与 README；<code>fixtures/</code> 全部是<strong>测试夹具，不是数据集；不用于业务读数；不进入案例圣经</strong>。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c09 目录，先 cd code/shiguang/track-c/c09</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> mix <span class="op">--</span>spec fixtures<span class="op">/</span>mix_ok<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>tokens <span class="dv">1000000</span> <span class="op">--</span>temperature <span class="dv">0.5</span> <span class="op">--</span>max-epochs <span class="dv">1.0</span> <span class="op">--</span>seed <span class="dv">7</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="dt">python</span> main<span class="op">.</span><span class="fu">py</span> mix <span class="op">--</span>spec fixtures<span class="op">/</span>mix_bad<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>tokens <span class="dv">1000000</span> <span class="op">--</span>temperature <span class="dv">0.5</span> <span class="op">--</span>max-epochs <span class="dv">1.0</span> <span class="op">--</span>seed <span class="dv">7</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="dt">python</span> main<span class="op">.</span><span class="fu">py</span> cpt <span class="op">--</span>config fixtures<span class="op">/</span>cpt_config<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>corpus fixtures<span class="op">/</span>domains<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> cpt <span class="op">--</span>config fixtures<span class="op">/</span>cpt_config_replay<span class="op">.</span><span class="fu">json</span> <span class="op">--</span>corpus fixtures<span class="op">/</span>domains<span class="op">.</span><span class="fu">jsonl</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> longctx <span class="op">--</span>config fixtures<span class="op">/</span>longctx_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> longctx <span class="op">--</span>config fixtures<span class="op">/</span>longctx_bad<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> check</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pytest <span class="op">-</span>q</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>预期结果要点</strong>：<code>mix</code> 正常夹具 <code>status="ok"</code>、温度权重和为 1、两阶段 token 合计约 1,000,000；缺陷夹具 <code>status="fail"</code> 并列出 <code>weights_not_normalized</code>、<code>stage_shares_not_normalized</code>、<code>oversampling:domain_c</code>；<code>cpt</code> 输出 <code>model_kind="toy_counting_model"</code>、<code>not_transformer=true</code>，无回放组 <code>probe_degraded=true</code>、回放组 <code>forgetting_delta</code> 更小；<code>longctx</code> 正常 <code>ok</code>、缺陷 <code>fail</code>、缺参退 2；<code>check</code> 打印 <code>check: ok（4 组断言通过）</code>。具体数值以本机输出为准，不预填。</p>
+<p><strong>统一口径</strong>：每个子命令输出 JSON 到 stdout，<code>status</code> 取 <code>ok</code>/<code>fail</code>（本章无 <code>skip</code> 分支）；<code>failed</code> 列失败项、<code>warnings</code> 列警告。退出码：<code>ok</code> → 0；<code>fail</code> → 1；参数/输入/夹具错误 → 2，并在 stderr 打 <code>error:</code>。<strong>必须显式传入</strong>：<code>mix</code> 要 <code>--tokens</code>/<code>--temperature</code>/<code>--max-epochs</code>/<code>--seed</code>；<code>cpt</code> 要 <code>replay_ratio</code>/<code>steps</code>/<code>decay</code>/<code>seed</code>；<code>longctx</code> 缺必填字段退 2。核心片段：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/track-c/c09/mixture.py（片段：阶段内温度采样 + 按 share 汇总）</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>stage_tokens <span class="op">=</span> tokens <span class="op">*</span> stage[<span class="st">"share"</span>]</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>sp <span class="op">=</span> temperature_weights(stage[<span class="st">"weights"</span>], temperature)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> domains:</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    expected <span class="op">=</span> stage_tokens <span class="op">*</span> sp[name]</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    aggregate_tokens[name] <span class="op">+=</span> expected</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>epochs <span class="op">=</span> aggregate_tokens[name] <span class="op">/</span> unique_tokens[name]</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/track-c/c09/cpt.py（片段：toy 计数模型字段）</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> {</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"model_kind"</span>: MODEL_KIND,          <span class="co"># "toy_counting_model"</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"not_transformer"</span>: NOT_TRANSFORMER,  <span class="co"># True</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"before"</span>: {<span class="st">"target_loss"</span>: ..., <span class="st">"probe_loss"</span>: ...},</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"after"</span>: {<span class="st">"target_loss"</span>: ..., <span class="st">"probe_loss"</span>: ...},</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"forgetting_delta"</span>: <span class="bu">round</span>(probe_delta, <span class="dv">4</span>),</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>片段省略了错误处理与输出字段，实际以 <code>python main.py ...</code> 的输出为准。pytest 用例属于<strong>软件测试</strong>（验证函数行为），与模型评测、数据测试不是一回事。</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[c09 夹具] --&gt; B[mix 配比/阶段方案]
+    A --&gt; C[cpt toy 机制演示]
+    A --&gt; D[longctx 位置与成本估算]
+    B --&gt; E[实验方案与风险清单]
+    C --&gt; E
+    D --&gt; E
+    E --&gt; F[交 C10 对齐实验]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="l3真实继续预训练长上下文训练与训练工具地图" class="level2" data-number="9.8">
+<h2 data-number="9.8" class="anchored" data-anchor-id="l3真实继续预训练长上下文训练与训练工具地图"><span class="header-section-number">9.8</span> 🔴 L3：真实继续预训练、长上下文训练与训练工具地图</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L3，可跳过，不影响 C10 及后续）</strong>：能说出真实平台与工具的前提、风险与验证点，统一标“未验证”。</p>
+</blockquote>
+<p>真实多卡 CPT、长上下文训练与训练框架本章只给地图，全部<strong>未验证</strong>，不纳入 L1/L2 验收。官方入口（写作时主流做法，请查最新文档）：HF Transformers <a href="https://huggingface.co/docs/transformers/index" class="uri">https://huggingface.co/docs/transformers/index</a>；Accelerate <a href="https://huggingface.co/docs/accelerate/index" class="uri">https://huggingface.co/docs/accelerate/index</a>；DeepSpeed <a href="https://www.deepspeed.ai/" class="uri">https://www.deepspeed.ai/</a>；Megatron-LM <a href="https://github.com/NVIDIA/Megatron-LM" class="uri">https://github.com/NVIDIA/Megatron-LM</a>；FlashAttention <a href="https://github.com/Dao-AILab/flash-attention" class="uri">https://github.com/Dao-AILab/flash-attention</a>；Hugging Face Datasets <a href="https://huggingface.co/docs/datasets/index" class="uri">https://huggingface.co/docs/datasets/index</a>。</p>
+<p>论文（只作延伸阅读，不要求通读）：Su 等，《RoFormer: Enhanced Transformer with Rotary Position Embedding》，2021，<a href="https://arxiv.org/abs/2104.09864" class="uri">https://arxiv.org/abs/2104.09864</a>；Chen 等，《Extending Context Window of Large Language Models via Positional Interpolation》，2023，<a href="https://arxiv.org/abs/2306.15595" class="uri">https://arxiv.org/abs/2306.15595</a>；Peng 等，《YaRN: Efficient Context Window Extension of Large Language Models》，2023，<a href="https://arxiv.org/abs/2309.00071" class="uri">https://arxiv.org/abs/2309.00071</a>；Xie 等，《DoReMi: Optimizing Data Mixtures Speeds Up Language Model Pretraining》，2023，<a href="https://arxiv.org/abs/2305.10429" class="uri">https://arxiv.org/abs/2305.10429</a>；Kirkpatrick 等，《Overcoming catastrophic forgetting in neural networks》，2017，<a href="https://arxiv.org/abs/1612.00796" class="uri">https://arxiv.org/abs/1612.00796</a>。</p>
+<div id="tbl-c09-5-l3" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c09-5-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;9.5: L3 地图：真实继续预训练与长上下文训练工具的前提、风险与验证点（逐项未验证）
+</figcaption>
+<div aria-describedby="tbl-c09-5-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>典型做法</th>
+<th>前提</th>
+<th>主要风险</th>
+<th>验证点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>多卡/全参 CPT</td>
+<td>Accelerate/DeepSpeed/Megatron-LM 配置与启动</td>
+<td>多卡与显存预算（回链 C7）</td>
+<td>显存/通信/复现不一致</td>
+<td>小规模 smoke test 与显存账一致</td>
+</tr>
+<tr class="even">
+<td>长上下文训练</td>
+<td>FlashAttention、PI/NTK-aware/YaRN 实现</td>
+<td>长序列数据与显存</td>
+<td>外推失效、O(T²) 成本爆炸</td>
+<td>长上下文探针与通用退化评测</td>
+</tr>
+<tr class="odd">
+<td>数据混合/权重搜索</td>
+<td>DoReMi 等代理实验与自动权重</td>
+<td>训练资源与评估集</td>
+<td>代理过拟合、噪声盖过结论</td>
+<td>多 seed、多 held-out 复验</td>
+</tr>
+<tr class="even">
+<td>KL 约束/参考模型正则</td>
+<td>参考模型 + KL 惩罚</td>
+<td>额外显存与计算</td>
+<td>调参成本、目标学不够</td>
+<td>目标/通用 loss 轨迹对比</td>
+</tr>
+<tr class="odd">
+<td>真实长上下文评测与推理成本</td>
+<td>长上下文探针与 KV cache 成本</td>
+<td>评测协议与推理环境（回链 C12）</td>
+<td>探针偏差、成本误估</td>
+<td>冻结评测集与成本复算</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#tbl-c09-5-l3" class="quarto-xref">表&nbsp;<span>9.5</span></a> 逐项给了前提、风险与验证点，表题已统一标注为“逐项未验证”：读这张表时记住，本章 L1/L2 没有训练任何真实模型、没有占 GPU；真实平台与工具结论未在本机验证，不写“已跑通”。本章不需要 GPU 或云端账号。E2 负责底层 GPU/集群；E5 是题单唯一来源。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先做练习，再验收，最后自检。命令以 <code>code/shiguang/track-c/c09/README.md</code> 为准；夹具是测试夹具，不是数据集；参数全部显式传入，缺参退 2 并打 <code>error:</code>。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）配比与有效轮次</strong>：跑 <code>mix --spec fixtures/mix_ok.json --tokens 1000000 --temperature 0.5 --max-epochs 1.0 --seed 7</code>（及 <code>mix_bad.json</code> 看失败项），读归一化权重、温度指数、各领域预期 token、<code>effective_epochs</code> 与过采样警告；解释权重归一化、温度采样、有效轮次、小领域过采样为何会过拟合；确认夹具是测试夹具、不是业务读数。</li>
+<li><strong>（L1/L2）阶段配比与课程学习</strong>：给一份配比方案加主训练/退火阶段（显式阶段权重与 token 预算），说明课程学习/阶段配比直觉；解释阶段 token 汇总守恒与退火阶段为什么提高高质量/目标领域占比；把 <code>mix_bad.json</code> <strong>复制到 <code>out/</code> 副本</strong>后做两次修复实验（不要改 <code>fixtures/</code> 源，否则主测试会失败）：① 只把阶段份额和改到 1，观察仍为 <code>fail</code>，说出此时的三项失败（<code>weights_not_normalized</code>、<code>oversampling:domain_c</code>，以及新触发的 <code>stage_weights_align_domains</code>：阶段按 <code>share</code> 汇总后的权重与 <code>domains</code> 权重不再一致）各为什么仍失败；② 再让 <code>domains</code> 权重和改到 1 并与各阶段按 <code>share</code> 汇总的权重一致，同时把阶段 <code>weights</code> 里的 <code>domain_c</code> 降到汇总有效轮次不超过 <code>--max-epochs</code>（或把 <code>unique_tokens</code> 调大；只改 <code>domains</code> 里的 <code>domain_c</code> 权重不影响阶段汇总后的 <code>effective_epochs</code>），说明改到何时才判 <code>ok</code>。</li>
+<li><strong>（L1）代理实验与 per-domain 读法</strong>：跑 <code>cpt</code> toy 计数模拟，读 <code>model_kind</code>/<code>not_transformer</code> 与目标领域 held-out loss、通用探针 loss 的 before/after/delta；说明为什么小规模代理实验不能直接推广到大模型、为什么要固定 seed 与多看各领域（per-domain）而不只看平均 loss、负结果怎么报告；确认 <code>probe_heldout</code> 与 <code>general</code>/<code>target_train</code> 不重叠（<code>cpt.load_corpus</code> 会检查）；说明这是 toy 计数模型的机制演示、不是 transformer、不是真实模型效果。</li>
+<li><strong>（L1）CPT 最小配置</strong>：对照 <a href="#tbl-c09-2-cpt" class="quarto-xref">表&nbsp;<span>9.2</span></a> 的纸面配置项，逐项说出起始 checkpoint、token 预算、学习率/warmup/衰减、序列长度、回放比例、冻结评测集、早停/checkpoint 选择各为什么要有；指出 <code>cpt_config.json</code> 只实现了其中 <code>replay_ratio</code>/<code>steps</code>/<code>decay</code>/<code>seed</code> 四项，其中 <code>decay</code> 是计数衰减（模拟遗忘）而不是学习率衰减；说明 CPT 与从零预训练、SFT、RAG 的边界；解释为什么只喂领域数据会让通用能力退化。</li>
+<li><strong>（L1）灾难性遗忘度量</strong>：在 <code>cpt</code> 输出中读出无回放与有回放的 <code>forgetting_delta</code>；说明通用探针/退化评测口径（不用与回归任务混淆的说法）；区分灾难性遗忘与过拟合、与 C8 的数据污染；说明回放/小学习率/早停/KL 约束各自缓解什么、代价是什么（不要求实现 KL）。</li>
+<li><strong>（L1）长上下文算账</strong>：跑 <code>longctx</code> 正常/缺陷夹具；读 <code>pi_scale</code>/RoPE scaling 参数、<code>attention_pairs</code>/<code>est_kv_memory_gb</code>、长度分桶占比；解释 PI 与 RoPE scaling 的直觉与取舍、为什么长短混合、为什么注意力成本 O(T²) 不是免费；说明长上下文 ≠ 长记忆、不等于一定用得上远处信息。</li>
+<li><strong>（L2）实验方案与风险清单</strong>：把配比/阶段、CPT/遗忘、长上下文三部分写成一份一页实验方案（含预算、参数、评估协议、停止条件、风险、未验证项、交 C10 的接口）；说明哪些结论来自夹具、哪些是估算、哪些标“未验证”。</li>
+<li><strong>（L2）汇总工程门</strong>：在 <code>c09</code> 跑 <code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>，按 README 从零复跑，补齐 <code>review-record.md</code>（未跑项如实写“未运行”）。<code>pytest</code>/<code>ruff</code> 是开发依赖，需在 venv 里联网安装一次；纯离线环境可先只跑运行命令（<code>check</code>/<code>mix</code>/<code>cpt</code>/<code>longctx</code>）并标“工程门待补跑”，联网后补跑四项工程门，四门通过才算完成 L2 工程门（补跑前只算离线自测）。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2）</strong> 用 <code>mix</code> 改 token 预算/温度指数/领域规模，画有效轮次与过采样风险随参数变化的表，讨论什么时候应该降低权重、采样更多真实数据或扩充该领域语料；标“估算非实测”。</li>
+<li><strong>（L2）</strong> 在 <code>cpt</code> 夹具上扫回放比例（如 0/0.1/0.25/0.5）与 steps/decay，画目标领域与通用探针 loss 曲线，讨论“回放太多目标领域学不够、太少忘得多”的取舍；标“机制演示”。</li>
+<li><strong>（L2/L3 🔴）</strong> 用 <code>longctx</code> 对比 PI 与不同 RoPE scaling 参数在目标长度下的有效位置/成本，并设计一组长度分桶方案，说明打包/截断对有效 token 与长程依赖的影响；不训练真实模型，标“估算”。</li>
+<li><strong>（L3 🔴）</strong> 查 HF Transformers/Accelerate/DeepSpeed/Megatron-LM/FlashAttention 官方文档与 RoPE/PI/DoReMi 公开论文，写一页地图笔记（前提、风险、验证点、链接；不写价格、榜单、厂商评测，标“未验证”）。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li>给 <code>mixture.py</code>/<code>cpt.py</code> 扩展检查（如阶段计划与总预算联动、回放比例越界阻断、checkpoint 选择规则、训练前后评测集一致性检查），构造通过与失败样例及测试，不重复已有子命令。</li>
+<li>在 <code>out/</code> 副本设计一个小规模“配比 → CPT → 遗忘评估”演练：用 toy 计数模拟比较两种阶段计划/两种回放比例，验证计数守恒与可复现，写出风险与结论边界报告（标“机制演示，不是 transformer”）。</li>
+<li>读一篇配比、继续预训练/灾难性遗忘或长上下文扩窗的公开资料，写一页笔记对应本章三簇（标题、作者/机构、年份、链接），不复制原文、不写榜单结论。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>只看 L1/L2。</p>
+<p><strong>L1</strong>：能说清配比权重、温度采样、token 预算与有效轮次；能说清 CPT 与从零/SFT/RAG 的边界与最小配置；能说清灾难性遗忘、通用探针/退化评测与回放等缓解手段；能说清 PI/RoPE scaling 直觉与长上下文数据配比、O(T²) 成本；能跑 <code>mix</code>/<code>cpt</code>/<code>longctx</code>/<code>check</code> 的 L1 路径并读懂 <code>status</code>/退出码；能说明夹具不是数据集、无 GPU/API/Docker/云也能完成。</p>
+<p><strong>L2</strong>：L1 全部；能写一份带预算的配比与阶段计划并定位缺陷；能设计最小代理实验并解释噪声/负结果/不可外推；能设计 CPT 与遗忘评估方案并比较回放设置；能写长上下文训练方案与成本估算并定位缺陷；能汇总一页实验方案与风险清单；能按 README 从零复跑并通过工程门（<code>pytest</code>/<code>ruff check .</code>/<code>ruff format --check .</code>/<code>python -m compileall -q .</code>；纯离线环境先跑运行命令并标“工程门待补跑”，联网后补跑四项，四门通过才算完成 L2 工程门）。</p>
+<p><strong>L3（可选）</strong>：完成选做 3–4 或挑战 1–3 中至少一项；能说清 C9 与 C7、C8、C10、C11、C12、基础册第 44/46/47/48/58 章、C0、C2/C6、E2、E5 的边界；能给出真实多卡 CPT/长上下文训练工具的前提、风险与验证点，统一标“未验证”。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<p>先自己作答，再看参考思路：</p>
+<ol type="1">
+<li>配比权重为什么要归一化？温度采样解决什么问题？有效轮次怎么算，过采样为何会过拟合？</li>
+<li>阶段配比/课程学习与单阶段配比相比，好处和风险各是什么？为什么退火阶段常提高高质量/目标领域占比？</li>
+<li>为什么小规模配比代理实验的结果不能直接外推到大规模训练？负结果应该怎么报告？</li>
+<li>CPT 与从零预训练、SFT、RAG 的边界是什么？只喂领域语料为什么会导致通用能力退化？</li>
+<li>灾难性遗忘怎么度量？为什么评测集要在训练前冻结？回放、小学习率/短步数、早停、KL 正则各自缓解什么、代价是什么？灾难性遗忘与过拟合、数据污染怎么区分？</li>
+<li>为什么不能直接把上下文窗口拉长？位置插值与 RoPE scaling 的基本思路与代价是什么？</li>
+<li>长上下文数据配比为什么要长度分桶、长短混合、要求长文档有真实长程依赖？O(T²) 成本体现在哪里？</li>
+<li>本章哪些结论来自构造夹具/toy 计数模拟/纸面估算，哪些必须标“未验证”？为什么 toy 计数模拟只是机制演示、不能写成真实模型的能力变化或真实模型效果？</li>
+</ol>
+<p><strong>参考思路</strong>：权重归一化保证总预算可分配、各领域比例可解释；温度采样用显式指数调节权重锐度，避免最大领域完全压倒其他领域；有效轮次=预期 token/领域唯一 token，过采样让同一批小语料被反复看，容易记忆和过拟合。阶段/课程把训练分成基础→专项或短→长、主阶段→退火阶段，末段提高高质量/目标领域占比，但阶段顺序与切换点需证据，不是免费。小规模代理受模型规模、步数、seed、held-out 分布影响，结论只能是“在本设置下”；负结果也是结果，不能手改 seed/数据硬画交叉。CPT 是在已有权重上继续自监督预训练，不改变指令对齐形式；只喂领域数据更新方向单一，旧能力会被覆盖，所以需要回放/混通用、小学习率、短步数与早停，KL 约束用参考模型拉住输出分布但增加显存/计算与调参成本。灾难性遗忘用训练前冻结的通用探针/退化评测看前后差值，与过拟合（train 降/val 升）不同，与数据污染（训练混入评测题）也不同。长上下文练习/推理时位置超出训练区间会外推失效，PI 压缩位置索引、RoPE scaling 调整位置/频率，各有取舍；数据要长短混合、长文档有长程依赖、分桶守恒；注意力 O(T²) 使时间和显存随长度涨。所有夹具、toy 计数模拟、成本估算都要标边界；真实多卡 CPT 与真实长上下文训练在 L3 地图中标“未验证”。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>建议 8–10 小时（估算）：L1 约 2–3 小时，L2 约 4–5 小时，L3 约 1.5–2 小时；CPU-only、离线。</p>
+<p><strong>下一章问题</strong>：配比与继续预训练之后，怎么用 SFT 与偏好数据做微调和对齐实验，怎么识别 Reward Hacking 与长度偏差，怎么做对齐安全评测？→ C10《微调与对齐实验》。</p>
+<p>本章写作时主流做法是把配比写成显式权重/阶段计划并用小规模代理实验筛选，把 CPT 配回放/混通用与训练前后退化评测，把长上下文扩窗配位置缩放与长度分桶数据；工具与模型 2–3 年一变，请查最新文档。官方入口见 §8 工具层地图（HF Transformers、Accelerate、DeepSpeed、Megatron-LM、FlashAttention 等）；L3 平台与真实训练均未验证。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./08-pretraining-data-engineering.html" class="pagination-link" aria-label="预训练数据工程（大规模）">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">预训练数据工程（大规模）</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./10-finetune-alignment.html" class="pagination-link" aria-label="微调与对齐实验">
+        <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">微调与对齐实验</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

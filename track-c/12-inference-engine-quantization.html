@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>12&nbsp; 推理引擎与量化 – AI 工程之路 · 方向 C：大模型算法</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./13-distillation-small-models.html" rel="next">
+<link href="./11-advanced-distributed-training.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-e03d3e7a51fae546700f148075b0a66a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./12-inference-engine-quantization.html"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">推理引擎与量化</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 C：大模型算法</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 C：大模型算法</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./00-math.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第 0 章 数学补强</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-docker-linux-deploy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-compliance-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">合规与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-distributed-training-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">分布式训练基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-pretraining-data-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">预训练数据工程（大规模）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-data-mix-continued-pretraining.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据配比与继续预训练</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-finetune-alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">微调与对齐实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-advanced-distributed-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">分布式训练进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-inference-engine-quantization.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">推理引擎与量化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-distillation-small-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">蒸馏、小模型与论文复现</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-launch-retro-portfolio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">上线、复盘与作品集</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-resume-project-story.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">简历与项目讲述</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./16-interview-c-track.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">面试：本方向八股与业务场景</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">12.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#推理引擎调度连续批处理分块预填充与前缀复用" id="toc-推理引擎调度连续批处理分块预填充与前缀复用" class="nav-link" data-scroll-target="#推理引擎调度连续批处理分块预填充与前缀复用"><span class="header-section-number">12.2</span> 推理引擎调度：连续批处理、分块预填充与前缀复用</a></li>
+  <li><a href="#分页-kv-cache块块表碎片与并发上限" id="toc-分页-kv-cache块块表碎片与并发上限" class="nav-link" data-scroll-target="#分页-kv-cache块块表碎片与并发上限"><span class="header-section-number">12.3</span> 分页 KV Cache：块、块表、碎片与并发上限</a></li>
+  <li><a href="#量化原理与效果gptqawq-与-fp8" id="toc-量化原理与效果gptqawq-与-fp8" class="nav-link" data-scroll-target="#量化原理与效果gptqawq-与-fp8"><span class="header-section-number">12.4</span> 量化原理与效果：GPTQ、AWQ 与 FP8</a></li>
+  <li><a href="#解码与并行加速speculative-decoding-与推理-tp" id="toc-解码与并行加速speculative-decoding-与推理-tp" class="nav-link" data-scroll-target="#解码与并行加速speculative-decoding-与推理-tp"><span class="header-section-number">12.5</span> 解码与并行加速：Speculative Decoding 与推理 TP</a></li>
+  <li><a href="#推理指标分位数首字每-token-与吞吐" id="toc-推理指标分位数首字每-token-与吞吐" class="nav-link" data-scroll-target="#推理指标分位数首字每-token-与吞吐"><span class="header-section-number">12.6</span> 推理指标：分位数、首字、每 token 与吞吐</a></li>
+  <li><a href="#调优顺序容量诊断与回归" id="toc-调优顺序容量诊断与回归" class="nav-link" data-scroll-target="#调优顺序容量诊断与回归"><span class="header-section-number">12.7</span> 调优顺序、容量诊断与回归</a></li>
+  <li><a href="#在-cpu-上跑最小推理引擎与量化模拟" id="toc-在-cpu-上跑最小推理引擎与量化模拟" class="nav-link" data-scroll-target="#在-cpu-上跑最小推理引擎与量化模拟"><span class="header-section-number">12.8</span> 在 CPU 上跑最小推理引擎与量化模拟</a></li>
+  <li><a href="#l3真实推理引擎量化工具与多卡推理-tp-地图" id="toc-l3真实推理引擎量化工具与多卡推理-tp-地图" class="nav-link" data-scroll-target="#l3真实推理引擎量化工具与多卡推理-tp-地图"><span class="header-section-number">12.9</span> 🔴 L3：真实推理引擎、量化工具与多卡推理 TP 地图</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">推理引擎与量化</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：C11 + 基础册第 51/44/48/50 章 + C4 + C0/C2/C7 ｜ <strong>设备</strong>：CPU 笔记本，离线（运行命令纯标准库；L2 工程门的 <code>pytest</code>/<code>ruff</code> 首次安装需联网一次） ｜ <strong>层级</strong>：L1 必读 · L2 标准 · L3 🔴 可跳过</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：连续批处理、分页 KV、前缀复用、分块预填充、量化误差评估、Speculative 接受率模型、推理 TP 与推理指标定义属原理层（5–10 年）；vLLM、SGLang、TensorRT-LLM、TGI、llama.cpp 与 GPTQ/AWQ/FP8 工具是工具层（2–3 年），只给地图与官方链接。</li>
+<li><strong>分册</strong>：本册 C12，独立章，不走公共源。</li>
+<li><strong>前置</strong>：序次 C11；概念基础册第 51 章（prefill/decode、KV cache 计数、批处理与 P95 直觉、per-channel 量化、benchmark 协议、技术地图）、基础册第 44/48/50 章、C4；支撑基础册第 13/15/36/39 章与 C0/C2/C6/C7/C11。</li>
+<li><strong>产出物</strong>：<code>code/shiguang/track-c/c12/</code>（分页 KV、toy 引擎调度、toy 量化误差、Speculative/TP 纸面模型、指标汇总、夹具、测试、文档）；2 对浅/深 SVG 与最多 2 张 Mermaid。</li>
+<li><strong>概念预算</strong>：C-C12-1 调度与 KV 显存管理（§2–§3）；C-C12-2 量化与解码/并行加速（§4–§5）；C-C12-3 推理指标与调优顺序（§6–§7）；§1 与 §9 L3 不计簇，§8 为工具验证。</li>
+<li><strong>层级</strong>：L1 = §1–§7 读懂 + §8 命令 + 必做 1–6；L2 = L1 全部 + 必做 7–8 + 本地工程门（不含 §9 L3）；L3 = §9 地图 + 选做 4–5 或挑战 1–3，可跳过、不影响 C13 及后续。</li>
+<li><strong>数据与边界</strong>：不新增案例事实、不新造原始数据、不改基础册与已登记读数；不读取、不生成、不修改任何已登记的继续预训练与对齐实验包清单，只按名称提，具体计数以复跑与清单为准；夹具是<strong>测试夹具，不是数据集；不用于业务读数</strong>；<code>kvpool</code>/<code>engine</code>/<code>quant</code>/<code>spec</code>/<code>tp</code>/<code>metrics</code> 都是 toy 模拟器或纸面模型（<code>estimated: true</code>、<code>not_real_engine: true</code>），不是真实引擎、模型或真机实测。</li>
+<li><strong>口径与范围</strong>：不重讲基础册第 51/44/48/50 章同层（第 51 章只回链其口径与协议，不重跑本地模型）、C4 生产配置与选型、C7/C11 训练侧；不展开 C13、E2、E5。</li>
+<li><strong>算力</strong>：CPU-only、离线（运行命令纯标准库；<code>pytest</code>/<code>ruff</code> 首次安装需联网一次）；无 GPU、无 API key、无 Docker、无云账号；§9 真实平台/真机只作地图并逐行标“未验证”。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="12.1">
+<h2 data-number="12.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">12.1</span> 这份工作的真实一天</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出今天按什么顺序看调度与 KV、选量化、看加速机制、定指标与调优顺序，为什么今天不占真机。</p>
+</blockquote>
+<p>（导读：本节是岗位场景，术语在 §2–§7 展开，第一遍可先读流程。）</p>
+<p>周五上午。上一章（C11）交来分布式训练进阶方案与未验证清单；C4 已给出部署基线、配置契约与降级阶梯；基础册第 51 章已给过 prefill/decode、KV 计数与 benchmark 协议口径。负责人说：“训练侧效率算清了，模型要上线跑推理。今天不占真机，把引擎调度、分页 KV、量化方案、Speculative/TP 与推理指标讲清楚；假设、哪些是 toy/纸面、哪些未验证都写明。”</p>
+<p>先核交接物：C11 方案与清单、C4 基线/配置契约/降级阶梯、基础册第 51 章协议口径；数据只按已登记的对齐实验包口径（具体计数以复跑与清单为准）；今天不做蒸馏/小模型（C13），也不跑真实引擎与 GPU。</p>
+<p>上午看调度与 KV：静态批等整批完成才收新请求；连续批每个 decode 步并入新请求；长 prompt 分块预填充插入 decode 步，代价是首字等待变长；相同前缀用前缀复用省掉已算过的 KV。再用分页块表算块数、内部碎片与并发上限，与按最大长度整块预留对照；<code>engine</code>/<code>kvpool</code> 只是 toy 模拟器。</p>
+<p>下午选量化、看加速：比较对称/非对称、per-tensor/per-channel/group-wise、校准数据与离群通道；讲清 GPTQ、AWQ、FP8 的区别与代价；<code>quant</code> 的 toy 矩阵看字节/参数、权重误差与输出余弦；输出余弦不是模型质量，量化版本必须按评测协议复评并过质量门。<code>spec</code> 算接受率、草稿长度与草稿成本下的期望加速和盈亏平衡；<code>tp</code> 看推理 TP 如何降单卡显存却抬高通信占比。</p>
+<p>然后定指标与调优顺序：固定 benchmark 协议，补并发档位与失败/超时处理；<code>metrics</code> 读 P50/P95/P99、TTFT、TPOT、吞吐、并发、GPU 利用率、成功率/超时率与 SLO；按固定协议 → 基线 → 拆延迟 → 定位瓶颈 → 一次只改一个变量 → 复测调；变更后重测基线与质量门，降级/回滚回链 C4。</p>
+<p>傍晚交付推理引擎与量化调优方案（调度与分页 KV、量化方案与复评计划、Speculative/TP 取舍、benchmark 协议与基线、调优与回归条件、风险与未验证清单、交 C13 接口）。负责人补一句：“别把 toy 夹具当成真机引擎跑通。”</p>
+<p>下面从一次请求扩到一批请求：引擎怎么调度、KV 怎么分页，才能把等待和碎片降下来。</p>
+</section>
+<section id="推理引擎调度连续批处理分块预填充与前缀复用" class="level2" data-number="12.2">
+<h2 data-number="12.2" class="anchored" data-anchor-id="推理引擎调度连续批处理分块预填充与前缀复用"><span class="header-section-number">12.2</span> 推理引擎调度：连续批处理、分块预填充与前缀复用</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清静态批与连续批的差别、分块预填充解决什么与代价、前缀复用的命中条件；能跑 <code>engine</code> 读懂调度对照与假设。</p>
+</blockquote>
+<p>服务端不是一次只服务一个人。<strong>推理引擎</strong>（Inference Engine，加载模型并调度请求的软件）在基础册第 51 章只给了技术地图，这里展开调度。<strong>静态批</strong>（Static Batching）攒满一批一起算、等整批完成才收下一批：类比大巴坐满才发车。坏处是<strong>队头阻塞</strong>（Head-of-Line Blocking）：长请求拖住整批，后到短请求只能等，<strong>尾部延迟</strong>（Tail Latency，最慢那部分请求的等待）被拉高。<strong>连续批处理</strong>（Continuous Batching）每个 decode 步把新到达、又在途名额未满的请求并进当前批次，谁先算完谁先走；它压低排队与尾部延迟，代价是调度更复杂。</p>
+<p>两个旋钮：<code>max_running_seqs</code>（在途请求数上限）与 <code>max_batch_tokens</code>（每步 prefill token 上限）。<strong>分块预填充</strong>（Chunked Prefill）把长 prompt 的 prefill 切块插进 decode 步，避免长 prefill 堵住已有请求的 decode；代价是首 token 等待变长。<strong>前缀复用</strong>（Prefix Caching）对前缀完全相同的请求复用已算好的 KV、省掉重复 prefill；前缀不同就命中不了。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c12 目录，先 cd code/shiguang/track-c/c12</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> engine <span class="op">--</span>config fixtures<span class="op">/</span>engine_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> engine <span class="op">--</span>config fixtures<span class="op">/</span>engine_bad<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>下文命令都在 <code>code/shiguang/track-c/c12</code> 目录执行。<code>engine</code> 是 toy 调度模拟器（<code>estimated: true</code>、<code>model_kind: "toy_engine_simulator"</code>、<code>not_real_engine: true</code>）：每步先继续已在 prefill 的请求，再按模式准入新请求；<code>fixtures/engine_ok.json</code> 取连续批、<code>max_running_seqs=4</code>、<code>max_batch_tokens=128</code>、prefill 0.1 ms/token、decode 一步 1.0 ms，含一条长 prompt 与两条共享前缀 <code>PX1</code> 的请求。正常夹具 <code>status</code> 为 <code>ok</code>，读每请求 <code>ttft_ms</code>/<code>tpot_ms</code>/<code>latency_ms</code> 与分位数、<code>throughput_output_tokens_per_s</code>、<code>prefix_cache_saved_prefill_tokens</code>（默认夹具 <code>prefix_cache=false</code>，看到 0 是正常的）；要对比静态批、分块预填充与前缀复用，按 README 的 <code>out/</code> 副本规则复制 <code>fixtures/engine_ok.json</code> 到 <code>out/</code> 改 <code>mode</code>/<code>chunked_prefill</code>/<code>prefix_cache</code> 再跑（不改 <code>fixtures/</code> 源），可看到前缀复用省下的 prefill token 与分块预填充 <code>prefill_steps &gt; 1</code>。缺陷夹具 <code>engine_bad.json</code> 触发 <code>duplicate_request_id:EQB01</code>、<code>invalid_request_length:EQB01</code>、<code>prompt_exceeds_max_batch_tokens:EQB01</code>，判 <code>fail</code>（退 1）；缺字段或非法 <code>mode</code> 退 2 并打 <code>error:</code>。字段读法见 <a href="#tbl-c12-1-read" class="quarto-xref">表&nbsp;<span>12.1</span></a>。</p>
+<div id="tbl-c12-1-read" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c12-1-read-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;12.1: <code>engine</code> 输出字段读法（toy 调度模拟器，不是真实引擎实测）
+</figcaption>
+<div aria-describedby="tbl-c12-1-read-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>字段</th>
+<th>含义</th>
+<th>读法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>features</code></td>
+<td>连续批/静态批/分块预填充/前缀复用的开关</td>
+<td>先确认本次组合</td>
+</tr>
+<tr class="even">
+<td><code>ttft_ms</code> / <code>tpot_ms</code> / <code>latency_ms</code></td>
+<td>首 token、每 token 间隔、端到端延迟的 P50/P95/P99</td>
+<td>TTFT 看排队与 prefill，TPOT 看 decode</td>
+</tr>
+<tr class="odd">
+<td><code>makespan_ms</code> / <code>throughput_output_tokens_per_s</code></td>
+<td>完成耗时、输出吞吐</td>
+<td>连续批通常更早完成；还要看尾部</td>
+</tr>
+<tr class="even">
+<td><code>prefix_cache_saved_prefill_tokens</code></td>
+<td>前缀复用省下的 prefill token 数</td>
+<td>大于 0 说明命中</td>
+</tr>
+<tr class="odd">
+<td><code>failed</code> / <code>warnings</code></td>
+<td>缺陷项与警告</td>
+<td>重复 ID、非法长度、超预算判 <code>fail</code></td>
+</tr>
+<tr class="even">
+<td><code>assumptions</code> / <code>unverified</code> / <code>not_real_engine</code></td>
+<td>toy 口径</td>
+<td>不是真实引擎或 GPU 实测</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#fig-c12-1-engine-kv" class="quarto-xref">图&nbsp;<span>12.1</span></a> 左栏用同一批请求的三条时间线对照了静态批、连续批与“连续批 + 分块预填充 + 前缀复用”；右栏是分页 KV 与连续预留的块表对照，下一节展开。</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[请求到达] --&gt; B{还有在途名额与 prefill 预算?}
+    B --&gt;|是| C[前缀命中? 有则跳过共享前缀]
+    C --&gt; D[分块预填充 prefill]
+    D --&gt; E[加入 KV 块表 / 复用前缀块]
+    E --&gt; F[decode 每步 1 token]
+    B --&gt;|否| G[排队等待下一步]
+    F --&gt; H{输出完成?}
+    H --&gt;|否| F
+    H --&gt;|是| I[释放在途名额并返回]
+    G --&gt; B
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="分页-kv-cache块块表碎片与并发上限" class="level2" data-number="12.3">
+<h2 data-number="12.3" class="anchored" data-anchor-id="分页-kv-cache块块表碎片与并发上限"><span class="header-section-number">12.3</span> 分页 KV Cache：块、块表、碎片与并发上限</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清块、块表、内部碎片/外部碎片与分页为什么提高并发；能跑 <code>kvpool</code> 读懂块数、碎片率与两套并发上限。</p>
+</blockquote>
+<p>KV Cache 的内容与字节数基础册第 51 章已经算过：KV 是显存里随并发增长的那块。不只是“够不够”，还有“怎么摆”：若每个请求按最大长度<strong>整块预留</strong>连续显存，大量空间被压住却用不上，后来“总空闲够、却找不到连续一段”的请求被挡在门外，这就是<strong>外部碎片</strong>。</p>
+<p><strong>分页 KV Cache</strong>（PagedAttention）把 KV 切成固定大小的<strong>块</strong>（Block，每块存 <code>block_size</code> 个 token 的 KV），用每请求的<strong>块表</strong>（Block Table，逻辑块到物理块的映射）按需分配：请求多长就发多少块，不用预占。代价两笔：最后一块常填不满，浪费的是<strong>内部碎片</strong>（Internal Fragmentation）；块表与分配、回收的元数据开销，块越小越明显。块大小就是取舍：块大，内部碎片大、元数据少；块小，碎片小、块表更细碎。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c12 目录，先 cd code/shiguang/track-c/c12</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> kvpool <span class="op">--</span>config fixtures<span class="op">/</span>kvpool_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> kvpool <span class="op">--</span>config fixtures<span class="op">/</span>kvpool_bad<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>kvpool</code> 是 toy 分页分配器（<code>estimated: true</code>、<code>model_kind: "toy_paged_kv_pool"</code>、<code>not_real_engine: true</code>）：<code>fixtures/kvpool_ok.json</code> 取 <code>block_size=16</code>（块大小）、<code>num_blocks=64</code>（总块数）、<code>max_seq_len=512</code>（按此最大长度算连续预留、不是请求实际长度）、<code>bytes_per_token=2048</code>（每 token KV 字节数）。正常夹具 <code>status</code> 为 <code>ok</code>，读 <code>blocks_used</code>、<code>internal_waste_tokens</code> 与 <code>fragmentation_ratio</code>（= <code>internal_waste_tokens / (blocks_used × block_size)</code>）、<code>blocks_free</code>、<code>max_concurrency_paged</code>（按请求顺序准入）与 <code>max_concurrency_contiguous</code>（按 <code>ceil(max_seq_len/block_size)</code> 预留）的对照、<code>total_kv_bytes_paged</code> 与 <code>total_kv_bytes_contiguous</code>。分页并发上限不低于连续预留，连续预留的碎片率通常大得多。缺陷夹具 <code>kvpool_bad.json</code> 的块数只有 4 且含 <code>prompt_len=0</code>，<code>failed</code> 含 <code>invalid_request_length:RQB02</code> 与 <code>insufficient_blocks</code>，判 <code>fail</code>（退 1）；长度超 <code>max_seq_len</code>、重复 ID 也写进 <code>failed</code>，缺字段退 2 并打 <code>error:</code>。</p>
+<p>分页 KV 与调度配套：连续批处理让请求随时来去，分页 KV 让来去的请求按需拿块、完事释放；前缀复用让共享前缀的请求指向相同前缀块（本章只计省掉的 prefill token）。<a href="#fig-c12-1-engine-kv" class="quarto-xref">图&nbsp;<span>12.1</span></a> 右栏画了块表、末尾未填满的红色块与连续预留整排占位；真实显存地址映射与回收未验证。</p>
+<div id="fig-c12-1-engine-kv" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="左栏三条横向时间线对照静态批队头阻塞、连续批完成即走与前缀复用；右栏分页块网格中有一个红色未满块，下方三排橙色整块预留。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c12-1-engine-kv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c12/fig-c12-1-engine-kv-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c12-1-engine-kv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;12.1: 引擎调度与分页 KV 示意：左栏同一批请求在静态批/连续批/连续批+分块预填充+前缀复用下的时间线；右栏分页块表（蓝=已用、红=末尾未填满的内部碎片、白=空闲）与连续预留的整块占位对照；toy 模拟示意，不是真实引擎或 GPU 实测。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c12/fig-c12-1-engine-kv-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-c12-1-engine-kv" class="quarto-xref">图&nbsp;<span>12.1</span></a> 的深色版：引擎调度与分页 KV 示意。</figcaption>
+</figure>
+</div>
+</section>
+<section id="量化原理与效果gptqawq-与-fp8" class="level2" data-number="12.4">
+<h2 data-number="12.4" class="anchored" data-anchor-id="量化原理与效果gptqawq-与-fp8"><span class="header-section-number">12.4</span> 量化原理与效果：GPTQ、AWQ 与 FP8</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清 weight-only 量化与训练侧 4-bit 的区别、对称/非对称、per-channel/group-wise、校准与离群值的作用；能说出 GPTQ、AWQ、FP8 的基本思路与边界；能跑 <code>quant</code> 读懂字节与误差字段。</p>
+</blockquote>
+<p>基础册第 51 章已用最朴素的 per-channel 对称量化说明“位数换显存”。这里的量化是<strong>weight-only 量化</strong>：只把权重压成低比特存着，计算时反量化回浮点再算；它和训练侧 QLoRA 的 4-bit 基座不是一回事——后者在训练里配合可训练适配器，前者是推理侧压缩权重（回链基础册第 48 章）。</p>
+<p>先看两个维度。<strong>对称/非对称</strong>：对称量化把 ± 范围对称映射，零点固定为 0、省一个零点参数，但分布偏斜时会浪费码点；非对称量化用最小/最大值算 scale 和<strong>零点</strong>（Zero-point），贴住偏斜分布，代价是多存一个零点。<strong>粒度</strong>：<strong>per-tensor</strong> 整个张量一个 scale、元数据最省，但一个离群值就把 scale 撑大；<strong>per-channel</strong> 每列一个 scale；<strong>group-wise</strong> 每行按 <code>group_size</code> 列切组，组越小越能局部化离群值、元数据越多。<strong>校准数据</strong>（Calibration Data）是代表性样本，用来统计权重或激活分布；<strong>离群值</strong>（Outlier，少数极大值）会把所在组的 scale 撑大，让其余权重被量化得更粗。（本章 toy 指构造的 toy 模拟/纸面模型，不是真实引擎或权重。）</p>
+<p>三个方法各有侧重。<strong>GPTQ</strong>：按列从左到右逐列量化，把每列误差按比例反馈到未量化的列补偿（论文用二阶信息近似，本章 toy 只做相邻列反馈 <code>gptq_feedback</code>；二阶信息指用损失对权重的二阶导数近似谁更重要，这里只作边界）。<strong>AWQ</strong>：给高激活的重要通道先乘缩放系数 <code>s_j^awq_alpha</code> 再量化、之后除回去，保护显著通道；本章 toy 用校准输入平均绝对值作通道重要度，不是论文的原始网格搜索。<strong>FP8</strong>：8 位浮点，指数位给动态范围、尾数位给精度，<code>E4M3</code>（4 位指数、3 位尾数、范围约 ±448）与 <code>E5M2</code>（5 位指数、2 位尾数、范围约 ±57344）常见；超范围截断饱和。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c12 目录，先 cd code/shiguang/track-c/c12</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> quant <span class="op">--</span>config fixtures<span class="op">/</span>quant_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> quant <span class="op">--</span>config fixtures<span class="op">/</span>quant_bad<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>quant</code> 是 toy 量化误差模拟器（<code>estimated: true</code>、<code>model_kind: "toy_quant_simulator"</code>、<code>not_real_engine: true</code>）；矩阵与校准输入由显式 <code>seed</code> 生成，<code>fixtures/quant_ok.json</code> 是 8×8 toy 矩阵、索引 2 的列（0 起，即第 3 列）乘 8 倍模拟离群列，带 7 个 <code>variants</code>（int4 per-tensor/per-channel/group4、int8 group4、FP8 E4M3、GPTQ-toy、AWQ-toy）。正常夹具 <code>status</code> 为 <code>ok</code>，读 <code>bytes_per_param</code>、<code>effective_bytes_per_param</code>、<code>weight_rel_error</code>、<code>output_cosine</code>（原始输出 y 与量化后输出 y_hat 的余弦 cos(y, y_hat)，不是权重余弦）、<code>max_abs_error</code>、<code>saturated_count</code> 与 <code>outlier_note</code>；每个 variant 重复 <code>assumptions</code>/<code>unverified</code>，对比只看 <code>weight_rel_error</code>/<code>output_cosine</code>/<code>effective_bytes_per_param</code>。位宽越低字节越少、误差越大；int4 下 per-channel/group 比 per-tensor 更能压住离群列误差；但本夹具 <code>gptq_toy_int4</code> 的 <code>weight_rel_error</code> 可能高于同粒度 per-channel RTN（toy 只做相邻列反馈），<code>int4_group4</code> 的 <code>weight_rel_error</code> 也可能略高于 <code>int4_per_channel</code>（而 <code>output_cosine</code>/<code>max_abs_error</code> 更好）；数值以本机输出为准。缺陷夹具 <code>quant_bad.json</code> 的 <code>group_size=3</code> 不整除 8 且 GPTQ-toy 配了 <code>group</code>（非 <code>per_channel</code>），<code>failed</code> 含 <code>group_size_not_dividing_cols</code>、<code>gptq_toy_requires_per_channel</code>，判 <code>fail</code>（退 1）；<code>method=fp8</code> 时未知 <code>fp8_format</code> 也写进 <code>failed</code>，缺字段退 2 并打 <code>error:</code>。</p>
+<p><a href="#tbl-c12-2-quant" class="quarto-xref">表&nbsp;<span>12.2</span></a> 把机制与边界放在一起。关键边界：<strong>字节降了、输出余弦不差，仍然不能直接上线</strong>。输出余弦只看一个固定输入向量，权重相对误差只看权重，都不等于模型在任务上的质量；量化版本必须按 C2 的评测协议与基础册第 50 章的评测协议（Quality Gate，上线前必须通过的评测与回归检查）重新评测，通过后才允许切流量；质量回退走 C4 的降级与回滚阶梯。</p>
+<div id="tbl-c12-2-quant" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c12-2-quant-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;12.2: 量化方案、机制与边界（toy 矩阵上的对照，不是真实模型效果）
+</figcaption>
+<div aria-describedby="tbl-c12-2-quant-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>方案</th>
+<th>机制</th>
+<th>改哪本账</th>
+<th>代价 / 边界</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>per-tensor 对称</td>
+<td>整张量一个 scale</td>
+<td>元数据最省</td>
+<td>离群值撑大 scale，其余变粗</td>
+</tr>
+<tr class="even">
+<td>per-channel</td>
+<td>每列一个 scale</td>
+<td>误差低于 per-tensor</td>
+<td>元数据随列数增长</td>
+</tr>
+<tr class="odd">
+<td>group-wise</td>
+<td>每行按 <code>group_size</code> 切组</td>
+<td>多数组指标优于 per-tensor；本夹具 <code>int4_group4</code> 的 <code>weight_rel_error</code> 略高于 per-channel，但 <code>output_cosine</code>/<code>max_abs_error</code> 更好</td>
+<td>元数据最多；组太小收益递减</td>
+</tr>
+<tr class="even">
+<td>非对称</td>
+<td>scale + 零点</td>
+<td>偏斜分布误差更低</td>
+<td>多存零点</td>
+</tr>
+<tr class="odd">
+<td>GPTQ</td>
+<td>逐列量化并反馈误差</td>
+<td>真实 GPTQ 通常低于同粒度 RTN；本章 toy 只做相邻列反馈，实跑可能高于 per-channel RTN</td>
+<td>有校准/求解成本</td>
+</tr>
+<tr class="even">
+<td>AWQ</td>
+<td>按激活重要度缩放</td>
+<td>保护显著通道</td>
+<td>依赖校准分布</td>
+</tr>
+<tr class="odd">
+<td>FP8（E4M3/E5M2）</td>
+<td>指数保范围、尾数保精度</td>
+<td>字节同 int8、保留动态范围</td>
+<td>超范围饱和；需硬件支持</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="解码与并行加速speculative-decoding-与推理-tp" class="level2" data-number="12.5">
+<h2 data-number="12.5" class="anchored" data-anchor-id="解码与并行加速speculative-decoding-与推理-tp"><span class="header-section-number">12.5</span> 解码与并行加速：Speculative Decoding 与推理 TP</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清 Speculative Decoding 的接受率、草稿长度、草稿成本与盈亏平衡，以及推理 TP 对显存、通信与吞吐的影响；能跑 <code>spec</code>/<code>tp</code> 读懂模型输出与假设。</p>
+</blockquote>
+<p><strong>Speculative Decoding</strong>（投机解码；类比：实习生先写几段，正式员工一次批改）用小模型当<strong>草稿模型</strong>（Draft Model）一次猜 γ 个 token，再让<strong>目标模型</strong>（Target Model）一次前向验证这 γ 个位置、外加 1 个自己给出的 token；接受 k 个就一步产出 k+1 个 token（拒绝采样保分布只作边界）。设 θ 为<strong>接受率</strong>（Acceptance Rate），假设<strong>按前缀接受、首次拒绝即停</strong>：前 i 个草稿都被接受的概率为 θⁱ。每步至少 1 个 token，加上第 i 个被接受的期望 θⁱ，<strong>期望每步产出 token 数</strong> = 1 + Σ_{i=1}^{γ} θⁱ = Σ_{i=0}^{γ} θⁱ = <code>(1 − θ^(γ+1)) / (1 − θ)</code>（θ=1 时为 γ+1）；如 γ=4、θ=0.7 得 1 + 0.7 + 0.49 + 0.343 + 0.2401 ≈ 2.77。<strong>草稿成本比</strong>为草稿每 token 成本 ÷ 目标每 token 成本，一步成本约 <code>1 + γ × 草稿成本比</code>，期望加速 = 期望 token ÷ 步成本。接受率越高越赚；草稿成本高、γ 大时成本涨得快；低于<strong>盈亏平衡</strong>（Break-even）线时加速小于 1，反而更慢。真实系统里草稿与目标分布相关，本章纸面模型只给量级与方向。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c12 目录，先 cd code/shiguang/track-c/c12</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> spec <span class="op">--</span>config fixtures<span class="op">/</span>spec_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> spec <span class="op">--</span>config fixtures<span class="op">/</span>spec_bad<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>spec</code> 是纸面模型（<code>estimated: true</code>、<code>model_kind: "paper_speculative_model"</code>、<code>not_real_engine: true</code>）；<code>fixtures/spec_ok.json</code> 取 γ=4、θ=0.7、草稿成本比 0.15。正常夹具 <code>status</code> 为 <code>ok</code>，读 <code>expected_tokens_per_step</code>（不超 γ+1）、<code>speedup</code>、<code>break_even_accept_rate</code>（二分法求加速 = 1 的 θ）与 <code>is_profitable</code>；按 README 的 <code>out/</code> 副本规则复制 <code>spec_ok.json</code> 到 <code>out/</code> 改 θ 或草稿成本再跑（不改 <code>fixtures/</code> 源），<code>speedup &lt; 1</code> 会出现 <code>not_profitable</code> 警告。缺陷夹具 <code>spec_bad.json</code> 的 <code>accept_rate=0</code>，<code>failed</code> 含 <code>accept_rate_non_positive</code>，判 <code>fail</code>（退 1）；越界 θ 或负草稿成本按 <code>accept_rate_out_of_range</code>/<code>draft_cost_ratio_negative</code> 判 <code>fail</code> 并夹取计算，缺字段退 2 并打 <code>error:</code>。</p>
+<p><strong>推理 Tensor Parallelism</strong>（推理 TP；类比：一道大题几个人分头做，做完互相报数）把权重按矩阵行/列、KV 按头切到多张卡，每卡只存一部分（按层切分属于流水线并行 PP，回链 C11）；单卡权重与 KV 显存下降，但每层前后向要做通信（张量并行组内 All-Reduce）。<code>tp</code> 是纸面模型（<code>estimated: true</code>、<code>model_kind: "paper_tp_model"</code>、<code>not_real_engine: true</code>）：把 <code>fixtures/tp_ok.json</code> 的 7B 构造配置在 <code>out/</code> 副本上改 <code>tp_size</code> 分别跑 <code>1/2/4</code>（不改 <code>fixtures/</code> 源），读 <code>weight_bytes_per_gpu</code> 与 <code>kv_bytes_per_gpu</code>（随 TP 增大而下降）、<code>comm_per_step_ms</code> 与 <code>comm_ratio</code>（随 TP 增大上升）、<code>throughput_tokens_per_s</code>、<code>scaling_vs_tp1</code>（≤ TP）。缺陷夹具 <code>tp_bad.json</code> 的 TP=3 非 2 的幂且 8 个 KV 头不能被 3 整除，<code>failed</code> 含 <code>tp_size_not_power_of_two</code>、<code>kv_heads_not_divisible_by_tp</code>，判 <code>fail</code>（退 1）；<code>tp_size=1</code> 时通信为 0，是基线。与 C11 训练侧一样，TP 延迟敏感、通常留在单机内；通信用 <code>ring_factor(N)=2(N−1)/N</code> 的 α-β 简化口径，忽略重叠与调度。</p>
+<p><a href="#fig-c12-2-quant-spec" class="quarto-xref">图&nbsp;<span>12.2</span></a> 右栏把 γ=2/4/6、草稿成本比 0.15 时的期望加速随接受率曲线与盈亏平衡线画在一起：α 低时曲线落到线下方。</p>
+<div id="fig-c12-2-quant-spec" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="左栏六根柱形对照 fp16/int8/fp8/int4 等方案的字节与误差；右栏三条随接受率上升的加速曲线与一条水平盈亏平衡虚线。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c12-2-quant-spec-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c12/fig-c12-2-quant-spec-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c12-2-quant-spec-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;12.2: 量化取舍与 Speculative Decoding 接受率示意：左栏量化位数/分组/离群与每参数字节、误差的取舍（toy 矩阵示意）；右栏 γ=2/4/6、草稿成本比 0.15 时期望加速随接受率 α 变化的曲线与盈亏平衡线（纸面模型，不是真机吞吐）。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c12/fig-c12-2-quant-spec-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-c12-2-quant-spec" class="quarto-xref">图&nbsp;<span>12.2</span></a> 的深色版：量化取舍与 Speculative Decoding 接受率示意。</figcaption>
+</figure>
+</div>
+</section>
+<section id="推理指标分位数首字每-token-与吞吐" class="level2" data-number="12.6">
+<h2 data-number="12.6" class="anchored" data-anchor-id="推理指标分位数首字每-token-与吞吐"><span class="header-section-number">12.6</span> 推理指标：分位数、首字、每 token 与吞吐</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清 P50/P95/P99、TTFT、TPOT、吞吐、并发、GPU 利用率、成功率/超时率的定义与口径；能跑 <code>metrics</code> 读懂分位数、率与 SLO 判定。</p>
+</blockquote>
+<p>基础册第 51 章已点过 TTFT、TPOT、tokens/s 与 P50/P95，这里扩到服务级并补尾部和失败口径。<strong>TTFT</strong>（Time to First Token）是请求发出到首个 token 的时间，含排队 + prefill；<strong>TPOT</strong>（Time Per Output Token）是首 token 后每个输出 token 的间隔，只看 decode；<strong>端到端延迟</strong>（Latency）从发出到结束。<strong>吞吐</strong>（Throughput）是单位时间处理的 token 数或请求数，区分单请求与整服务。<strong>并发</strong>（Concurrency）是同时在途的请求数，记均值与峰值。<strong>GPU 利用率</strong>（GPU Utilization）是采样窗口内的占用比例，记均值与 P95；只说明卡忙不忙，不等于“服务好”。<strong>SLO</strong>（Service Level Objective，服务等级目标）是一组必须满足的延迟/成功率/超时率/GPU 利用率阈值，由 <code>slo_pass</code>/<code>slo_violations</code> 判定；<strong>成功率/超时率/失败率</strong>分开计数：超时是超上限被中止，失败是其他错误；三类都进率，失败与超时<strong>不进</strong>延迟分位数。<strong>分位数</strong>（Quantile）按最近秩口径：有效样本升序，P p 取第 <code>ceil(p/100 × n)</code> 个；P50 看典型，P95/P99 看尾部。</p>
+<div id="tbl-c12-3-metrics" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c12-3-metrics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;12.3: 推理指标口径与常见误读（构造夹具可读，不是真机 benchmark）
+</figcaption>
+<div aria-describedby="tbl-c12-3-metrics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>指标</th>
+<th>口径</th>
+<th>常见误读</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P50 / P95 / P99</td>
+<td>成功样本升序的最近秩分位数</td>
+<td>均值会掩盖慢请求</td>
+</tr>
+<tr class="even">
+<td>TTFT</td>
+<td>请求发出 → 首个 token，含排队与 prefill</td>
+<td>只报首字不看排队</td>
+</tr>
+<tr class="odd">
+<td>TPOT</td>
+<td>首 token 后每输出 token 的间隔（decode）</td>
+<td>当成端到端或首字</td>
+</tr>
+<tr class="even">
+<td>吞吐</td>
+<td>成功样本输出 token 之和 ÷ 统计窗口</td>
+<td>只报 tokens/s 不看长度</td>
+</tr>
+<tr class="odd">
+<td>并发</td>
+<td>同时在途请求数，均值/峰值</td>
+<td>拿并发峰值当容量</td>
+</tr>
+<tr class="even">
+<td>GPU 利用率</td>
+<td>采样窗口内的均值/P95</td>
+<td>利用率高等于服务好</td>
+</tr>
+<tr class="odd">
+<td>成功率/超时率</td>
+<td>三类计数 ÷ 总请求数；失败与超时不进分位数（口径同 C4）</td>
+<td>把失败/超时算进分位数</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>benchmark 协议</strong>沿用基础册第 51 章的五步与固定项，本章补服务级固定项：并发档位或到达分布、请求长度分布、统计窗口/时长、失败与超时怎么记、模型与量化版本及环境。协议固定不下来，两次读数就不可比；量化、引擎或配置一变，原基线立即失效。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c12 目录，先 cd code/shiguang/track-c/c12</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> metrics <span class="op">--</span>config fixtures<span class="op">/</span>metrics_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> metrics <span class="op">--</span>config fixtures<span class="op">/</span>metrics_slo_fail<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> metrics <span class="op">--</span>config fixtures<span class="op">/</span>metrics_bad<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>metrics</code> 是 benchmark 指标汇总器（<code>estimated: true</code>、<code>model_kind: "benchmark_summary"</code>、<code>not_real_engine: true</code>）：<code>fixtures/metrics_ok.json</code> 有 10 条构造样本（8 成功、1 失败、1 超时）、<code>window_s=5.0</code>、并发与 GPU 利用率采样各 10 个、6 项 SLO。正常夹具 <code>status</code> 为 <code>ok</code>：<code>n</code> = <code>n_success + n_fail + n_timeout + n_invalid</code>（正常 <code>n_invalid=0</code>），<code>success_rate</code>/<code>timeout_rate</code> 由计数算出，三项分位数只用成功样本，<code>throughput_tokens_per_s</code>、<code>concurrency_mean/max</code>、<code>gpu_util_mean/p95</code> 可读，<code>slo_pass=true</code>。<code>metrics_slo_fail.json</code> 配更紧 SLO：<code>status</code> 仍 <code>ok</code>、<code>slo_pass=false</code>、<code>slo_violations</code> 列超标项——有效数据不达标不是夹具缺陷。缺陷夹具 <code>metrics_bad.json</code> 触发 <code>success_and_timeout_both_true:MQB01</code>、<code>success_without_output_tokens:MQB01</code>、<code>success_without_output_tokens:MQB02</code>、<code>queue_exceeds_ttft:MQB01</code>，判 <code>fail</code>（退 1）；fail 分支只返回非负互斥计数（<code>n</code>/<code>n_success</code>/<code>n_timeout</code>/<code>n_fail</code>/<code>n_invalid</code>）与 <code>failed</code>/<code>slo_violations</code>，不输出分位数与率（<code>success</code> 与 <code>timeout</code> 同真记 <code>n_invalid</code>，<code>n_fail</code> 只计非 success 且非 timeout）。未知 SLO 键退 2 并打 <code>error:</code>；GPU 利用率 &gt; 100 记入 <code>failed</code> 判 <code>fail</code>（退 1）；缺字段/类型错误退 2 并打 <code>error:</code>。</p>
+</section>
+<section id="调优顺序容量诊断与回归" class="level2" data-number="12.7">
+<h2 data-number="12.7" class="anchored" data-anchor-id="调优顺序容量诊断与回归"><span class="header-section-number">12.7</span> 调优顺序、容量诊断与回归</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能按固定协议 → 基线 → 拆延迟 → 定位瓶颈 → 一次一个变量 → 复测的顺序调优；能说清变更后重测基线、过质量门与回滚条件。</p>
+</blockquote>
+<p><strong>调优顺序</strong>不能乱。①<strong>固定协议与测基线</strong>：prompt 集、模型/量化版本、采样、输出上限、并发档位、窗口、硬件写死，测一版 <code>metrics</code> 基线；②<strong>拆延迟</strong>：看排队、prefill、decode 与通信（TTFT 高先查排队与 prefill，TPOT 高先查 decode 与批量，尾部长先查并发与调度）；③<strong>定位瓶颈</strong>：在显存与 KV 块、带宽、算力、调度与尾部/失败超时之间判断；④<strong>一次只改一个变量</strong>：并发上限、<code>max_batch_tokens</code>、块大小、量化方案、前缀缓存、草稿长度或 TP 度，每次只改一项复测；⑤<strong>回归与记录</strong>：变更后重测基线，按 C2/基础册第 50 章协议过质量门，超阈按 C4 降级与回滚。<strong>容量诊断</strong>看排队拐点：到达率接近容量时均值还好看、P95 先坏；KV 显存按并发涨，OOM 与排队先出现。</p>
+<p><a href="#tbl-c12-4-diag" class="quarto-xref">表&nbsp;<span>12.4</span></a> 把常见失败、证据与处置放在一起。<strong>不要把单次夹具读数当结论</strong>：一次一个变量、同协议对照。</p>
+<div id="tbl-c12-4-diag" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c12-4-diag-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;12.4: 常见失败、证据与处置方向（对应本章各子命令的构造夹具字段）
+</figcaption>
+<div aria-describedby="tbl-c12-4-diag-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>症状</th>
+<th>先查什么</th>
+<th>看哪份证据</th>
+<th>处置方向</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>显存 OOM / KV 不够</td>
+<td>块数、碎片、并发上限</td>
+<td><code>kvpool</code> 的 <code>insufficient_blocks</code>、<code>fragmentation_ratio</code></td>
+<td>调块大小、压并发、前缀复用或量化</td>
+</tr>
+<tr class="even">
+<td>尾部 TTFT/P95 变差</td>
+<td>队头阻塞、长 prefill 堵 decode</td>
+<td><code>engine</code> 分位数、<code>metrics</code> 的 <code>ttft_p95_s</code></td>
+<td>连续批、分块预填充、限流</td>
+</tr>
+<tr class="odd">
+<td>量化后质量回退</td>
+<td>位宽/分组/离群</td>
+<td><code>quant</code> 变体误差 + C2 复评</td>
+<td>换高位/细分组/AWQ，或回滚基线</td>
+</tr>
+<tr class="even">
+<td>Speculative 没加速</td>
+<td>接受率、草稿成本、γ</td>
+<td><code>spec</code> 的 <code>speedup</code>、<code>break_even_accept_rate</code></td>
+<td>降 γ/换草稿模型，不赚钱就关</td>
+</tr>
+<tr class="odd">
+<td>TP 扩了吞吐没涨</td>
+<td>通信占比、扩展饱和</td>
+<td><code>tp</code> 的 <code>comm_ratio</code>、<code>scaling_vs_tp1</code></td>
+<td>留单机内做、控制 TP 度</td>
+</tr>
+<tr class="even">
+<td>超时率/失败率升高</td>
+<td>失败与超时计数、负载</td>
+<td><code>metrics</code> 的 <code>timeout_rate</code>、<code>slo_violations</code></td>
+<td>限流、降级阶梯、重测基线（回链 C4）</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>把以上内容汇成一页<strong>“推理引擎与量化调优方案”</strong>：① 调度与分页 KV（连续批/分块预填充/前缀复用开关、<code>max_running_seqs</code>/<code>max_batch_tokens</code>/块大小）；② 量化方案（选型、字节/误差对照、C2 复评计划与质量门、回滚条件）；③ 加速取舍（Speculative 的 θ/γ/成本与盈亏平衡、TP 度；不划算就不启用）；④ benchmark 协议与指标基线（固定项、并发档位、P50/P95/P99、失败/超时、SLO）；⑤ 调优与回归条件；⑥ 风险与未验证清单、交 C13 接口。</p>
+</section>
+<section id="在-cpu-上跑最小推理引擎与量化模拟" class="level2" data-number="12.8">
+<h2 data-number="12.8" class="anchored" data-anchor-id="在-cpu-上跑最小推理引擎与量化模拟"><span class="header-section-number">12.8</span> 在 CPU 上跑最小推理引擎与量化模拟</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1 命令 + L2 工程门）</strong>：能按 README 跑通 <code>kvpool</code>/<code>engine</code>/<code>quant</code>/<code>spec</code>/<code>tp</code>/<code>metrics</code>/<code>check</code>，读懂 <code>status</code> 与退出码，并说明 toy 模拟器与纸面模型的边界。</p>
+</blockquote>
+<p>代码在 <code>code/shiguang/track-c/c12/</code>，运行时只用 Python 3.12 标准库（不联网、不调用 GPU、不调用任何推理引擎或外部模型）；<code>pytest</code> 与 <code>ruff</code> 是开发依赖（L2 工程门用，首次安装需联网一次）。目录有 <code>stats_util.py</code>、<code>kv_pool.py</code>、<code>engine_sim.py</code>、<code>quant_err.py</code>、<code>spec_decode.py</code>、<code>tp_scale.py</code>、<code>metrics.py</code>、<code>main.py</code>、<code>make_figures.py</code>、<code>practice.py</code>（4 个 TODO 练习，未实现时 pytest 自动 skip）、<code>fixtures/</code>、<code>tests/</code> 与 README；<code>fixtures/</code> 全部是<strong>测试夹具，不是数据集；不用于业务读数</strong>。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c12 目录，先 cd code/shiguang/track-c/c12</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> kvpool <span class="op">--</span>config fixtures<span class="op">/</span>kvpool_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> engine <span class="op">--</span>config fixtures<span class="op">/</span>engine_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> quant <span class="op">--</span>config fixtures<span class="op">/</span>quant_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> spec <span class="op">--</span>config fixtures<span class="op">/</span>spec_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> tp <span class="op">--</span>config fixtures<span class="op">/</span>tp_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> metrics <span class="op">--</span>config fixtures<span class="op">/</span>metrics_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> check</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pytest <span class="op">-</span>q</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>预期结果要点</strong>：<code>kvpool</code> 正常 <code>ok</code>、<code>max_concurrency_paged ≥ max_concurrency_contiguous</code>，缺陷夹具 <code>fail</code>；<code>engine</code> 正常 <code>ok</code>（默认 <code>prefix_cache=false</code> 所以 <code>prefix_cache_saved_prefill_tokens</code> 为 0；复制到 <code>out/</code> 打开 <code>prefix_cache</code> 后 &gt; 0）；<code>quant</code> 正常 <code>ok</code>、int8 误差小于 int4、<code>variants</code> 7 项；<code>spec</code> 正常 <code>ok</code>、<code>expected_tokens_per_step ≤ γ+1</code>、<code>is_profitable=true</code>；<code>tp</code> 正常 <code>ok</code>、<code>tp_size=2</code>、<code>scaling_vs_tp1 ≤ tp_size</code>（复制到 <code>out/</code> 改 <code>tp_size=1</code> 时通信为 0）；<code>metrics</code> 正常 <code>ok</code>、<code>n</code> 为四项计数之和（<code>n_invalid=0</code>）、分位数单调、SLO 不达标夹具 <code>status=ok</code> 且 <code>slo_pass=false</code>；<code>check</code> 打印 <code>check: ok（6 组断言通过）</code>；数值以本机输出为准。</p>
+<p><strong>统一口径</strong>：各数据子命令输出 JSON 到 stdout，<code>status</code> 取 <code>ok</code>/<code>fail</code>（本章无 <code>skip</code>）；<code>failed</code> 列失败项、<code>warnings</code> 列警告；均输出 <code>estimated: true</code>、<code>model_kind</code>、<code>not_real_engine: true</code>、<code>assumptions</code>、<code>unverified</code>。<code>check</code> 只打印纯文本。退出码：<code>ok</code> → 0；<code>fail</code> → 1；参数/输入/夹具错误 → 2，并在 stderr 打 <code>error:</code>。<strong>必须显式传入</strong>：块大小/块数/请求、调度开关与并发/批预算、量化方案/位数/分组/seed、<code>gamma</code>/<code>accept_rate</code>/<code>draft_cost_ratio</code>、<code>tp_size</code> 与模型形状/带宽/延迟、指标样本与 SLO 阈值。核心片段：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/track-c/c12/kv_pool.py（片段：块数）</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> blocks_needed(tokens: <span class="bu">int</span>, block_size: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="bu">int</span>:</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">isinstance</span>(block_size, <span class="bu">bool</span>) <span class="kw">or</span> <span class="kw">not</span> <span class="bu">isinstance</span>(block_size, <span class="bu">int</span>) <span class="kw">or</span> block_size <span class="op">&lt;=</span> <span class="dv">0</span>:</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"block_size must be a positive int"</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">isinstance</span>(tokens, <span class="bu">bool</span>) <span class="kw">or</span> <span class="kw">not</span> <span class="bu">isinstance</span>(tokens, <span class="bu">int</span>) <span class="kw">or</span> tokens <span class="op">&lt;=</span> <span class="dv">0</span>:</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"tokens must be a positive int"</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> math.ceil(tokens <span class="op">/</span> block_size)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="co"># 单请求的内部碎片：blocks × block_size − tokens</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/track-c/c12/spec_decode.py（片段：期望每步 token 与加速）</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> expected_tokens_per_step(gamma: <span class="bu">int</span>, accept_rate: <span class="bu">float</span>) <span class="op">-&gt;</span> <span class="bu">float</span>:</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> accept_rate <span class="op">==</span> <span class="fl">1.0</span>:</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="bu">float</span>(gamma <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (<span class="fl">1.0</span> <span class="op">-</span> accept_rate <span class="op">**</span> (gamma <span class="op">+</span> <span class="dv">1</span>)) <span class="op">/</span> (<span class="fl">1.0</span> <span class="op">-</span> accept_rate)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> speedup(gamma: <span class="bu">int</span>, accept_rate: <span class="bu">float</span>, draft_cost_ratio: <span class="bu">float</span>) <span class="op">-&gt;</span> <span class="bu">float</span>:</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> expected_tokens_per_step(gamma, accept_rate) <span class="op">/</span> (<span class="fl">1.0</span> <span class="op">+</span> gamma <span class="op">*</span> draft_cost_ratio)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>片段省略校验与输出字段，实际以 <code>python main.py ...</code> 输出为准。pytest 用例属于<strong>软件测试</strong>（验证函数行为），与模型评测、引擎性能结论不是一回事。</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[c12 夹具] --&gt; B[kvpool 分页 KV 与碎片]
+    A --&gt; C[engine toy 调度对照]
+    A --&gt; D[quant toy 量化误差]
+    A --&gt; E[spec 纸面 Speculative]
+    A --&gt; F[tp 纸面推理 TP]
+    A --&gt; G[metrics 指标汇总与 SLO]
+    B --&gt; H[推理引擎与量化调优方案]
+    C --&gt; H
+    D --&gt; H
+    E --&gt; H
+    F --&gt; H
+    G --&gt; H
+    H --&gt; I[交 C13 蒸馏、小模型与论文复现]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="l3真实推理引擎量化工具与多卡推理-tp-地图" class="level2" data-number="12.9">
+<h2 data-number="12.9" class="anchored" data-anchor-id="l3真实推理引擎量化工具与多卡推理-tp-地图"><span class="header-section-number">12.9</span> 🔴 L3：真实推理引擎、量化工具与多卡推理 TP 地图</h2>
+<p>真实推理引擎、量化工具与多卡推理 TP 本章只给地图，<strong>逐行“未验证”</strong>，不纳入 L1/L2 验收，可跳过、不影响 C13 及后续。官方入口：vLLM <a href="https://docs.vllm.ai/" class="uri">https://docs.vllm.ai/</a>；SGLang <a href="https://docs.sglang.ai/" class="uri">https://docs.sglang.ai/</a>；TensorRT-LLM <a href="https://nvidia.github.io/TensorRT-LLM/" class="uri">https://nvidia.github.io/TensorRT-LLM/</a>；TGI <a href="https://huggingface.co/docs/text-generation-inference" class="uri">https://huggingface.co/docs/text-generation-inference</a>；llama.cpp <a href="https://github.com/ggml-org/llama.cpp" class="uri">https://github.com/ggml-org/llama.cpp</a>；Ollama <a href="https://ollama.com/" class="uri">https://ollama.com/</a>。</p>
+<p>论文与来源入口（公式与建模假设出处；请核对原文，均未验证）：Kwon 等，2023，<em>Efficient Memory Management for Large Language Model Serving with PagedAttention</em>（arXiv:2309.06180）；Frantar 等，2023，<em>GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers</em>（arXiv:2210.17323）；Lin 等，2023，<em>AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration</em>（arXiv:2306.00978）；Micikevicius 等，2022，<em>FP8 Formats for Deep Learning</em>（arXiv:2209.05433）；Leviathan 等，2023，<em>Fast Inference from Transformers via Speculative Decoding</em>（arXiv:2211.17192）；Chen 等，2023，<em>Accelerating Large Language Model Decoding with Speculative Sampling</em>（arXiv:2302.01318）；Agrawal 等，2023，<em>SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills</em>（arXiv:2308.16369）；Zheng 等，2023，<em>SGLang: Efficient Execution of Structured Language Model Programs</em>（arXiv:2312.07104）；Shoeybi 等，2019，<em>Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism</em>（arXiv:1909.08053）。不引入未核实数值或榜单。</p>
+<div id="tbl-c12-5-l3" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c12-5-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;12.5: L3 地图：真实推理引擎、量化工具与多卡推理 TP 的前提、风险、验证点与官方入口（逐行未验证）
+</figcaption>
+<div aria-describedby="tbl-c12-5-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>前提</th>
+<th>主要风险</th>
+<th>验证点</th>
+<th>官方入口</th>
+<th>验证状态</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>真实推理引擎（vLLM/SGLang/TensorRT-LLM/TGI 等）</td>
+<td>兼容 GPU/CPU、驱动与显存满足</td>
+<td>显存估错 OOM、版本漂移</td>
+<td>小模型起服务，按协议记 TTFT/TPOT/吞吐与分位</td>
+<td>docs.vllm.ai / docs.sglang.ai</td>
+<td>未验证</td>
+</tr>
+<tr class="even">
+<td>连续批处理/分页 KV/前缀缓存/分块预填充的工程实现</td>
+<td>引擎支持对应特性且配置正确</td>
+<td>调度参数错位、块表开销、前缀命中率低</td>
+<td>同协议对照开关前后读数，看尾部与吞吐</td>
+<td>各引擎官方文档</td>
+<td>未验证</td>
+</tr>
+<tr class="odd">
+<td>GPTQ/AWQ/FP8 量化工具与真实效果复评</td>
+<td>匹配的量化工具、校准数据与权重</td>
+<td>质量回退、格式与引擎不兼容</td>
+<td>量化前后按评测协议复评并接回归门</td>
+<td>对应量化工具与格式官方文档</td>
+<td>未验证</td>
+</tr>
+<tr class="even">
+<td>真实 Speculative Decoding</td>
+<td>草稿与目标模型匹配、引擎支持</td>
+<td>接受率低反而变慢、显存与并发上升</td>
+<td>实测接受率与加速，对照盈亏平衡</td>
+<td>各引擎官方文档</td>
+<td>未验证</td>
+</tr>
+<tr class="odd">
+<td>多卡推理 TP 与服务化</td>
+<td>多卡与互联拓扑满足、切分整除</td>
+<td>通信吃收益、扩展饱和</td>
+<td>小模型多卡起服务，记单卡显存与通信占比</td>
+<td>各引擎官方文档</td>
+<td>未验证</td>
+</tr>
+<tr class="even">
+<td>GPU 性能剖析与利用率采集</td>
+<td>可采集指标的环境与工具</td>
+<td>只看利用率忽略排队与尾部</td>
+<td>利用率、并发、分位数与失败率同窗口对齐</td>
+<td>各引擎/监控官方文档</td>
+<td>未验证</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#tbl-c12-5-l3" class="quarto-xref">表&nbsp;<span>12.5</span></a> 每一行都有“验证状态：未验证”：本章 L1/L2 没有跑任何真实推理引擎、没有做真实模型量化或真机 benchmark；也不需要 GPU 或云端账号。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先做练习，再验收，最后自检。命令以 <code>code/shiguang/track-c/c12/README.md</code> 为准；夹具是测试夹具，不是数据集；参数显式传入，缺参退 2 并打 <code>error:</code>。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）分页 KV Cache</strong>：跑 <code>kvpool</code> 正常/缺陷夹具，读 <code>blocks_used</code>、<code>internal_waste_tokens</code>/<code>fragmentation_ratio</code>、<code>max_concurrency_paged</code> 与 <code>max_concurrency_contiguous</code>、<code>total_kv_bytes_paged/contiguous</code>；说明块大小取舍、碎片从哪来、为什么分页能提高并发上限；确认是 toy 分配器。</li>
+<li><strong>（L1）引擎调度</strong>：跑 <code>engine</code> 正常/缺陷夹具；复制 <code>fixtures/engine_ok.json</code> 到 <code>out/engine_ok_copy.json</code>（按 README 的 <code>out/</code> 副本规则，不改 <code>fixtures/</code> 源），改副本的 <code>mode="static"</code> 或打开 <code>chunked_prefill</code>/<code>prefix_cache</code> 重跑，读 TTFT/TPOT/分位数/吞吐/<code>makespan_ms</code>/<code>prefix_cache_saved_prefill_tokens</code>；说明队头阻塞、分块预填充代价、前缀命中条件、<code>max_running_seqs</code>/<code>max_batch_tokens</code> 约束；确认是 toy 调度模拟器。</li>
+<li><strong>（L1）量化原理与效果</strong>：跑 <code>quant</code> 正常/缺陷夹具，读主结果与 <code>variants</code> 的 <code>bytes_per_param</code>/<code>effective_bytes_per_param</code>/<code>weight_rel_error</code>/<code>output_cosine</code>/<code>outlier_note</code>；说明对称/非对称、per-tensor/per-channel/group-wise、校准数据与离群值、GPTQ/AWQ/FP8 的机制与边界；说明输出余弦不是模型质量、量化版本须按 C2 协议复评。</li>
+<li><strong>（L1）Speculative Decoding 与推理 TP</strong>：跑 <code>spec</code>/<code>tp</code> 正常/缺陷夹具；复制 <code>fixtures/tp_ok.json</code> 到 <code>out/tp_tp1.json</code>/<code>out/tp_tp2.json</code>/<code>out/tp_tp4.json</code>（不改 <code>fixtures/</code> 源），分别把 <code>tp_size</code> 改成 <code>1/2/4</code> 再跑三次，读 <code>expected_tokens_per_step</code>/<code>speedup</code>/<code>break_even_accept_rate</code>/<code>is_profitable</code> 与 <code>weight_bytes_per_gpu</code>/<code>kv_bytes_per_gpu</code>/<code>comm_ratio</code>/<code>scaling_vs_tp1</code>；说明按前缀接受（首次拒绝即停）与成本简化假设、TP 为何留单机内；确认是纸面模型。</li>
+<li><strong>（L1）推理指标</strong>：跑 <code>metrics</code> 正常/缺陷夹具与 <code>metrics_slo_fail.json</code>，读 P50/P95/P99、TTFT、TPOT、吞吐、并发、GPU 利用率、成功率/超时率与 <code>slo_pass</code>/<code>slo_violations</code>；说明失败/超时的计数与剔除规则、尾部与均值的差别、GPU 利用率为何不等于服务好。</li>
+<li><strong>（L1）命令链与 <code>check</code></strong>：按 README 跑通 <code>kvpool</code>/<code>engine</code>/<code>quant</code>/<code>spec</code>/<code>tp</code>/<code>metrics</code>/<code>check</code> 的 L1 路径，读懂 <code>status</code>、<code>failed</code>/<code>warnings</code>、<code>assumptions</code>、<code>estimated</code>、<code>not_real_engine</code> 与退出码 0/1/2；说明无 GPU/API key/Docker/云账号也能完成。</li>
+<li><strong>（L2）汇总方案与先红后绿演练</strong>：汇总一页“推理引擎与量化调优方案”（含显式假设、SLO、质量门、风险、未验证项、交 C13 接口）。再做“先红后绿”（红=测试失败、绿=测试通过）：① 先建 <code>out/</code> 目录（PowerShell：<code>New-Item -ItemType Directory -Force out</code>；bash：<code>mkdir -p out</code>），复制副本（PowerShell：<code>Copy-Item fixtures/engine_ok.json out/engine_ok_copy.json</code>；bash：<code>cp fixtures/engine_ok.json out/engine_ok_copy.json</code>）；② 把副本里某请求的 <code>output_len</code> 改成 0 并跑 <code>python main.py engine --config out/engine_ok_copy.json</code>，<code>status</code> 变 <code>fail</code>、退出码变 1；③ 改回合法值再跑，<code>status</code> 回 <code>ok</code>、退出码 0；④ 全程不改 <code>fixtures/</code> 源。</li>
+<li><strong>（L2）工程门</strong>：在 <code>c12</code> 按 README 从零复跑 <code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>，补齐 <code>review-record.md</code>（未跑项写“未运行”）。<code>pytest</code>/<code>ruff</code> 需联网安装一次；离线环境先跑运行命令并标“工程门待补跑”。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2）</strong> 在 <code>kvpool</code> 夹具上扫 <code>block_size</code> 与 <code>num_blocks</code>，画碎片率/块表开销/最大并发曲线，讨论块大小与并发、元数据、内部碎片、前缀共享的取舍；标“toy 分配器”。</li>
+<li><strong>（L2）</strong> 在 <code>engine</code> 夹具上扫到达步、请求长度分布、前缀命中与 <code>chunk_size</code>，比较 TTFT、P95、吞吐与队头阻塞，找出分块预填充与前缀复用的适用区间；标“toy 调度模拟”。</li>
+<li><strong>（L2/L3 🔴）</strong> 在 <code>quant</code> 夹具上扫 <code>group_size</code>、离群幅值与激活分布，比较 RTN/per-channel/group-wise/FP8 与 GPTQ-toy/AWQ-toy 的误差、字节与边界；说明真实模型还需哪些评估（回链 C2/基础册第 50 章）。</li>
+<li><strong>（L3 🔴）</strong> 查 vLLM、SGLang、TensorRT-LLM、TGI、GPTQ/AWQ/FP8 与 PagedAttention/Speculative Decoding 的官方文档与公开论文，写一页地图笔记（前提、风险、验证点、官方链接；不写价格、榜单、厂商评测，标“未验证”）。</li>
+<li><strong>（L3 🔴）</strong> 用 <code>spec</code>/<code>tp</code> 扫接受率/草稿成本/TP 度组合，画加速与通信占比曲线，写出“什么条件下 Speculative/TP 不赚钱”的一页分析；标“纸面模型，不是真机”。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li>给 <code>kv_pool.py</code>/<code>engine_sim.py</code>/<code>quant_err.py</code>/<code>spec_decode.py</code>/<code>tp_scale.py</code> 之一扩展检查（如前缀缓存命中与块复用一致性、分块预填充预算不超 <code>max_batch_tokens</code>、非对称量化零点边界、接受率随位置变化（偏离 θⁱ）时的收益偏差、TP 整除与通信占比下界），构造通过与失败样例及测试，不重复已有子命令。</li>
+<li>在 <code>out/</code> 副本设计一个小规模演练链：分页 KV → 调度对照 → 量化误差对照 → Speculative/TP 纸面模型 → 指标汇总与 SLO 判定；比较两组配置，验证同 seed 可复现与缺陷被拦，写出风险与边界报告（标“toy 模拟/纸面模型，不是真机引擎或真实模型”）。</li>
+<li>读一篇推理引擎、量化或并行解码的公开论文/官方文档，写一页笔记对应本章三簇（标题、作者/机构、年份、链接），不复制大段原文、不写榜单结论。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>只看 L1/L2。</p>
+<p><strong>L1</strong>：能说清三簇；能说清连续批处理、分块预填充、前缀复用、分页 KV 的块表/碎片/并发上限与代价；能说清 weight-only 量化与训练侧 4-bit 的区别、对称/非对称、per-channel/group-wise、校准与离群值、GPTQ/AWQ/FP8 的机制与边界、质量门；能说清 Speculative 的接受率/草稿成本/期望 token/盈亏平衡与推理 TP 对显存、通信、扩展的影响；能说清 P50/P95/P99、TTFT、TPOT、吞吐、并发、GPU 利用率、成功率/超时率的定义与口径；能跑 <code>kvpool</code>/<code>engine</code>/<code>quant</code>/<code>spec</code>/<code>tp</code>/<code>metrics</code>/<code>check</code> 读懂 <code>status</code>/退出码；能说明模拟器/纸面模型不是真实引擎或真机实测、无 GPU 也能完成。</p>
+<p><strong>L2</strong>：L1 全部；能为给定 <code>block_size</code>/请求分布复算块数、碎片与并发上限；能比较静态批/连续批/分块预填充/前缀复用的延迟与吞吐取舍；能为 toy 矩阵/离群配置设计量化方案对比与复评计划；能估算 Speculative 加速与盈亏平衡、推理 TP 的显存/通信/吞吐取舍；能写服务级 benchmark 协议与调优报告（基线、并发档位、分位数、失败/超时、一次一个变量）；能定位正常/缺陷夹具并做“先红后绿”；能汇总一页推理引擎与量化调优方案（含显式假设、SLO、质量门、风险、未验证项、交 C13 接口）；能按 README 从零复跑并通过工程门（<code>pytest</code>/<code>ruff</code>/<code>compileall</code>；离线环境标“工程门待补跑”）；能说清与 C0/C2/C4/C6/C7/C11/C13、基础册第 13/15/36/38/39/44/48/50/51 章、E2/E5 的边界。</p>
+<p><strong>L3（可选）</strong>：完成选做 4–5 或挑战 1–3 中至少一项；能说清 C12 与基础册第 51 章、C4（部署选型与生产配置）、C11（训练侧通信/效率）、C13（蒸馏与小模型）、E2（AI Infra 自包含）、E5（题单/系统设计唯一来源）的边界；能给出真实推理引擎、量化工具与多卡推理 TP 的前提、风险与验证点，统一标“未验证”。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<ol type="1">
+<li>连续批处理与静态批差在哪？队头阻塞与尾部延迟从哪来？分块预填充解决什么、代价是什么？前缀复用的命中条件是什么？</li>
+<li>分页 KV 的块、块表、内部碎片与外部碎片各是什么？为什么块大小是取舍？为什么分页能提高并发上限？</li>
+<li>weight-only 量化与训练侧 4-bit 有什么区别？对称/非对称、per-channel/group-wise、校准数据与离群值如何影响误差？GPTQ、AWQ、FP8 各自的基本思路与边界是什么？</li>
+<li>为什么量化体积降了、输出余弦不差，仍然不能直接上线？质量门与评测协议为什么不可省？</li>
+<li>Speculative Decoding 的接受率、草稿长度与草稿成本如何影响加速？什么情况下反而变慢？TP 度增加为什么不是线性加速、为什么通常留单机内？</li>
+<li>P50/P95/P99、TTFT、TPOT、吞吐、并发、GPU 利用率、成功率/超时率分别是什么？失败与超时如何计数、是否进延迟分位数？为什么 GPU 利用率高不等于服务好？</li>
+<li>调优顺序是什么？为什么固定协议、基线与一次只改一个变量不可省？变更后为什么要重测基线与质量门？</li>
+<li>本章哪些是 toy 模拟/纸面模型、哪些必须标“未验证”？为什么不能把 CPU 模拟结果写成“引擎跑通/真机实测”？C12 与基础册第 51 章、C4、C11、C13、E2、E5 的边界分别是什么？</li>
+</ol>
+<p><strong>参考思路</strong>：静态批整批完成才换批，长请求堵住短请求；连续批每步并入、完成即走；分块预填充把长 prefill 切块插入 decode 步，代价是首字等待与调度复杂；前缀复用只对完全相同前缀有效。分页 KV 用固定块与块表按需分配，内部碎片是末尾块未满、外部碎片是连续预留空洞；分页避免按最大输出预留，提高并发上限。weight-only 量化只量化权重、计算时反量化，与训练侧 QLoRA 的 4-bit 不同；对称/非对称决定零点，per-channel/group-wise 降离群值影响，校准数据用于统计分布；GPTQ 逐列补偿误差，AWQ 按激活重要度缩放，FP8 用指数/尾数平衡范围与精度。字节降不等于质量保，必须按评测协议复评并过质量门。Speculative 期望每步 token 为 <code>(1−θ^(γ+1))/(1−θ)</code>，加速 = 期望 token ÷（1 + γ×草稿成本比），θ 低或草稿贵时不赚钱。推理 TP 单卡显存降但通信占比升、扩展饱和，常留单机内。TTFT 含排队与 prefill，TPOT 是 decode 间隔；失败/超时不进延迟分位数但进率指标。本章数字来自构造夹具与 toy/纸面模型，真实平台统一标“未验证”。边界：基础册第 51 章给地图与协议，C4 管部署配置与降级，C11 管训练侧，C13 管蒸馏/剪枝/合并，E2 是自包含 Infra，E5 是题单与系统设计唯一来源。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>7–9 小时：L1 2–3、L2 3–4、L3 1–1.5；CPU-only、离线。</p>
+<p><strong>下一章问题</strong>：推理引擎和量化把一次推理的吞吐、延迟和显存算清之后，如何把大模型蒸馏成更小的模型、做剪枝与模型合并，并复现一篇论文？→ C13《蒸馏、小模型与论文复现》。</p>
+<p>本章写作时主流做法是服务端用连续批处理 + 分页 KV Cache + 前缀复用的推理引擎，结合 weight-only 量化（GPTQ/AWQ/FP8 等）与效果复评，在固定协议下读 TTFT/TPOT/吞吐与 P50/P95/P99，按基线、拆解与一次一个变量的顺序调优；工具与 API 2–3 年一变，请查最新文档。官方入口见 §9 L3 地图（vLLM、SGLang、TensorRT-LLM、TGI、llama.cpp、量化工具与推理剖析等）；L3 平台与真机均未验证。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./11-advanced-distributed-training.html" class="pagination-link" aria-label="分布式训练进阶">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">分布式训练进阶</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./13-distillation-small-models.html" class="pagination-link" aria-label="蒸馏、小模型与论文复现">
+        <span class="nav-page-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">蒸馏、小模型与论文复现</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

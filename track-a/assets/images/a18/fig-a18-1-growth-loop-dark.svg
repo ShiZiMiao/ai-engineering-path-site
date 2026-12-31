@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="700" viewBox="0 0 1180 700" role="img" aria-labelledby="title desc">
+  <title id="title">增长闭环：埋点契约 → 校验去重 → 曝光 → 看板口径 → 反馈闭环 → 分阶段灰度 → 护栏决策（深色）</title>
+  <desc id="desc">深色版增长闭环：先写埋点契约（事件名、字段、类型、版本、负责人），经事件校验与去重（幂等 event_id、事件时间/处理时间、PII 拒绝、隔离/丢弃）后入曝光记录与指标口径（口径卡、分母/窗口/去重/切片下限、无数据返回 None），再进入反馈闭环（分类法、状态流、SLA、去重合并、行动项）与分阶段灰度（阶段/分段/确定性分桶/曝光记录），由护栏决策按先数据质量、再护栏、再主指标的顺序给出 expand/hold/rollback；侧栏标出与 A15 监控、A17 版本发布可控、基础册第 25 章实验设计的边界及 L3 未验证节点。</desc>
+  <defs>
+    <marker id="arrow-a18-1a-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#cbd5e1"/>
+    </marker>
+    <marker id="arrow-a18-1b-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#7dd3fc"/>
+    </marker>
+  </defs>
+  <rect width="1180" height="700" fill="#0b1220"/>
+
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">增长闭环：从一条可信事件到一次放量决策</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" fill="#94a3b8">实线：增长侧主流程；蓝色虚线：反馈与口径回流；灰色虚线：边界与 L3 未验证。教学构造，不是生产架构图。</text>
+
+  <!-- Row 1 -->
+  <rect x="40" y="100" width="250" height="110" rx="10" fill="#102a43" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="165" y="126" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">1. 埋点契约</text>
+  <text x="165" y="148" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">事件名 · 必填/可选字段 · 类型</text>
+  <text x="165" y="166" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">触发时机 · 版本 · 用途 · 负责人</text>
+  <text x="165" y="186" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#7dd3fc">先定记什么，再谈能算什么</text>
+
+  <rect x="320" y="100" width="270" height="110" rx="10" fill="#111c2e" stroke="#334155" stroke-width="2"/>
+  <text x="455" y="126" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">2. 事件校验与去重</text>
+  <text x="455" y="148" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">event_id 幂等 · 事件时间/处理时间</text>
+  <text x="455" y="166" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">缺字段/类型不符/未知事件/PII 拒绝</text>
+  <text x="455" y="186" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#7dd3fc">三类去向：可入看板/隔离/丢弃</text>
+
+  <rect x="620" y="100" width="240" height="110" rx="10" fill="#2a1c06" stroke="#fbbf24" stroke-width="2"/>
+  <text x="740" y="126" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">3. 曝光记录</text>
+  <text x="740" y="148" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">谁 · 何时 · 哪条规则 · 哪个版本</text>
+  <text x="740" y="166" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">request_id / trace_id 可串联</text>
+  <text x="740" y="186" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#fbbf24">无曝光记录 → 算不出分母</text>
+
+  <rect x="890" y="100" width="250" height="110" rx="10" fill="#0f2417" stroke="#22c55e" stroke-width="2"/>
+  <text x="1015" y="126" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">4. 指标口径与看板</text>
+  <text x="1015" y="148" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">口径卡：分子/分母/窗口/去重/版本</text>
+  <text x="1015" y="166" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">切片下限 · 无数据返回 None</text>
+  <text x="1015" y="186" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#4ade80">先查数据质量，再看读数</text>
+
+  <line x1="290" y1="155" x2="316" y2="155" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-1a-dark)"/>
+  <line x1="590" y1="155" x2="616" y2="155" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-1a-dark)"/>
+  <line x1="860" y1="155" x2="886" y2="155" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-1a-dark)"/>
+
+  <!-- Row 2 -->
+  <rect x="40" y="270" width="280" height="124" rx="10" fill="#1e1b4b" stroke="#a78bfa" stroke-width="2"/>
+  <text x="180" y="296" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">5. 反馈闭环</text>
+  <text x="180" y="318" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">渠道 · 固定分类法 · 严重度 · SLA</text>
+  <text x="180" y="336" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">去重合并 · new→triaged→…→closed</text>
+  <text x="180" y="354" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">wont_fix/duplicate 留去向与原因</text>
+  <text x="180" y="372" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">行动项：评测用例/回归测试/文档</text>
+  <text x="180" y="388" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#c4b5fd">未闭环不能静默消失</text>
+
+  <rect x="350" y="270" width="270" height="124" rx="10" fill="#102a43" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="485" y="296" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">6. 分阶段灰度</text>
+  <text x="485" y="318" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">stage_1 10% → stage_2 30% new → 100%</text>
+  <text x="485" y="336" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">sha256("a18:"+version+":"+seller) % 100</text>
+  <text x="485" y="354" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">同输入同结果 · 换版本重新洗牌</text>
+  <text x="485" y="372" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">按阶段与人群分段放量</text>
+  <text x="485" y="388" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#7dd3fc">灰度 ≠ A/B 实验（回链基础册第 25 章）</text>
+
+  <rect x="650" y="270" width="250" height="124" rx="10" fill="#2a1215" stroke="#f87171" stroke-width="2"/>
+  <text x="775" y="296" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">7. 护栏与放量决策</text>
+  <text x="775" y="318" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">顺序：数据质量 → 护栏 → 主指标</text>
+  <text x="775" y="336" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">护栏：错误率/负反馈率/P95/成本/拒绝率</text>
+  <text x="775" y="354" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">expand / hold / rollback + 原因码</text>
+  <text x="775" y="372" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">阈值与观测是夹具示例，不是 SLO</text>
+  <text x="775" y="388" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#f87171">看板是观察性数据 ≠ 因果</text>
+
+  <rect x="930" y="270" width="210" height="124" rx="10" fill="#111c2e" stroke="#334155" stroke-width="2"/>
+  <text x="1035" y="296" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">8. 记录字段</text>
+  <text x="1035" y="318" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">开关 · 版本指针</text>
+  <text x="1035" y="336" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">审计事件 · 复盘记录</text>
+  <text x="1035" y="354" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">只读字段，不重跑 A17</text>
+  <text x="1035" y="372" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">人工确认仍不可少</text>
+  <text x="1035" y="388" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">回滚实现与审计链归 A17</text>
+
+  <line x1="1015" y1="210" x2="1015" y2="266" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-1a-dark)"/>
+  <line x1="320" y1="332" x2="346" y2="332" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-1a-dark)"/>
+  <line x1="620" y1="332" x2="646" y2="332" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-1a-dark)"/>
+  <line x1="900" y1="332" x2="926" y2="332" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-1a-dark)"/>
+  <path d="M 485 394 L 485 424 L 165 424 L 165 214" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-a18-1b-dark)"/>
+  <text x="700" y="420" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#7dd3fc">反馈与放量结果回流：补事件契约、修口径、加评测用例，再进入下一轮分阶段灰度</text>
+
+  <!-- Row 3 boundaries -->
+  <rect x="40" y="455" width="360" height="110" rx="10" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4"/>
+  <text x="220" y="480" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">回链与只读边界</text>
+  <text x="220" y="502" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">A5 请求日志/request_id · A12 离线/在线边界</text>
+  <text x="220" y="520" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">A13 回退原则 · A15 指标/P95/追踪口径</text>
+  <text x="220" y="538" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">A16 隐私最小化 · A17 版本发布可控（只读字段）</text>
+  <text x="220" y="556" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">不 import、不复制、不重跑 A12–A17 目录与脚本</text>
+
+  <rect x="430" y="455" width="340" height="110" rx="10" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4"/>
+  <text x="600" y="480" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">两条边界短对照（只回链、不展开）</text>
+  <text x="600" y="502" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">灰度 ≠ A/B 实验 → 基础册第 25 章</text>
+  <text x="600" y="520" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">观察性看板 ≠ 因果 → 同上</text>
+  <text x="600" y="538" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">A19：把部署、反馈与证据整理成复盘与作品集</text>
+  <text x="600" y="556" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">反馈闭环机制在本章，复盘与作品集归 A19</text>
+
+  <rect x="800" y="455" width="340" height="110" rx="10" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4"/>
+  <text x="970" y="480" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">L3 地图（未验证、可跳过）</text>
+  <text x="970" y="502" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">埋点 SDK / 事件网关 · 分析/看板/BI 平台</text>
+  <text x="970" y="520" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">反馈收集 / 工单系统 · 特性开关/灰度/实验平台</text>
+  <text x="970" y="538" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">监控告警平台 · 增长数据管道与隐私评估</text>
+  <text x="970" y="556" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">只给类别、前提、风险、验证点，不写厂商结论</text>
+
+  <text x="40" y="612" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">一句话：增长不是“看一个涨了多少的看板”，而是把事件契约、去重与校验、口径卡、反馈闭环、曝光记录与护栏决策串成可追溯、可停、可回的闭环。</text>
+  <text x="40" y="636" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">事件、反馈、曝光全部来自运行时合成测试夹具（XE/XF/XG）；契约、分类法、SLA、切片下限、比例与护栏阈值为示例参数，不是平台规则或 SLO。</text>
+  <text x="40" y="660" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">看板读数是观察性数据，不等于因果；分阶段灰度不是 A/B 实验（只回链基础册第 25 章）；回滚实现与审计链归 A17。</text>
+</svg>

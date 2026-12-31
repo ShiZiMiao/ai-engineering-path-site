@@ -1,0 +1,97 @@
+{
+  "_notice": "测试夹具/构造示例，不是数据集、不是题库、不是公司面经；不用于业务读数/不进入案例圣经。构造核心概念追问：问题、五段结构与来源回链均为构造示例，不引用真实读数、不写已上线、不写就业承诺。",
+  "record_id": "TQREC-01",
+  "concepts": [
+    {
+      "question_id": "TQ0001",
+      "topic": "distributed_memory",
+      "question": "训练一个模型时，显存怎么估算？不够时先调什么？",
+      "one_line_conclusion": "显存按参数、梯度、优化器状态、激活值四笔主账加余量估算；先看模型状态是否放得下，放得下再调微批（一次前向/反向的小批量）与序列长度压激活，放不下就改切法（如 ZeRO 分片、TP/PP 张量/流水线并行，回链 C7）、精度或方法（如 LoRA 低秩适配，回链 C10）。",
+      "mechanism_example": "构造示例：每参数按精度与优化器状态占固定字节数，模型状态与 batch 无关；激活值随微批和序列长度增长，是主要可调项。",
+      "training_landing": "落到显存账与并行策略：先算清模型状态与激活，再选切法——数据并行组内可用 ZeRO 分片（ZeRO-0 即普通 DP），层内用张量并行（TP）、层间用流水线并行（PP），三者按卡数与带宽组合（3D 并行）；回链 C7。",
+      "pitfall": "只算参数字节数就以为够用，忽略优化器主权重（回链 C7）、激活与显存余量；以为减 batch 能救模型状态；把微批调大后 OOM 归因于框架。",
+      "boundary": "构造算例只作纸面估算，不是真机峰值；真实硬件与框架开销未验证。",
+      "source_ref": "C7 分布式训练基础",
+      "status": "answered",
+      "unverified_note": ""
+    },
+    {
+      "question_id": "TQ0002",
+      "topic": "pretrain_data_mix",
+      "question": "继续预训练后通用能力退化，怎么解释、怎么缓解？",
+      "one_line_conclusion": "这是灾难性遗忘；用回放比例、配比与训练步数控制，并单独查通用能力是否保持。",
+      "mechanism_example": "构造示例：领域数据比例越高、更新步数越多，通用分布被覆盖越快；混入通用回放数据可缓解，但过多会稀释领域目标。",
+      "training_landing": "落到配比与继续预训练方案：显式记录回放比例与步数，对比前后在通用与领域两套评测上的变化；回链 C9。",
+      "pitfall": "只看领域指标变好就宣布成功，不做前后通用能力对照；把配比当固定经验不写配置。",
+      "boundary": "构造示例不做真实训练；具体配比与步数需按基座与数据验证，未验证。",
+      "source_ref": "C9 数据配比与继续预训练",
+      "status": "answered",
+      "unverified_note": ""
+    },
+    {
+      "question_id": "TQ0003",
+      "topic": "finetune_alignment",
+      "question": "对齐训练里 Reward Hacking 怎么识别？长度偏差是什么？",
+      "one_line_conclusion": "看奖励上升与人工评估是否背离、奖励与长度相关性是否异常；长度偏差是奖励模型偏好更长回答，需长度惩罚、KL 约束与人工抽检。",
+      "mechanism_example": "构造示例：策略学会用更长、更客气的模板拉高奖励，但事实正确性没升；奖励与长度相关系数异常升高时列为可疑。",
+      "training_landing": "落到对齐实验设计：奖励与人工评估双轨看，记录奖励与长度相关性、抽检样本与 KL；回链 C10。",
+      "pitfall": "只看奖励曲线上升就结束实验；把模式坍缩、长度膨胀当成模型变强。",
+      "boundary": "构造示例，不是真实模型输出或真实安全评测；真实训练需 GPU 与完整实验，未验证。",
+      "source_ref": "C10 微调与对齐实验",
+      "status": "answered",
+      "unverified_note": ""
+    },
+    {
+      "question_id": "TQ0004",
+      "topic": "inference_quantization",
+      "question": "P95 延迟和吞吐为什么此消彼长？量化怎么选？",
+      "one_line_conclusion": "批更大通常提高吞吐但拉高尾延迟；P95 看慢请求，吞吐看单位时间完成量，两者要按协议一起报。量化选型要先过质量门。",
+      "mechanism_example": "构造示例：连续批处理把请求凑批提高利用率，但排队时间计入 P95；量化降低显存与带宽压力，但可能引入质量回退，需在同一评测协议下比较。",
+      "training_landing": "落到推理 benchmark 协议：同时记录 P50/P95、TTFT、TPOT、吞吐与并发，先固定输入分布与负载；回链 C12。",
+      "pitfall": "只报平均延迟或只报峰值吞吐；量化方案换口径后与基线直接比。",
+      "boundary": "构造示例，不是真机 benchmark；引擎版本与硬件差异未验证。",
+      "source_ref": "C12 推理引擎与量化",
+      "status": "answered",
+      "unverified_note": ""
+    },
+    {
+      "question_id": "TQ0005",
+      "topic": "distill_repro",
+      "question": "趋势复现和逐位复现有什么区别？复现等级怎么用？",
+      "one_line_conclusion": "逐位要求数值一致，统计要求落在容差内，趋势只要求方向一致，仅结论对照只到纸面；等级决定你能说多满。",
+      "mechanism_example": "构造示例：同 seed 与同环境才能谈逐位；换硬件或库版本时通常只能谈统计或趋势；记录里写明等级、容差与 seed。",
+      "training_landing": "落到复现记录：把等级写进结论与条目，趋势级只写方向、不写满话；回链 C13。",
+      "pitfall": "趋势级写成完全一致；只写 seed 不写环境与版本；不复跑就声称复现。",
+      "boundary": "构造示例；真实论文或模型复现未做，未验证。",
+      "source_ref": "C13 蒸馏、小模型与论文复现",
+      "status": "answered",
+      "unverified_note": ""
+    },
+    {
+      "question_id": "TQ0006",
+      "topic": "evaluation_benchmark",
+      "question": "离线评测集分数高就说明模型好吗？评测集污染怎么看？",
+      "one_line_conclusion": "不一定；先看评测协议、切分与污染，再看护栏指标与线上表现；训练/评测重叠会让分数虚高。",
+      "mechanism_example": "构造示例：评测题出现在训练数据里会抬高分数但不代表泛化；按时间切分或来源隔离可减少泄漏，仍需去污染检查与人工复核。",
+      "training_landing": "落到评测体系：固定协议、版本化评测集、同时报主指标与护栏，记录污染检查结果；回链 C2 与 C8。",
+      "pitfall": "只看单一分数不看口径与污染；拿测试集反复调参；把软件测试通过当成模型评测通过。",
+      "boundary": "构造示例；真实评测集污染检查未做，未验证。",
+      "source_ref": "C2 评测体系；C8 预训练数据工程（大规模）",
+      "status": "answered",
+      "unverified_note": ""
+    },
+    {
+      "question_id": "TQ0007",
+      "topic": "deploy_monitoring_compliance",
+      "question": "上线门禁和回滚怎么设计？合规自检能说“肯定合规”吗？",
+      "one_line_conclusion": "上线前按发布门逐项核对证据，回滚要能切回上一版并留记录；合规自检只写流程与检查项，不构成法律意见。",
+      "mechanism_example": "构造示例：发布门检查数据、评测、部署、监控、合规五类证据，未关闭项不放行；回滚按版本指针切回并写记录。",
+      "training_landing": "落到上线清单与监控：发布门、回滚条件、模型卡与合规台账按名称回链；许可与披露拿不准交法务确认。",
+      "pitfall": "把工程自检说成合规结论；发布门只看“测试通过”；回滚没演练。",
+      "boundary": "构造示例，不构成法律意见；真实上线与合规审查未做，未验证。",
+      "source_ref": "C3 Docker、Linux 与上线部署；C5 监控与 MLOps；C6 合规与风险",
+      "status": "answered",
+      "unverified_note": ""
+    }
+  ]
+}

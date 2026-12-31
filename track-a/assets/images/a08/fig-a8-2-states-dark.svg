@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="640" viewBox="0 0 1180 640" role="img" aria-labelledby="title desc">
+  <title id="title">页面数据状态机与 SSE 状态（深色）</title>
+  <desc id="desc">深色版状态机：ViewState 从 idle 到 loading，分流到 success、empty、error（401 未登录或会话过期、422 字段详情、429 等待秒数、404、网络错误）、cancelled（AbortController 清理）；error 可经 reload 回到 loading；参数变化触发依赖重跑与清理。右侧 SSE 状态：idle 到 connecting 到 open，收到 queued、retrying（wait_ms）、succeeded 或 failed，收到 DONE 或终态前调用 close 进入 done；onerror 进入 error；标注 A5 serve 无 worker 边界与教学演示端点边界。</desc>
+  <defs>
+    <marker id="arrow-a8-2-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#cbd5e1"/>
+    </marker>
+  </defs>
+  <rect width="1180" height="640" fill="#0b1220"/>
+
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">页面数据状态机（ViewState&lt;T&gt;）与任务事件流（SSE）</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" fill="#94a3b8">一次请求只处于一个状态；失败可 reload；离开页面或参数变化由清理函数取消旧请求、关闭 EventSource。</text>
+
+  <rect x="40" y="92" width="640" height="500" rx="12" fill="#111c2e" stroke="#334155"/>
+  <text x="60" y="118" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">ViewState&lt;T&gt;：useApi 的六个状态</text>
+
+  <rect x="80" y="140" width="140" height="52" rx="10" fill="#0b1220" stroke="#64748b" stroke-width="2"/>
+  <text x="150" y="163" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">idle</text>
+  <text x="150" y="181" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">尚未加载</text>
+
+  <rect x="300" y="140" width="160" height="52" rx="10" fill="#102a43" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="380" y="163" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">loading</text>
+  <text x="380" y="181" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">aria-busy；按钮禁用</text>
+
+  <rect x="300" y="240" width="160" height="56" rx="10" fill="#0f2a1a" stroke="#4ade80" stroke-width="2"/>
+  <text x="380" y="263" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">success</text>
+  <text x="380" y="281" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">data: T（守卫确认）</text>
+
+  <rect x="80" y="240" width="160" height="56" rx="10" fill="#0f2a1a" stroke="#4ade80" stroke-width="2"/>
+  <text x="160" y="263" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">empty</text>
+  <text x="160" y="281" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">暂无商品</text>
+
+  <rect x="80" y="340" width="380" height="110" rx="10" fill="#2a1414" stroke="#f87171" stroke-width="2"/>
+  <text x="270" y="364" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">error（ApiError）</text>
+  <text x="100" y="388" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">· HTTP 错误：信封 code / message / request_id</text>
+  <text x="100" y="406" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">· 422：details 字段路径；429：等待 N 秒后再试</text>
+  <text x="100" y="424" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">· 404（如 SP999）/ 401（请先登录 或 会话已失效）/ 网络错误</text>
+  <text x="100" y="442" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">· 形状不符 invalid_shape；非 JSON invalid_json</text>
+
+  <rect x="80" y="480" width="240" height="56" rx="10" fill="#2a1a0a" stroke="#f59e0b" stroke-width="2"/>
+  <text x="200" y="503" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">cancelled</text>
+  <text x="200" y="521" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">已取消本次请求（不是失败）</text>
+
+  <path d="M 220 166 L 296 166" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a8-2-dark)"/>
+  <text x="228" y="158" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">调用</text>
+  <path d="M 380 192 L 380 236" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a8-2-dark)"/>
+  <text x="388" y="218" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">ok 且非空</text>
+  <path d="M 300 180 L 160 236" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a8-2-dark)"/>
+  <text x="180" y="206" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">ok 且为空</text>
+  <path d="M 380 192 L 270 336" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a8-2-dark)"/>
+  <text x="300" y="270" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">失败分支</text>
+  <path d="M 380 192 L 200 476" stroke="#f59e0b" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#arrow-a8-2-dark)"/>
+  <text x="150" y="330" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#f59e0b">清理 abort() / 依赖变化</text>
+  <path d="M 460 395 L 520 395 L 520 166 L 464 166" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a8-2-dark)"/>
+  <text x="490" y="300" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">reload</text>
+  <text x="60" y="574" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">路由参数 itemId / jobId 变化 → hook 依赖变化 → 重新请求 + 清理旧请求或旧 EventSource。</text>
+
+  <rect x="710" y="92" width="430" height="500" rx="12" fill="#111c2e" stroke="#334155"/>
+  <text x="730" y="118" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">useJobEvents：SSE 连接状态</text>
+
+  <rect x="740" y="140" width="140" height="50" rx="10" fill="#0b1220" stroke="#64748b" stroke-width="2"/>
+  <text x="810" y="161" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">idle</text>
+  <text x="810" y="178" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">尚未连接</text>
+
+  <rect x="950" y="140" width="160" height="50" rx="10" fill="#102a43" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="1030" y="161" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">connecting</text>
+  <text x="1030" y="178" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">EventSource 新建</text>
+
+  <rect x="950" y="240" width="160" height="50" rx="10" fill="#0f2a1a" stroke="#4ade80" stroke-width="2"/>
+  <text x="1030" y="261" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">open</text>
+  <text x="1030" y="278" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">收到事件帧</text>
+
+  <rect x="740" y="240" width="180" height="96" rx="10" fill="#0b1220" stroke="#64748b" stroke-width="2"/>
+  <text x="760" y="262" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#e2e8f0">事件帧（SseChunk）</text>
+  <text x="760" y="282" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">queued → running</text>
+  <text x="760" y="300" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">retrying（wait_ms?）</text>
+  <text x="760" y="318" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">succeeded / failed（error_code?）</text>
+
+  <rect x="740" y="370" width="180" height="52" rx="10" fill="#0f2a1a" stroke="#4ade80" stroke-width="2"/>
+  <text x="830" y="392" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">done</text>
+  <text x="830" y="410" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">[DONE] 或终态 → close()</text>
+
+  <rect x="950" y="370" width="160" height="52" rx="10" fill="#2a1414" stroke="#f87171" stroke-width="2"/>
+  <text x="1030" y="392" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">error</text>
+  <text x="1030" y="410" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">中断或未登录（不暴露 401）</text>
+
+  <path d="M 880 165 L 946 165" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a8-2-dark)"/>
+  <path d="M 1030 190 L 1030 236" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a8-2-dark)"/>
+  <path d="M 950 265 L 924 265" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a8-2-dark)"/>
+  <path d="M 830 336 L 830 366" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow-a8-2-dark)"/>
+  <text x="838" y="356" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">[DONE] / 终态</text>
+  <path d="M 1030 290 L 1030 366" stroke="#f87171" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#arrow-a8-2-dark)"/>
+  <text x="1038" y="336" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#f87171">onerror</text>
+  <path d="M 1030 240 L 1030 190" stroke="#7dd3fc" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+  <text x="730" y="470" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">同源 EventSource 自动带 Cookie；URL 不放 token；</text>
+  <text x="730" y="488" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">按 seq 去重；不 close() 会按事件流约定自动重连；</text>
+  <text x="730" y="506" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">清理函数也调用 close()。</text>
+  <text x="730" y="538" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">边界：A5 serve 无 worker → 真实只收 queued 后 [DONE]；</text>
+  <text x="730" y="556" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">retrying（wait_ms）由 fixtures/job-events.jsonl 构造示例演示。</text>
+  <text x="730" y="578" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">/api/demo/stream 是 A6 本地教学演示端点，不是 A5 接口。</text>
+</svg>

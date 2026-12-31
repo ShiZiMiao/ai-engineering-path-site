@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="600" viewBox="0 0 1180 600" role="img" aria-labelledby="title desc">
+  <title id="title">分阶段灰度与护栏决策：阶段/分段/曝光 → 数据质量 → 护栏 → 主指标 → expand / hold / rollback（深色）</title>
+  <desc id="desc">深色版分阶段灰度流程：灰度按阶段与人群分段确定性分桶放量并生成曝光记录，曝光记录定义分母；决策按固定顺序执行：先查数据质量（缺报/隔离/重复/迟到），不通过则 hold；再看护栏指标（错误率、负反馈率、P95、成本、拒绝率）是否越线，越线则 rollback，记录关开关、切版本指针、追加审计事件与复盘记录；再看主指标观察，样本不足或低于目标则 hold，通过则 expand 进入下一阶段；标注灰度不是 A/B 实验、看板不是因果、阈值是夹具示例、L3 未验证，回滚实现与审计链归 A17。</desc>
+  <defs>
+    <marker id="arrow-a18-2a-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#cbd5e1"/>
+    </marker>
+    <marker id="arrow-a18-2b-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#f87171"/>
+    </marker>
+    <marker id="arrow-a18-2c-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+  <rect width="1180" height="600" fill="#0b1220"/>
+
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">分阶段灰度与护栏：先查数据质量，再看护栏，最后看主指标</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" fill="#94a3b8">实线：决策主路径；红色实线：rollback；橙色实线：hold；灰色虚线：边界与 L3 未验证。教学构造，不是增长结论。</text>
+
+  <!-- Step 1: stage & exposure -->
+  <rect x="40" y="110" width="230" height="160" rx="10" fill="#102a43" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="155" y="136" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">① 阶段 · 分段 · 曝光</text>
+  <text x="155" y="158" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">stage_1 10% all</text>
+  <text x="155" y="176" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">stage_2 30% new</text>
+  <text x="155" y="194" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">stage_3 100% all</text>
+  <text x="155" y="214" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">sha256("a18:"+version+":"+seller) % 100</text>
+  <text x="155" y="236" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#7dd3fc">曝光记录 XG… · 无曝光不算分母</text>
+  <text x="155" y="254" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#7dd3fc">灰度 ≠ A/B 实验（回链基础册第 25 章）</text>
+
+  <!-- Step 2: data quality -->
+  <rect x="310" y="110" width="220" height="160" rx="10" fill="#111c2e" stroke="#64748b" stroke-width="2"/>
+  <text x="420" y="136" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">② 数据质量（先查）</text>
+  <text x="420" y="158" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">隔离/丢弃计数与原因分布</text>
+  <text x="420" y="176" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">口径变更 · 缺报 · 重复 · 迟到</text>
+  <text x="420" y="196" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">quality_ok = false</text>
+  <text x="420" y="218" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">→ hold（data_quality_issue）</text>
+  <text x="420" y="244" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#fbbf24">先查埋点契约与事件校验，再谈读数</text>
+
+  <!-- Step 3: guardrails -->
+  <rect x="570" y="110" width="270" height="160" rx="10" fill="#2a1215" stroke="#f87171" stroke-width="2"/>
+  <text x="705" y="136" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">③ 护栏（再查）</text>
+  <text x="705" y="158" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">error_rate · negative_feedback_rate</text>
+  <text x="705" y="176" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">p95_ms · cost_per_1000 · reject_rate</text>
+  <text x="705" y="196" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">任一 observed &gt; threshold</text>
+  <text x="705" y="218" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#f87171">→ rollback（guardrail_breached:&lt;键&gt;）</text>
+  <text x="705" y="244" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#f87171">观测缺失/非数值 → hold（missing_guardrail_observation）</text>
+
+  <!-- Step 4: primary -->
+  <rect x="880" y="110" width="260" height="160" rx="10" fill="#0f2417" stroke="#22c55e" stroke-width="2"/>
+  <text x="1010" y="136" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">④ 主指标（最后看）</text>
+  <text x="1010" y="158" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">primary_ok = true → expand</text>
+  <text x="1010" y="176" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">primary_ok = false → hold</text>
+  <text x="1010" y="194" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">primary_ok = None → hold（样本不足）</text>
+  <text x="1010" y="216" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">expand → 进入下一阶段</text>
+  <text x="1010" y="240" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#4ade80">看板是观察性数据，不等于因果</text>
+
+  <!-- Arrows -->
+  <line x1="270" y1="190" x2="306" y2="190" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-2a-dark)"/>
+  <line x1="530" y1="190" x2="566" y2="190" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-2a-dark)"/>
+  <line x1="840" y1="190" x2="876" y2="190" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-2a-dark)"/>
+
+  <!-- Row 2: record fields -->
+  <rect x="40" y="320" width="330" height="140" rx="10" fill="#1e1b4b" stroke="#a78bfa" stroke-width="2"/>
+  <text x="205" y="346" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">hold：暂停，不改版本指针</text>
+  <text x="205" y="370" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">原因码写入 record.reasons</text>
+  <text x="205" y="388" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">toggle = unchanged</text>
+  <text x="205" y="406" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">version_pointer.active_after = 当前版本</text>
+  <text x="205" y="424" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">先查数据质量或等样本后再判</text>
+  <text x="205" y="446" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#c4b5fd">hold 不是通过，也不等于失败</text>
+
+  <rect x="410" y="320" width="380" height="140" rx="10" fill="#2a1215" stroke="#f87171" stroke-width="2"/>
+  <text x="600" y="346" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">rollback：关开关、切版本指针、留证据</text>
+  <text x="600" y="370" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">toggle = off</text>
+  <text x="600" y="388" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">version_pointer.active_after = previous_version</text>
+  <text x="600" y="406" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">audit_event 含 action/object/before/after/reason/request_id/trace_id</text>
+  <text x="600" y="424" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">retro_record 写复盘记录，回到契约与口径复核</text>
+  <text x="600" y="446" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#f87171">只读字段：发布门/哈希链/回滚实现归 A17，本模块不重跑</text>
+
+  <rect x="820" y="320" width="320" height="140" rx="10" fill="#0f2417" stroke="#22c55e" stroke-width="2"/>
+  <text x="980" y="346" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">expand：进入下一阶段</text>
+  <text x="980" y="370" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">stage_1 → stage_2 → stage_3</text>
+  <text x="980" y="388" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">下一阶段继续按分段与比例确定性分桶</text>
+  <text x="980" y="406" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">继续记录曝光与新阶段护栏观测</text>
+  <text x="980" y="424" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">stage_3 后不再扩量，进入常态观察</text>
+  <text x="980" y="446" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#4ade80">expand 仍需人工确认，不替代发布门</text>
+
+  <!-- vertical connectors -->
+  <line x1="420" y1="270" x2="280" y2="316" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-a18-2c-dark)"/>
+  <text x="330" y="298" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#fbbf24">quality 不过</text>
+  <line x1="705" y1="270" x2="620" y2="316" stroke="#f87171" stroke-width="2" marker-end="url(#arrow-a18-2b-dark)"/>
+  <text x="640" y="298" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#f87171">护栏越线</text>
+  <line x1="1010" y1="270" x2="1010" y2="316" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow-a18-2a-dark)"/>
+  <text x="1010" y="298" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">主指标通过</text>
+  <line x1="705" y1="270" x2="450" y2="316" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-a18-2c-dark)"/>
+  <text x="520" y="290" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#fbbf24">观测缺失或主指标未过</text>
+
+  <!-- Boundaries -->
+  <rect x="40" y="490" width="530" height="62" rx="10" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4"/>
+  <text x="305" y="514" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#e2e8f0" font-weight="700">边界短对照（只回链、不展开）</text>
+  <text x="305" y="534" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">灰度 ≠ A/B 实验、观察性看板 ≠ 因果 → 基础册第 25 章；A19 把部署、反馈与证据整理成复盘与作品集</text>
+
+  <rect x="610" y="490" width="530" height="62" rx="10" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4"/>
+  <text x="875" y="514" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#e2e8f0" font-weight="700">L3 地图（未验证、可跳过）</text>
+  <text x="875" y="534" text-anchor="middle" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#cbd5e1">真实特性开关/灰度/实验平台、监控告警平台、事件网关；阈值与比例为夹具示例，不是平台 SLO 或政策</text>
+
+  <text x="40" y="578" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#cbd5e1">固定顺序：数据质量 → 护栏 → 主指标，命中即止；决策输出只到 expand/hold/rollback + 原因码 + 记录字段；不实现发布门与哈希链。</text>
+</svg>

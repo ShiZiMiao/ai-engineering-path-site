@@ -1,0 +1,53 @@
+{
+  "note": "A10 精确缓存用例（构造示例）：键字段、TTL、作用域与 no_store；at_ms 是毫秒构造时间戳，不是真实时钟；答案文本为构造值。",
+  "cases": [
+    {
+      "name": "exact_hit",
+      "put": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "SP001 成色怎么样？", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "ttl_seconds": 300, "at_ms": 1767200000000},
+      "get": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "SP001   成色怎么样？  ", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "at_ms": 1767200001000},
+      "expect_stored": true,
+      "expect_hit": true,
+      "expect_reason": "hit"
+    },
+    {
+      "name": "different_tier_miss",
+      "put": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "SP001 成色怎么样？", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "ttl_seconds": 300, "at_ms": 1767200000000},
+      "get": {"tier": "strong", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "SP001 成色怎么样？", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "at_ms": 1767200001000},
+      "expect_stored": true,
+      "expect_hit": false,
+      "expect_reason": "miss"
+    },
+    {
+      "name": "different_params_miss",
+      "put": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "SP001 成色怎么样？", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "ttl_seconds": 300, "at_ms": 1767200000000},
+      "get": {"tier": "small", "temperature": 0.7, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "SP001 成色怎么样？", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "at_ms": 1767200001000},
+      "expect_stored": true,
+      "expect_hit": false,
+      "expect_reason": "miss"
+    },
+    {
+      "name": "ttl_expired",
+      "put": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "今天营业到几点？", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "ttl_seconds": 300, "at_ms": 1767200000000},
+      "get": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "今天营业到几点？", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "at_ms": 1767200302000},
+      "expect_stored": true,
+      "expect_hit": false,
+      "expect_reason": "ttl_expired"
+    },
+    {
+      "name": "scope_mismatch",
+      "put": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "我的订单到哪了？", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "ttl_seconds": 300, "at_ms": 1767200000000},
+      "get": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "我的订单到哪了？", "kb_version": "kb-v1", "scope": "tenant:tenant_a", "lookup_scope": "tenant:tenant_b", "at_ms": 1767200001000},
+      "expect_stored": true,
+      "expect_hit": false,
+      "expect_reason": "scope_mismatch"
+    },
+    {
+      "name": "no_store_personalized",
+      "put": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "我的登录令牌还能用多久？", "kb_version": "kb-v1", "scope": "no_store", "ttl_seconds": 300, "at_ms": 1767200000000},
+      "get": {"tier": "small", "temperature": 0.0, "max_output_tokens": 256, "system_prompt_version": "sys-v1", "prompt": "我的登录令牌还能用多久？", "kb_version": "kb-v1", "scope": "no_store", "at_ms": 1767200001000},
+      "expect_stored": false,
+      "expect_hit": false,
+      "expect_reason": "miss"
+    }
+  ]
+}

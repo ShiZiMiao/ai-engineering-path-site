@@ -1,0 +1,89 @@
+{
+  "note": "A10 语义缓存用例（构造示例）：相似问对、标签与期望判定；答案均为合成构造文本，不是平台政策或真实数据；时间戳是毫秒构造值。",
+  "similarity_threshold": 0.55,
+  "top_k": 3,
+  "cases": [
+    {
+      "name": "true_duplicate_hit",
+      "label": "true_hit",
+      "entry": {"prompt": "SP001 成色怎么样？", "answer": "（构造答案）SP001 标注为九成新，箱说齐全。", "scope": "tenant:tenant_a", "created_at_ms": 1767199000000, "ttl_seconds": 3600},
+      "query": "SP001 成色怎么样？",
+      "lookup_now_ms": 1767200000000,
+      "expect_hit": true,
+      "expect_reason": "hit"
+    },
+    {
+      "name": "time_sensitive_rejected",
+      "label": "time_sensitive",
+      "entry": {"prompt": "今天营业到几点？", "answer": "（构造答案）今天营业到 20:00。", "scope": "tenant:tenant_a", "created_at_ms": 1767199000000, "ttl_seconds": 3600},
+      "query": "明天营业到几点？",
+      "lookup_now_ms": 1767200000000,
+      "expect_hit": false,
+      "expect_reason": "time_sensitive"
+    },
+    {
+      "name": "entity_sensitive_rejected",
+      "label": "entity_sensitive",
+      "entry": {"prompt": "SP001 的成色怎么样？", "answer": "（构造答案）SP001 为九成新。", "scope": "tenant:tenant_a", "created_at_ms": 1767199000000, "ttl_seconds": 3600},
+      "query": "SP003 的成色怎么样？",
+      "lookup_now_ms": 1767200000000,
+      "expect_hit": false,
+      "expect_reason": "entity_mismatch"
+    },
+    {
+      "name": "negation_changed_rejected",
+      "label": "negation_condition_change",
+      "entry": {"prompt": "质量问题 15 天内可以退换吗？", "answer": "（构造答案）质量问题 15 天内可退换，需检测。", "scope": "tenant:tenant_a", "created_at_ms": 1767199000000, "ttl_seconds": 3600},
+      "query": "非质量问题 15 天内可以退换吗？",
+      "lookup_now_ms": 1767200000000,
+      "expect_hit": false,
+      "expect_reason": "negation_condition_changed"
+    },
+    {
+      "name": "condition_changed_rejected",
+      "label": "negation_condition_change",
+      "entry": {"prompt": "满 200 元包邮吗？", "answer": "（构造答案）满 200 元包邮。", "scope": "tenant:tenant_a", "created_at_ms": 1767199000000, "ttl_seconds": 3600},
+      "query": "满 100 元包邮吗？",
+      "lookup_now_ms": 1767200000000,
+      "expect_hit": false,
+      "expect_reason": "negation_condition_changed"
+    },
+    {
+      "name": "uncertain_rejected",
+      "label": "uncertain",
+      "entry": {"prompt": "SP001 的成色怎么样？", "answer": "（构造答案）SP001 为九成新。", "scope": "tenant:tenant_a", "created_at_ms": 1767199000000, "ttl_seconds": 3600},
+      "query": "SP001 或者 SP003 的成色怎么样？",
+      "lookup_now_ms": 1767200000000,
+      "expect_hit": false,
+      "expect_reason": "uncertain"
+    },
+    {
+      "name": "below_threshold_miss",
+      "label": "below_threshold",
+      "entry": {"prompt": "SP001 成色怎么样？", "answer": "（构造答案）SP001 标注为九成新。", "scope": "tenant:tenant_a", "created_at_ms": 1767199000000, "ttl_seconds": 3600},
+      "query": "帮我写一首关于秋天的诗。",
+      "lookup_now_ms": 1767200000000,
+      "expect_hit": false,
+      "expect_reason": "below_threshold"
+    },
+    {
+      "name": "cross_tenant_miss",
+      "label": "cross_tenant",
+      "entry": {"prompt": "SP001 成色怎么样？", "answer": "（构造答案）SP001 标注为九成新。", "scope": "tenant:tenant_a", "created_at_ms": 1767199000000, "ttl_seconds": 3600},
+      "query": "SP001 成色怎么样？",
+      "lookup_scope": "tenant:tenant_b",
+      "lookup_now_ms": 1767200000000,
+      "expect_hit": false,
+      "expect_reason": "below_threshold"
+    },
+    {
+      "name": "ttl_expired_rejected",
+      "label": "ttl_expired",
+      "entry": {"prompt": "SP001 成色怎么样？", "answer": "（构造答案）SP001 标注为九成新。", "scope": "tenant:tenant_a", "created_at_ms": 1767199000000, "ttl_seconds": 60},
+      "query": "SP001 成色怎么样？",
+      "lookup_now_ms": 1767200000000,
+      "expect_hit": false,
+      "expect_reason": "ttl_expired"
+    }
+  ]
+}

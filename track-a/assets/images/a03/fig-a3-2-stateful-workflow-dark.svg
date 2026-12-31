@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img" aria-labelledby="title desc">
+  <title id="title">状态化工作流：State、节点、条件路由、检查点与人工审批（深色）</title>
+  <desc id="desc">深色版状态机图：State 保存 messages、step、decisions、model_attempt、tool_results、executed_calls、call_counts、tool_calls、tokens_estimate、pending_approval、approvals、degraded_reason、status 等字段；节点 model_step 与 execute_tool 之间由条件路由流转，写工具走审批中断、正常结束走 finalize、校验失败走重试、重复调用与预算耗尽走 degrade；每个节点落 SQLite 检查点；resume 从检查点加载 State，应用 approve 或 reject 后幂等执行写工具。</desc>
+  <defs>
+    <marker id="arrow-a3w-dark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="560" fill="#0b1220"/>
+
+  <text x="40" y="42" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">状态化工作流：State、节点、条件路由与检查点</text>
+  <text x="40" y="70" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" fill="#94a3b8">State 是唯一事实来源；节点只读写 State；每一步落 SQLite 检查点；写工具先中断等人审批。</text>
+
+  <!-- State 面板 -->
+  <rect x="40" y="100" width="232" height="276" rx="12" fill="#111c2e" stroke="#334155"/>
+  <text x="58" y="128" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0">AgentState（唯一事实来源）</text>
+  <text x="58" y="154" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">messages　user/assistant/tool</text>
+  <text x="58" y="176" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">step / decisions / model_attempt</text>
+  <text x="58" y="198" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">tool_results / executed_calls</text>
+  <text x="58" y="220" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">tool_calls / call_counts</text>
+  <text x="58" y="242" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">tokens_estimate</text>
+  <text x="58" y="264" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">pending_decision / pending_approval</text>
+  <text x="58" y="286" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">approvals（审批记录）</text>
+  <text x="58" y="308" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">degraded_reason / status</text>
+  <text x="58" y="344" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">可序列化 → SQLite 检查点</text>
+  <text x="58" y="362" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">（代码实现设计，不是案例 schema）</text>
+
+  <!-- model_step -->
+  <rect x="320" y="106" width="200" height="74" rx="10" fill="#0f2740" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="332" y="134" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">model_step</text>
+  <text x="332" y="156" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">调模型 → 解析意图 → 校验</text>
+
+  <path d="M 520 156 C 580 130, 580 190, 520 168" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-a3w-dark)"/>
+  <text x="584" y="158" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#fbbf24">校验失败：错误回传（限次）</text>
+
+  <!-- execute_tool -->
+  <rect x="320" y="252" width="200" height="82" rx="10" fill="#0f2740" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="332" y="280" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">execute_tool</text>
+  <text x="332" y="302" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">条件路由：写审批／循环／预算</text>
+  <text x="332" y="320" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">读工具执行 → result 回填</text>
+
+  <path d="M 420 180 L 420 252" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-a3w-dark)"/>
+  <text x="428" y="214" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">tool_call</text>
+  <path d="M 430 252 L 430 180" fill="none" stroke="#7dd3fc" stroke-width="2" marker-end="url(#arrow-a3w-dark)"/>
+  <text x="356" y="214" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#7dd3fc">回填后下一轮</text>
+
+  <!-- 路由分支 -->
+  <rect x="590" y="96" width="196" height="58" rx="10" fill="#0e2a1e" stroke="#4ade80"/>
+  <text x="602" y="120" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">finalize（done）</text>
+  <text x="602" y="140" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">模型给出 final 回答</text>
+  <path d="M 520 132 L 590 124" stroke="#4ade80" stroke-width="2" marker-end="url(#arrow-a3w-dark)"/>
+
+  <rect x="590" y="176" width="196" height="62" rx="10" fill="#2b1a0d" stroke="#fb923c"/>
+  <text x="602" y="200" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">degrade（安全停止）</text>
+  <text x="602" y="220" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">重试耗尽／循环／预算超限</text>
+  <path d="M 520 164 L 590 196" stroke="#fb923c" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-a3w-dark)"/>
+
+  <rect x="590" y="258" width="196" height="72" rx="10" fill="#2a1022" stroke="#f472b6" stroke-width="2"/>
+  <text x="602" y="282" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">interrupted（写工具审批）</text>
+  <text x="602" y="302" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">pending_approval + 幂等键</text>
+  <text x="602" y="320" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">保存检查点，等待人工</text>
+  <path d="M 520 290 L 590 290" stroke="#f472b6" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-a3w-dark)"/>
+
+  <!-- 检查点 -->
+  <rect x="840" y="100" width="246" height="116" rx="12" fill="#111c2e" stroke="#334155"/>
+  <text x="858" y="128" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">SQLite 检查点（checkpoint.py）</text>
+  <text x="858" y="152" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">thread_id / node / status</text>
+  <text x="858" y="172" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">state_json / created_at</text>
+  <text x="858" y="196" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">data/checkpoints.sqlite3（运行期生成，已 gitignore）</text>
+
+  <rect x="840" y="258" width="246" height="80" rx="12" fill="#2b1a0d" stroke="#fb923c"/>
+  <text x="858" y="284" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">resume（approve／reject）</text>
+  <text x="858" y="306" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">approve：执行写工具一次（幂等）</text>
+  <text x="858" y="324" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#94a3b8">reject：不执行，回填 approval_rejected</text>
+
+  <path d="M 786 294 L 840 300" stroke="#f472b6" stroke-width="2" marker-end="url(#arrow-a3w-dark)"/>
+  <path d="M 900 258 L 900 216" stroke="#fb923c" stroke-width="2" marker-end="url(#arrow-a3w-dark)"/>
+  <path d="M 840 300 L 520 300" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-a3w-dark)"/>
+  <text x="624" y="344" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="10" fill="#7dd3fc">恢复后回到 execute_tool（批准）或 model_step（拒绝）</text>
+
+  <!-- 底部说明 -->
+  <rect x="40" y="404" width="1046" height="118" rx="12" fill="#111c2e" stroke="#334155"/>
+  <text x="58" y="432" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">条件路由一览</text>
+  <text x="58" y="458" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">· type = tool_call → execute_tool　　　· type = final → finalize　　　· 写工具未审批 → interrupted　　　· 同工具同参数重复达上限 → degrade(loop_detected)</text>
+  <text x="58" y="482" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">· 工具调用数 / token 估算超限 → degrade(budget_exceeded)　　　· 校验失败未超限 → 回 model_step 重试　　　· 校验失败超限 → degrade(retry_exhausted)</text>
+  <text x="58" y="506" font-family="Noto Sans SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="11" fill="#94a3b8">对照：LangGraph 类框架在地图里对应 State/节点/条件边/checkpointer/interrupt；本章只做概念对照（L2、L3 概念地图、未验证），L2 实际跑手写状态机。</text>
+</svg>

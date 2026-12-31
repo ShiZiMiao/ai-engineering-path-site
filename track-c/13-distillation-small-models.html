@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>13&nbsp; 蒸馏、小模型与论文复现 – AI 工程之路 · 方向 C：大模型算法</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./14-launch-retro-portfolio.html" rel="next">
+<link href="./12-inference-engine-quantization.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-e03d3e7a51fae546700f148075b0a66a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-28330a58f37b91d81dd03f770a1634b6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./13-distillation-small-models.html"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">蒸馏、小模型与论文复现</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">AI 工程之路 · 方向 C：大模型算法</a> 
+        <div class="sidebar-tools-main">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">方向 C：大模型算法</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./00-math.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">第 0 章 数学补强</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-data-pipeline-annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">数据管道与标注</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-evaluation-system.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">评测体系</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-docker-linux-deploy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Docker、Linux 与上线部署</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-inference-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">部署与推理优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-monitoring-mlops.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">监控与 MLOps</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-compliance-risk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">合规与风险</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-distributed-training-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">分布式训练基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-pretraining-data-engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">预训练数据工程（大规模）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-data-mix-continued-pretraining.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">数据配比与继续预训练</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-finetune-alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">微调与对齐实验</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-advanced-distributed-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">分布式训练进阶</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-inference-engine-quantization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">推理引擎与量化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-distillation-small-models.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">蒸馏、小模型与论文复现</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-launch-retro-portfolio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">上线、复盘与作品集</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-resume-project-story.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">简历与项目讲述</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./16-interview-c-track.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">面试：本方向八股与业务场景</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#这份工作的真实一天" id="toc-这份工作的真实一天" class="nav-link active" data-scroll-target="#这份工作的真实一天"><span class="header-section-number">13.1</span> 这份工作的真实一天</a></li>
+  <li><a href="#蒸馏软标签温度与教师-学生" id="toc-蒸馏软标签温度与教师-学生" class="nav-link" data-scroll-target="#蒸馏软标签温度与教师-学生"><span class="header-section-number">13.2</span> 蒸馏：软标签、温度与教师-学生</a></li>
+  <li><a href="#剪枝结构化非结构化与稀疏的代价" id="toc-剪枝结构化非结构化与稀疏的代价" class="nav-link" data-scroll-target="#剪枝结构化非结构化与稀疏的代价"><span class="header-section-number">13.3</span> 剪枝：结构化、非结构化与稀疏的代价</a></li>
+  <li><a href="#模型合并model-soupslerp-与-ties" id="toc-模型合并model-soupslerp-与-ties" class="nav-link" data-scroll-target="#模型合并model-soupslerp-与-ties"><span class="header-section-number">13.4</span> 模型合并：model soup、SLERP 与 TIES</a></li>
+  <li><a href="#论文复现读论文复现清单与复现等级" id="toc-论文复现读论文复现清单与复现等级" class="nav-link" data-scroll-target="#论文复现读论文复现清单与复现等级"><span class="header-section-number">13.5</span> 论文复现：读论文、复现清单与复现等级</a></li>
+  <li><a href="#复现实验消融与报告" id="toc-复现实验消融与报告" class="nav-link" data-scroll-target="#复现实验消融与报告"><span class="header-section-number">13.6</span> 复现实验、消融与报告</a></li>
+  <li><a href="#在-cpu-上跑最小蒸馏剪枝合并与复现校验" id="toc-在-cpu-上跑最小蒸馏剪枝合并与复现校验" class="nav-link" data-scroll-target="#在-cpu-上跑最小蒸馏剪枝合并与复现校验"><span class="header-section-number">13.7</span> 在 CPU 上跑最小蒸馏、剪枝、合并与复现校验</a></li>
+  <li><a href="#l3真实蒸馏训练剪枝合并工具与复现平台地图" id="toc-l3真实蒸馏训练剪枝合并工具与复现平台地图" class="nav-link" data-scroll-target="#l3真实蒸馏训练剪枝合并工具与复现平台地图"><span class="header-section-number">13.8</span> 🔴 L3：真实蒸馏训练、剪枝/合并工具与复现平台地图</a></li>
+  <li><a href="#本章练习与验收" id="toc-本章练习与验收" class="nav-link" data-scroll-target="#本章练习与验收">本章练习与验收</a>
+  <ul class="collapse">
+  <li><a href="#必做" id="toc-必做" class="nav-link" data-scroll-target="#必做">必做</a></li>
+  <li><a href="#选做" id="toc-选做" class="nav-link" data-scroll-target="#选做">选做</a></li>
+  <li><a href="#挑战l3可跳过不纳入统一验收" id="toc-挑战l3可跳过不纳入统一验收" class="nav-link" data-scroll-target="#挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</a></li>
+  <li><a href="#验收" id="toc-验收" class="nav-link" data-scroll-target="#验收">验收</a></li>
+  <li><a href="#自检" id="toc-自检" class="nav-link" data-scroll-target="#自检">自检</a></li>
+  <li><a href="#用时" id="toc-用时" class="nav-link" data-scroll-target="#用时">用时</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">蒸馏、小模型与论文复现</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><strong>前置</strong>：C12 + 基础册第 52/48/47/46/45/36/50 章 + C2/C6/C8/C10 ｜ <strong>设备</strong>：CPU 笔记本，离线（运行命令纯标准库；L2 工程门的 <code>pytest</code>/<code>ruff</code> 首次安装需联网一次） ｜ <strong>层级</strong>：L1 必读 · L2 标准 · L3 🔴 可跳过</p>
+</blockquote>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注记</span>本章怎么读
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>时效</strong>：软标签与温度、KD 损失、logit/特征/序列/推理蒸馏、结构化/非结构化剪枝与稀疏前提、任务向量与同源前提、model soup/SLERP/TIES、复现等级与缩小复现属原理层（5–10 年）；PyTorch、HF Transformers/TRL/PEFT/Accelerate、DeepSpeed、mergekit、剪枝/稀疏工具与开源复现仓库是工具层（2–3 年），只给地图与官方链接。</li>
+<li><strong>分册</strong>：本册 C13，独立章，不走公共源。</li>
+<li><strong>前置</strong>：序次 C12；概念基础册第 52 章（推理蒸馏旁注与长 CoT 直觉）、基础册第 48 章（SFT 与 LoRA/QLoRA）、基础册第 46 章（预训练与 Scaling Law）、基础册第 47 章（P2 小 GPT 与数据/模型卡）、基础册第 45 章（Tokenizer、Embedding 与 HuggingFace）、基础册第 36 章（复现清单）、基础册第 50 章（LLM 评测协议与指标）、C2；支撑基础册第 13/15/31/39/44 章与 C0/C6/C7/C8/C10/C11/C12。</li>
+<li><strong>产出物</strong>：<code>code/shiguang/track-c/c13/</code>（toy 蒸馏、toy 剪枝、toy 同源合并、复现记录校验、夹具、测试、文档）；2 对浅/深 SVG 与最多 2 张 Mermaid。</li>
+<li><strong>概念预算</strong>：C-C13-1 蒸馏与剪枝（§2–§3）；C-C13-2 模型合并（§4）；C-C13-3 论文复现方法（§5–§6）；§1 与 §8 L3 不计簇，§7 为工具验证。</li>
+<li><strong>层级</strong>：L1 = §1–§6 读懂 + §7 命令 + 必做 1–5；L2 = L1 全部 + 必做 6–7 + 本地工程门（不含 §8 L3）；L3 = §8 地图 + 选做 4–5 或挑战 1–3，可跳过、不影响 C14 及后续。</li>
+<li><strong>数据与边界</strong>：不新增案例事实、不新造原始数据、不改基础册与已登记读数；不读取、不生成、不修改任何已登记的继续预训练与对齐实验包清单，只按名称提，具体计数以复跑与清单为准；夹具是<strong>测试夹具，不是数据集；不用于业务读数</strong>；<code>kdistill</code>/<code>prune</code>/<code>merge</code>/<code>repro</code> 都是 toy 分类器/toy 权重上的构造实验或复现记录校验器（<code>estimated: true</code>、<code>not_real_model: true</code>），复用 <code>repro</code> 的构造夹具记录，不指定论文、不写原文数值、不写“复现成功”。</li>
+<li><strong>口径与范围</strong>：不重讲基础册第 52/48/47/46/36/50/31 章同层、C2 评测协议与区间、C10 微调/对齐实现、C7/C11 分布式、C8 数据工程、C12 量化与引擎；不展开 C14、E2、E5。</li>
+<li><strong>算力</strong>：CPU-only、离线（运行命令纯标准库；<code>pytest</code>/<code>ruff</code> 首次安装需联网一次）；无 GPU、无 API key、无 Docker、无云账号；§8 真实平台只作地图并逐行标“未验证”。</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="这份工作的真实一天" class="level2" data-number="13.1">
+<h2 data-number="13.1" class="anchored" data-anchor-id="这份工作的真实一天"><span class="header-section-number">13.1</span> 这份工作的真实一天</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说出今天按什么顺序看蒸馏、剪枝、合并与论文复现，哪些是 toy、哪些未验证。</p>
+</blockquote>
+<p>（导读：本节是岗位场景，术语在 §2–§6 展开。）</p>
+<p>周三上午。上一章（C12《推理引擎与量化》）交来推理引擎与量化调优方案、基准协议、质量门与未验证清单；C10《微调与对齐实验》交来微调与对齐实验方案；基础册第 52 章已在推理蒸馏旁注留了“C13 展开”，第 47 章有数据卡/模型卡/运行记录与复现清单模板。负责人说：“推理侧成本和质量门清楚了，老板问两件事：大模型能不能蒸馏成小模型、剪枝或合并能不能省钱；还有，组里要复现一篇论文，你怎么保证不是只‘跑了个大概’。今天不占真机，把机制、取舍与边界讲清；假设、哪些是 toy、哪些未验证都写明。”</p>
+<p>先核交接物：C12 方案与基准协议、C10 微调/对齐接口、基础册第 52 章旁注与第 36/47 章模板；数据只按已登记的对齐实验包口径（具体计数以复跑与清单为准），不新造原始数据；今天不做量化/引擎（回链 C12）、不做 SFT/RL 配方（C10），也不跑真实 GPU 训练。</p>
+<p>上午看蒸馏与剪枝：软标签与温度的作用；KD 损失两部分与 <code>T</code>/<code>α</code>；logit、特征、序列（指令）、推理蒸馏各自教师给什么、学生学什么；离线 vs 在线；教师输出条款与数据许可、污染边界。非结构化与结构化剪枝、重要性评分、稀疏度、剪后微调，为什么稀疏不等于加速、与量化区别（回链 C12）。用 <code>kdistill</code>/<code>prune</code> 的 toy 实验看趋势，标 toy。</p>
+<p>下午看模型合并与论文复现：任务向量与同源前提；model soup（均匀/贪心）、SLERP、TIES（trim/elect sign/merge）与符号冲突；合并边界（不创造新能力、不替代蒸馏/多任务训练、验证集选）。论文复现用 <code>repro</code> 的构造夹具记录（不指定论文、不写原文数值）；写复现清单、定复现等级（逐位/统计/趋势/仅结论对照）、做缩小复现与对照/消融/多 seed/负结果设计。</p>
+<p>傍晚交付一页“压缩与复现方案”（蒸馏与许可、剪枝与微调、合并候选与同源、复现计划与等级、对照/消融/多 seed、风险与未验证、交 C14 接口）。负责人补一句：“别把 toy 读数写成真实模型结论，也别把趋势复现写成完全复现。”</p>
+<p>下面从最常用的压缩路线讲起：怎么把大模型当老师，把判断教给小模型。</p>
+</section>
+<section id="蒸馏软标签温度与教师-学生" class="level2" data-number="13.2">
+<h2 data-number="13.2" class="anchored" data-anchor-id="蒸馏软标签温度与教师-学生"><span class="header-section-number">13.2</span> 蒸馏：软标签、温度与教师-学生</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清软标签与温度的作用、KD 损失两部分、四类蒸馏的差别、离线/在线与教师数据许可边界；能跑 <code>kdistill</code> 读懂硬标签与 KD 的 toy 对照。</p>
+</blockquote>
+<p>模型太大部署不起，第一条路是<strong>知识蒸馏</strong>（Knowledge Distillation, KD，用大模型当“教师”教小模型当“学生”；类比：老编辑带新编辑，不只改对错还讲为什么）。基础册第 52 章只在推理蒸馏旁注里点过它；这里展开机制。教师不只给答案（<strong>硬标签</strong>，Hard Label，正确的类号），还给它在各温度下的类别概率分布——<strong>软标签</strong>（Soft Label，类比：老师不只说对错，还告诉你“这道题像哪道题”）。概率由 <strong>softmax</strong> 算出，<strong>温度</strong>（Temperature，<code>T</code>）把它拉平：</p>
+<pre class="text"><code>p_i = softmax(z_i / T) = exp(z_i / T) / Σ_j exp(z_j / T)</code></pre>
+<p><code>T=1</code> 时分布较尖、基本只剩正确答案；<code>T</code> 大时分布变平，类别之间“有点像”的信息（<strong>暗知识</strong>，Dark Knowledge）才显出来。<strong>KD 损失</strong>是两项加权：</p>
+<pre class="text"><code>L = α · T² · CE(教师软分布, 学生软分布) + (1 − α) · CE(硬标签, 学生硬分布)
+教师软分布 p_t = softmax(z_t / T)，学生软分布 p_s = softmax(z_s / T)，学生硬分布 softmax(z_s)</code></pre>
+<p><code>α</code> 是软目标项权重、<code>T</code> 是温度；乘 <code>T²</code> 让 <code>T</code> 变化时梯度量级大致不变，<code>T</code>/<code>α</code> 过小等于没蒸馏、过大则软目标太糊或压住真标签。软目标项是 <code>CE(教师软分布, 学生软分布)</code>，<code>kdistill</code> 的 <code>student_kd_loss</code> 按上式在测试集实算；它与 <code>student_hard_loss</code> 目标不同（含 <code>α·T²</code> 的软目标项），数值不可直接比较大小，<code>T</code> 越大差距越明显。</p>
+<p><strong>四类蒸馏</strong>看教师给什么、学生学什么：<strong>logit 蒸馏</strong>对齐输出分布（上式）；<strong>特征蒸馏</strong>（Feature Distillation）对齐中间层表示，需要学生宽度能和教师某层对上，前提更挑；<strong>序列级/指令蒸馏</strong>（Sequence-Level / Instruction Distillation）让教师生成回答、学生按 SFT 方式学，回链基础册第 48 章与 C10，本章不重讲数据构造，只讲机制差异；<strong>推理蒸馏</strong>（Reasoning Distillation）用教师的长 CoT 教小模型；基础册第 52 章旁注已留到 C13 展开，本章正式展开它，不重讲 CoT、SC、验证器与 RLVR 配方。<strong>离线蒸馏</strong>是教师预先固定生成一批数据，<strong>在线蒸馏</strong>是学生-教师交互查询、重复生成，后者贵但数据更贴学生。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c13 目录，先 cd code/shiguang/track-c/c13</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> kdistill <span class="op">--</span>config fixtures<span class="op">/</span>kdistill_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> kdistill <span class="op">--</span>config fixtures<span class="op">/</span>kdistill_bad<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>下文命令都在 <code>code/shiguang/track-c/c13</code> 目录执行。<code>kdistill</code> 是 toy softmax 分类器上的构造实验（<code>estimated: true</code>、<code>model_kind: "toy_softmax_classifier"</code>、<code>not_real_model: true</code>）：<code>fixtures/kdistill_ok.json</code> 取 4 类 6 维构造簇数据，教师 16 隐层单元、学生 6 个，<code>temperature=2.0</code>、<code>alpha=0.7</code>，同 seed 可复现。正常夹具 <code>status</code> 为 <code>ok</code>，读 <code>teacher_accuracy</code>、<code>student_hard_accuracy</code>（同结构同一步数、只用硬标签）、<code>student_kd_accuracy</code>（同结构加 KD）、<code>kd_minus_hard</code>、<code>student_kd_loss</code> 与 4 个 <code>variants</code>（各自在 <code>T</code>/<code>α</code> 下的 toy 准确率、KD 损失与 <code>soft_entropy_at_T</code>）；字段读法见 <a href="#tbl-c13-1-kd" class="quarto-xref">表&nbsp;<span>13.1</span></a>。缺陷夹具 <code>kdistill_bad.json</code> 触发 <code>temperature_non_positive:0</code>、<code>alpha_out_of_range:1.5</code>、<code>student_capacity_gt_teacher:20&gt;12</code>，判 <code>fail</code>（退 1）；缺字段或类型错误退 2 并打 <code>error:</code>。</p>
+<div id="tbl-c13-1-kd" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c13-1-kd-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;13.1: <code>kdistill</code> 输出字段读法（toy softmax 分类器，不是真实模型）
+</figcaption>
+<div aria-describedby="tbl-c13-1-kd-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>字段</th>
+<th>含义</th>
+<th>读法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>teacher_accuracy</code></td>
+<td>toy 教师测试准确率</td>
+<td>构造课堂上界，不是真实大模型</td>
+</tr>
+<tr class="even">
+<td><code>student_hard_accuracy</code></td>
+<td>只用硬标签的学生准确率</td>
+<td>基线</td>
+</tr>
+<tr class="odd">
+<td><code>student_kd_accuracy</code></td>
+<td>加 KD 的学生准确率</td>
+<td>与硬标签学生对比看方向；不保证一定高</td>
+</tr>
+<tr class="even">
+<td><code>kd_minus_hard</code></td>
+<td>KD 减硬标签</td>
+<td>只在当前夹具与 seed 下成立</td>
+</tr>
+<tr class="odd">
+<td><code>teacher_soft_entropy</code></td>
+<td>教师软目标平均熵（T=1，不做温度缩放）</td>
+<td>要比较“温度越高熵越大”看 <code>variants</code> 的 <code>soft_entropy_at_T</code></td>
+</tr>
+<tr class="even">
+<td><code>student_hard_loss</code> / <code>student_kd_loss</code></td>
+<td>测试集硬标签交叉熵 / 按定义算的 KD 损失（含 <code>α·T²</code> 尺度）</td>
+<td>目标不同，数值不可直接比大小；<code>T</code> 越大 <code>student_kd_loss</code> 因 <code>T²</code> 越大</td>
+</tr>
+<tr class="odd">
+<td><code>variants</code></td>
+<td><code>T</code>/<code>α</code> 组合的 toy 学生结果</td>
+<td><code>T</code>/<code>α</code> 的取舍，不是调参结论</td>
+</tr>
+<tr class="even">
+<td><code>failed</code> / <code>assumptions</code> / <code>unverified</code></td>
+<td>缺陷项与 toy 口径</td>
+<td>不是真实模型或蒸馏效果</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#tbl-c13-2-routes" class="quarto-xref">表&nbsp;<span>13.2</span></a> 把四条压缩路线放在一起看，<strong>量化只回链 C12 的 weight-only 量化（GPTQ/AWQ/FP8）</strong>，本章不重讲。关键边界：<strong>教师数据要查许可与污染</strong>——教师输出条款、学生是否被允许学、训练/评测数据有没有混进教师训练集（回链 C6、C8）；<strong>学生容量有限</strong>，教师错误会被学走，不能宣称“小模型超过老师”；<strong>成本账</strong>是“教师生成成本换学生部署成本”，教师只生成一次（离线）还是反复查询（在线），调用费用差很多。<code>prune</code>、<code>merge</code>、<code>repro</code> 的命令与字段在后文各节给出。</p>
+<div id="tbl-c13-2-routes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c13-2-routes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;13.2: 四条压缩路线对照（量化属 C12，只回链）
+</figcaption>
+<div aria-describedby="tbl-c13-2-routes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>路线</th>
+<th>改什么</th>
+<th>省哪本账</th>
+<th>能力影响</th>
+<th>前提</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>蒸馏</td>
+<td>教师教学生</td>
+<td>学生参数量与部署成本</td>
+<td>看学生容量与教师质量</td>
+<td>有教师、有数据与许可</td>
+</tr>
+<tr class="even">
+<td>剪枝</td>
+<td>去权重/整行</td>
+<td>存储；结构化才省算</td>
+<td>需微调恢复</td>
+<td>稀疏推理支持</td>
+</tr>
+<tr class="odd">
+<td>量化（回链 C12）</td>
+<td>降位宽</td>
+<td>显存/带宽</td>
+<td>需评测复评</td>
+<td>量化工具与格式</td>
+</tr>
+<tr class="even">
+<td>合并</td>
+<td>合成多个同源微调</td>
+<td>多模型合一个</td>
+<td>不创造新能力</td>
+<td>同源前提</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#fig-c13-1-distill-prune" class="quarto-xref">图&nbsp;<span>13.1</span></a> 左栏把温度对分布平坦度的影响与硬标签/KD 的 toy 对照画在一起：<code>T</code> 越大分布越平，软标签里的类间相似性越明显。</p>
+<div id="fig-c13-1-distill-prune" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="左栏两组概率柱形对照 T=1 与 T=4 的分布平坦度，下方两条 toy 准确率条；右栏两条随稀疏度下降的折线，蓝实线非结构化、红虚线结构化。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c13-1-distill-prune-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c13/fig-c13-1-distill-prune-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c13-1-distill-prune-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;13.1: 蒸馏与剪枝示意：左栏温度 T 对软标签平坦度的影响与硬标签/KD 的 toy 对照；右栏稀疏度与 toy 指标、非结构化/结构化剪枝与“稀疏≠加速”。toy/构造示意，不是真实模型或真机实测。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c13/fig-c13-1-distill-prune-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-c13-1-distill-prune" class="quarto-xref">图&nbsp;<span>13.1</span></a> 的深色版：蒸馏与剪枝示意。</figcaption>
+</figure>
+</div>
+</section>
+<section id="剪枝结构化非结构化与稀疏的代价" class="level2" data-number="13.3">
+<h2 data-number="13.3" class="anchored" data-anchor-id="剪枝结构化非结构化与稀疏的代价"><span class="header-section-number">13.3</span> 剪枝：结构化、非结构化与稀疏的代价</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清非结构化/结构化剪枝、重要性评分、稀疏度、剪后微调，为什么稀疏不等于加速、与量化区别；能跑 <code>prune</code> 读懂剩余参数与 toy 指标。</p>
+</blockquote>
+<p><strong>剪枝</strong>（Pruning，去掉不重要的权重或结构；类比：给低权重零件减配）与基础册第 31 章的决策树预剪枝/后剪枝同名不同义，这里是神经网络权重/结构剪枝。<strong>非结构化剪枝</strong>（Unstructured Pruning）把单个不重要的权重置零；<strong>结构化剪枝</strong>（Structured Pruning）整行、整头、整层地剪，能真正减少矩阵维度与计算。剪谁由<strong>重要性评分</strong>（Importance Score）定，本章 toy 只用权重绝对值，真实剪枝还能用梯度/激活/二阶信息；被剪比例叫<strong>稀疏度</strong>（Sparsity）。剪完指标可能掉、不保证，通常要<strong>剪后微调</strong>（Fine-tune after Pruning）恢复，再按评测协议复评；本夹具的 <code>prune_ok.json</code> 主配置（非结构化 0.5）在该 seed 下未掉点，<code>structured_50</code> variant 才会掉，以本机输出为准。本章 toy 的结构化剪枝按行 L2 范数整行置零（同时置零该单元 <code>b1</code> 与 <code>w2</code> 列并冻结），但原矩阵维度不变、也不测速度。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c13 目录，先 cd code/shiguang/track-c/c13</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> prune <span class="op">--</span>config fixtures<span class="op">/</span>prune_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> prune <span class="op">--</span>config fixtures<span class="op">/</span>prune_bad<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>prune</code> 是 toy 权重上的构造实验（<code>estimated: true</code>、<code>model_kind: "toy_weights"</code>、<code>not_real_model: true</code>、<code>sparsity_not_equal_speedup: true</code>）：<code>fixtures/prune_ok.json</code> 取 8 隐层 × 6 维的 toy MLP，剪 <code>w1</code> 层，<code>scheme=unstructured</code>、<code>sparsity=0.5</code>，带 <code>unstructured 0.25</code> 与 <code>structured 0.5</code> 两个 <code>variants</code>。正常夹具 <code>status</code> 为 <code>ok</code>，读 <code>pruned_count</code>、<code>remaining_params</code>、<code>remaining_ratio</code>、<code>toy_metric_before</code>/<code>toy_metric_after_prune</code>/<code>toy_metric_after_finetune</code>、<code>finetune_keeps_pruned_zero</code>（微调后已剪位置是否仍为 0），以及两个 variant 的同组字段。<code>pruned_count</code> 与 <code>remaining_params</code> 只按 <code>w1</code> 元素计数（整行 6 个一起计，<code>b1</code>/<code>w2</code> 置零不计入），剩余比例等于 <code>1 − sparsity</code>（按行整除时）。缺陷夹具 <code>prune_bad.json</code> 的结构化 8×0.3 非整数行、变体 <code>sparsity=1.5</code> 越界，<code>failed</code> 含 <code>structured_rows_not_integral:main</code>、<code>sparsity_out_of_range:bad_range</code>，判 <code>fail</code>（退 1）；缺字段或 <code>scheme</code> 非法退 2 并打 <code>error:</code>。</p>
+<p>两个容易混的边界。其一，<strong>稀疏 ≠ 加速</strong>：非结构化稀疏在通用硬件上常常只省存储、不省时间，要真省算得靠结构化剪枝或稀疏内核支持（回链基础册第 39 章、C12 推理硬件）。其二，<strong>剪枝与量化不同</strong>：量化降位宽（C12），剪枝去连接，两者可组合但本章不展开；彩票假设（Lottery Ticket Hypothesis，稀疏子网重新训练能否复原）只作旁注。<a href="#fig-c13-1-distill-prune" class="quarto-xref">图&nbsp;<span>13.1</span></a> 右栏画了稀疏度与 toy 指标的趋势，同稀疏度下结构化下降通常更快，但只有它才可能真正减少计算。</p>
+</section>
+<section id="模型合并model-soupslerp-与-ties" class="level2" data-number="13.4">
+<h2 data-number="13.4" class="anchored" data-anchor-id="模型合并model-soupslerp-与-ties"><span class="header-section-number">13.4</span> 模型合并：model soup、SLERP 与 TIES</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清任务向量与同源前提、soup/SLERP/TIES 各做什么、合并边界与验证集选择；能跑 <code>merge</code> 读懂各方法与符号冲突率。</p>
+</blockquote>
+<p><strong>模型合并</strong>（Model Merging，把多个同源微调的权重按规则合成一个；类比：把几位同名师傅的改稿拼成定稿）。<strong>任务向量</strong>（Task Vector，<code>τ = θ_微调 − θ_基座</code>）只记录微调改了哪些参数。<strong>同源前提</strong>：候选必须同基座、同架构、同 tokenizer（回链基础册第 45 章（tokenizer）与 C10《微调与对齐实验》（基座））；不同初始化/架构/tokenizer 不能直接平均（<strong>置换对称性</strong>；异源合并与置换对齐如 Git Re-Basin 只作边界与 §8 L3 地图，不做对齐演示、不新增子命令）。<strong>线性模式连通</strong>（Linear Mode Connectivity）是直觉：同源微调权重间线性插值，性能不大会塌。</p>
+<p>三种合并：<strong>model soup</strong>（<strong>均匀 soup</strong> 等权平均全部，<strong>贪心 soup</strong> 从基座逐个尝试加入、验证集不降才留）；<strong>SLERP</strong>（两模型间按系数 <code>t</code> 球面插值并保持权重范数）；<strong>TIES</strong> 三步——Trim 只保留每个任务向量 <code>|τ|</code> 最大的 <code>top_k_pct</code> 比例元素（夹具 <code>top_k_pct=0.5</code> 即前 50%），Elect sign 按求和符号定方向，Merge 只合并同号 <code>τ</code> 后平均加回基座，缓解<strong>符号冲突</strong>与冗余。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c13 目录，先 cd code/shiguang/track-c/c13</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> merge <span class="op">--</span>config fixtures<span class="op">/</span>merge_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> merge <span class="op">--</span>config fixtures<span class="op">/</span>merge_bad<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>merge</code> 是 toy 线性 softmax 分类器上的构造实验（<code>estimated: true</code>、<code>model_kind: "toy_weight_merge"</code>、<code>not_real_model: true</code>）。<code>merge_ok.json</code> 取 3 个同源候选（<code>BASE-T1</code> / <code>toy-linear-softmax</code> / <code>toy-tok-v1</code>，各自 <code>seed</code>/<code>task</code> 控制自己的任务数据），<code>top_k_pct=0.5</code>、<code>slerp_t=0.5</code>；正常夹具 <code>status=ok</code>，读 <code>lineage_ok</code>、<code>base_accuracy</code>、<code>candidate_accuracies</code>、<code>methods</code> 四项（<code>soup_uniform</code>、<code>soup_greedy</code> 的 <code>chosen_candidates</code>、<code>slerp</code>、<code>ties</code> 的 <code>trim_ratio</code> 与 <code>sign_conflict_rate</code>）各自 <code>accuracy</code>，以及顶层 <code>sign_conflict_rate</code>、<code>ties_trim_ratio</code>。缺陷夹具 <code>merge_bad.json</code> 的候选分别改了基座、架构与 tokenizer 且 <code>top_k_pct=1.5</code>，<code>failed</code> 含 <code>lineage_base_mismatch:MRB01</code>、<code>lineage_architecture_mismatch:MRB02</code>、<code>lineage_tokenizer_mismatch:MRB02</code>、<code>top_k_pct_out_of_range</code>，判 <code>fail</code>（退 1）；候选少于 2 个判 <code>fail</code>，缺字段退 2 并打 <code>error:</code>。</p>
+<p>合并的边界：<strong>合并不能创造新能力</strong>，只在候选已有能力间取舍组合，不替代蒸馏或多任务训练；可能不如单任务最佳；要在<strong>验证集</strong>选模型、不能用测试集挑（避免测试集泄漏）；同源校验不过不要硬合。<a href="#fig-c13-2-merge-repro" class="quarto-xref">图&nbsp;<span>13.2</span></a> 左栏是这条同源合并流程。</p>
+<div id="fig-c13-2-merge-repro" class="only-light quarto-float quarto-figure quarto-figure-center anchored" alt="左栏四步纵向流程：同源检查、任务向量、三种合并方法、验证集选；右栏四级由宽到窄的阶梯：逐位、统计、趋势、仅结论对照。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-c13-2-merge-repro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="assets/images/c13/fig-c13-2-merge-repro-light.svg" class="only-light img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-c13-2-merge-repro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;13.2: 模型合并与论文复现等级示意：左栏同源前提 → 任务向量 → soup/SLERP/TIES → 验证集选；右栏复现等级阶梯（逐位/统计/趋势/仅结论对照）与证据。toy/构造记录示意，不是真实模型或真实论文复现。
+</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/images/c13/fig-c13-2-merge-repro-dark.svg" class="only-dark img-fluid figure-img" alt="同浅色图深色版。"></p>
+<figcaption>同 <a href="#fig-c13-2-merge-repro" class="quarto-xref">图&nbsp;<span>13.2</span></a> 的深色版：模型合并与复现等级示意。</figcaption>
+</figure>
+</div>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[候选模型] --&gt; B{同源检查}
+    B --&gt;|不一致| X[failed：base/架构/tokenizer]
+    B --&gt;|一致| C[任务向量 τ = θ_微调 − θ_基座]
+    C --&gt; D[均匀/贪心 soup]
+    C --&gt; E[SLERP 两模型插值]
+    C --&gt; F[TIES: trim → elect sign → 同号合并]
+    D --&gt; G[验证集选模型]
+    E --&gt; G
+    F --&gt; G
+    G --&gt; H[评测协议与回滚]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<div id="tbl-c13-3-merge" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c13-3-merge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;13.3: 模型合并方法对照（toy 线性 softmax 上的构造实验，不是真实模型结果）
+</figcaption>
+<div aria-describedby="tbl-c13-3-merge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>输入数</th>
+<th>数学动作</th>
+<th>擅长</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>均匀 soup</td>
+<td>全部候选</td>
+<td>权重等权平均</td>
+<td>同源小差异候选</td>
+<td>差异大时容易平均坏</td>
+</tr>
+<tr class="even">
+<td>贪心 soup</td>
+<td>基座+逐个候选</td>
+<td>验证集不降才纳入</td>
+<td>自动挑候选</td>
+<td>依赖验证集，易过拟合验证集</td>
+</tr>
+<tr class="odd">
+<td>SLERP</td>
+<td>两个模型</td>
+<td>按 <code>t</code> 球面插值、保范数</td>
+<td>两模型间取中间</td>
+<td>只两个模型，<code>t</code> 要选</td>
+</tr>
+<tr class="even">
+<td>TIES</td>
+<td>全部候选</td>
+<td>trim → elect sign → 合同号</td>
+<td>冲突/冗余多</td>
+<td>依赖 <code>top_k_pct</code>，不是万能</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="论文复现读论文复现清单与复现等级" class="level2" data-number="13.5">
+<h2 data-number="13.5" class="anchored" data-anchor-id="论文复现读论文复现清单与复现等级"><span class="header-section-number">13.5</span> 论文复现：读论文、复现清单与复现等级</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清读论文五要素、复现清单七项、四个复现等级与缩小复现的迁移边界；能跑 <code>repro</code> 读懂记录校验与等级判定。</p>
+</blockquote>
+<p><strong>论文复现</strong>（Paper Reproduction，把论文的一个主张按可追溯步骤重做并对照；类比：照菜谱重做并记录哪里不一样）不是“把代码跑起来”。读论文抓五要素：研究问题/主张、方法、实验设置、<strong>消融</strong>（Ablation，去掉一个组件看指标变化）、局限；复现对象是<strong>主张清单</strong>（Claim–Evidence Map），不是整篇照抄。<strong>复现清单</strong>（Reproduction Checklist）沿用 C2 的七项口径（基础册第 36 章六项、第 47 章九项，不混用）：代码 commit、数据版本与数据卡、模型卡、关键超参与 seed、运行环境、复跑命令、结果记录位置（代码把“关键超参与 seed”拆为 <code>hyperparams</code> 与 <code>seed</code>）；本章不重讲卡片字段，只把它接进论文级复现。</p>
+<p><strong>复现等级</strong>分四档，证据要求逐级放宽：<strong>逐位复现</strong>（Bitwise，同环境同库同 seed 同结果）；<strong>统计复现</strong>（Statistical，多 seed 均值落在原文容差内；校验器只算均值与容差，区间另按 C2 口径）；<strong>趋势复现</strong>（Trend，方向一致，允许缩小规模；按 <code>claim.trend</code> 做单值方向 <code>higher</code>/<code>lower</code>/<code>same</code>，排序另按 C2 口径、不在校验器范围）；<strong>仅结论对照</strong>（Paper-Only，跑不了只做纸面对照并标“未验证”）。<strong>缩小复现</strong>（Scaled-Down）用更小模型/数据/步数：趋势与相对排序可迁移，绝对数值与榜单不可。<strong>基线公平</strong>要求同数据、同评测、同 tokenizer、同预算；<strong>数据污染与泄漏</strong>回链 C8/C2；<strong>多 seed</strong>、不挑 cherry-pick、报<strong>负结果</strong>。复现演示全用 <code>repro</code> 的构造夹具记录，本章不指定论文、不写原文数值、不写“复现成功”；论文入口只列来源示例（见 §8），引用前逐条核对标题/作者/年份与链接。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c13 目录，先 cd code/shiguang/track-c/c13</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> repro <span class="op">--</span>config fixtures<span class="op">/</span>repro_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> repro <span class="op">--</span>config fixtures<span class="op">/</span>repro_statistical<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> repro <span class="op">--</span>config fixtures<span class="op">/</span>repro_not_reproduced<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> repro <span class="op">--</span>config fixtures<span class="op">/</span>repro_trend<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> repro <span class="op">--</span>config fixtures<span class="op">/</span>repro_bad<span class="op">.</span><span class="fu">json</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>repro</code> 是复现记录校验器（<code>estimated: true</code>、<code>model_kind: "reproduction_record_checker"</code>、<code>not_real_model: true</code>），不是模型评测或论文结论。<code>repro_ok.json</code> 是逐位记录、单 seed、两主张全等：<code>status=ok</code>、<code>reproduced</code>；<code>repro_statistical.json</code> 三 seed、均值在容差内：<code>statistical_only</code>；<code>repro_trend.json</code> 超容差但 <code>claim.trend="higher"</code> 且均值高于原文：<code>trend_only</code>（只按方向通过，不进 <code>verified_claims</code>，<code>unverified_claims</code> 仍列出该主张，看 <code>claim_comparison</code> 的 <code>trend_ok</code>）；<code>repro_not_reproduced.json</code> 三 seed、超容差且未给方向：<code>not_reproduced</code>、<code>unverified_claims</code> 非空——有效记录不达标不是夹具缺陷。<code>repro_bad.json</code> 触发清单缺项、单 seed 宣称统计、测试集调参、未查污染、超容差宣称已复现、缺未验证说明，判 <code>fail</code>（退 1）。字段读法见 <a href="#tbl-c13-4-repro" class="quarto-xref">表&nbsp;<span>13.4</span></a>。</p>
+<div id="tbl-c13-4-repro" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c13-4-repro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;13.4: <code>repro</code> 输出字段读法（复现记录校验器，不是真实论文复现）
+</figcaption>
+<div aria-describedby="tbl-c13-4-repro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>字段</th>
+<th>含义</th>
+<th>读法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>reproduction_level</code></td>
+<td><code>bitwise</code>/<code>statistical</code>/<code>trend</code>/<code>paper_only</code></td>
+<td>先定等级再谈证据</td>
+</tr>
+<tr class="even">
+<td><code>reproduction_status</code></td>
+<td><code>reproduced</code>/<code>statistical_only</code>/<code>trend_only</code>/<code>paper_only_unverified</code>/<code>not_reproduced</code>/<code>incomplete</code></td>
+<td>等级与状态不一致要解释</td>
+</tr>
+<tr class="odd">
+<td><code>checks</code></td>
+<td>清单完整、seed、泄漏/污染、未验证项</td>
+<td>逐项看真假</td>
+</tr>
+<tr class="even">
+<td><code>claim_comparison</code></td>
+<td>主张、原文值、复现值、容差、是否在容差内</td>
+<td>逐条主张对照；趋势等级在 claim 里写 <code>trend</code>（<code>higher</code>/<code>lower</code>/<code>same</code>），不写则按数值超容差处理</td>
+</tr>
+<tr class="odd">
+<td><code>verified_claims</code>/<code>unverified_claims</code></td>
+<td>仅按“是否达容差”划分：达容差/未达容差的主张</td>
+<td>趋势复现的主张超容差，只在 <code>claim_comparison</code> 记 <code>trend_ok=true</code>，不进 <code>verified_claims</code>、仍在 <code>unverified_claims</code>；未达也要写进报告</td>
+</tr>
+<tr class="even">
+<td><code>failed</code> / <code>assumptions</code> / <code>unverified</code></td>
+<td>缺陷项与校验器口径</td>
+<td>不是模型评测或论文结论</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="tbl-c13-5-levels" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c13-5-levels-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;13.5: 复现等级与证据要求（构造记录口径，不是论文数值结论）
+</figcaption>
+<div aria-describedby="tbl-c13-5-levels-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>等级</th>
+<th>前提</th>
+<th>证据</th>
+<th>可宣称范围</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>逐位复现</td>
+<td>同硬件/库/seed</td>
+<td>结果完全一致</td>
+<td>仅该环境</td>
+</tr>
+<tr class="even">
+<td>统计复现</td>
+<td>多 seed</td>
+<td>均值在容差内（校验器不算区间；单 seed 不得宣称统计复现）</td>
+<td>趋势与范围</td>
+</tr>
+<tr class="odd">
+<td>趋势复现</td>
+<td>可缩小规模</td>
+<td>方向一致（<code>claim.trend</code> 单值方向；排序另按 C2 口径）</td>
+<td>只说方向</td>
+</tr>
+<tr class="even">
+<td>仅结论对照</td>
+<td>无法运行</td>
+<td>只做纸面对照并标“未验证”</td>
+<td>只说“未验证”</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="复现实验消融与报告" class="level2" data-number="13.6">
+<h2 data-number="13.6" class="anchored" data-anchor-id="复现实验消融与报告"><span class="header-section-number">13.6</span> 复现实验、消融与报告</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1）</strong>：能说清对照实验、消融、多 seed、不放 cherry-pick 与结论措辞；能写一页“压缩与复现方案”并交 C14。</p>
+</blockquote>
+<p>实验讲<strong>对照与一次一变量</strong>：固定评测协议与基线，只改一个因素复测；<strong>多 seed</strong> 看方差与区间（区间口径回链 C2/基础册第 50 章）；别只报最好的一次，<strong>负结果</strong>与失败也要记。结论措辞要诚实：趋势复现写“方向一致，未达到统计复现”，不能写成“完全复现”；仅结论对照标“未验证”。<code>repro</code> 里 <code>record_declares_reproduced</code> 为 true 但任一主张超容差（且非 <code>paper_only</code>）时记 <code>declared_reproduced_but_out_of_tolerance</code>。</p>
+<p><a href="#tbl-c13-6-symptom" class="quarto-xref">表&nbsp;<span>13.6</span></a> 把常见失败、证据与处置放在一起。<strong>不要把单次构造夹具读数当结论</strong>：一次一个变量、同协议对照。</p>
+<div id="tbl-c13-6-symptom" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c13-6-symptom-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;13.6: 常见失败、证据与处置方向（对应本章各子命令的构造夹具字段）
+</figcaption>
+<div aria-describedby="tbl-c13-6-symptom-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>症状</th>
+<th>先查什么</th>
+<th>看哪份证据</th>
+<th>处置方向</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>学生没学到</td>
+<td>教师容量/数据/<code>T</code>/<code>α</code></td>
+<td><code>kdistill</code> 的 <code>student_kd_accuracy</code>、<code>teacher_soft_entropy</code></td>
+<td>调 <code>T</code>/<code>α</code>、补数据、换学生</td>
+</tr>
+<tr class="even">
+<td>蒸馏没效果</td>
+<td>温度过低或 <code>α</code> 过大</td>
+<td><code>variants</code> 扫描</td>
+<td>重设 <code>T</code>/<code>α</code> 基线</td>
+</tr>
+<tr class="odd">
+<td>剪完指标掉很多</td>
+<td>稀疏度、结构化比例、微调</td>
+<td><code>prune</code> 的 <code>toy_metric_after_prune/after_finetune</code></td>
+<td>降稀疏度、加微调、改结构化</td>
+</tr>
+<tr class="even">
+<td>合并没有提升</td>
+<td>同源、冲突、验证集</td>
+<td><code>merge</code> 的 <code>lineage_ok</code>、<code>sign_conflict_rate</code></td>
+<td>严格同源、TIES、换候选</td>
+</tr>
+<tr class="odd">
+<td>记录被拦</td>
+<td>清单缺项、泄漏、单 seed 宣称统计</td>
+<td><code>repro</code> 的 <code>failed</code></td>
+<td>补齐清单、加 seed、查污染</td>
+</tr>
+<tr class="even">
+<td>结论说得太满</td>
+<td>等级与证据不配</td>
+<td><code>reproduction_status</code>、<code>claim_comparison</code></td>
+<td>降措辞、标未验证</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>把以上内容汇成一页<strong>“压缩与复现方案”</strong>：① 蒸馏方案（教师/学生、数据、<code>T</code>/<code>α</code>、评测协议、质量门、回滚、许可检查）；② 剪枝方案（非结构化/结构化、稀疏度、剪后微调、硬件前提）；③ 模型合并候选与同源检查（基座/架构/tokenizer、验证集、评测、回滚）；④ 论文复现计划（主张清单、复现清单、缩小策略、复现等级、对照/消融/多 seed）；⑤ 报告框架（目标/来源/环境/差异/结果/等级/未验证/局限）；⑥ 风险与未验证清单、交 C14 接口。</p>
+</section>
+<section id="在-cpu-上跑最小蒸馏剪枝合并与复现校验" class="level2" data-number="13.7">
+<h2 data-number="13.7" class="anchored" data-anchor-id="在-cpu-上跑最小蒸馏剪枝合并与复现校验"><span class="header-section-number">13.7</span> 在 CPU 上跑最小蒸馏、剪枝、合并与复现校验</h2>
+<blockquote class="blockquote">
+<p><strong>本节目标（L1 命令 + L2 工程门）</strong>：能按 README 跑通 <code>kdistill</code>/<code>prune</code>/<code>merge</code>/<code>repro</code>/<code>check</code>，读懂 <code>status</code> 与退出码，并说明 toy 与记录校验器边界。</p>
+</blockquote>
+<p>代码在 <code>code/shiguang/track-c/c13/</code>，运行时只用 Python 3.12 标准库（不联网、不调用 GPU、不调用任何外部模型或教师 API）；<code>pytest</code> 与 <code>ruff</code> 是开发依赖（L2 工程门用，首次安装需联网一次）。目录有 <code>stats_util.py</code>（<code>softmax</code>/<code>cross_entropy</code>/<code>cosine</code>/<code>accuracy</code>）、<code>kd_toy.py</code>、<code>prune_toy.py</code>、<code>merge_toy.py</code>、<code>repro_check.py</code>、<code>main.py</code>、<code>make_figures.py</code>、<code>practice.py</code>（4 个 TODO：<code>kd_loss</code>、<code>remaining_params</code>、<code>ties_trim_mask</code>、<code>claim_status</code>；非必做，未实现时 pytest 自动 skip）、<code>fixtures/</code>、<code>tests/</code> 与 README；<code>fixtures/</code> 全部是<strong>测试夹具，不是数据集；不用于业务读数</strong>。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 若不在 c13 目录，先 cd code/shiguang/track-c/c13</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> kdistill <span class="op">--</span>config fixtures<span class="op">/</span>kdistill_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> prune <span class="op">--</span>config fixtures<span class="op">/</span>prune_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> merge <span class="op">--</span>config fixtures<span class="op">/</span>merge_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> repro <span class="op">--</span>config fixtures<span class="op">/</span>repro_ok<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>python main<span class="op">.</span><span class="fu">py</span> check</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>python <span class="op">-</span>m pytest <span class="op">-</span>q</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>预期结果要点</strong>：<code>kdistill</code> 正常 <code>ok</code>、<code>variants</code> 4 项、<code>student_kd_loss</code> 是测试集上的 KD 损失、<code>temperature_non_positive</code> 等缺陷夹具 <code>fail</code>；<code>prune</code> 正常 <code>ok</code>、<code>remaining_params = total_w1_params − pruned_count</code>、结构化 0.5 的 <code>pruned_count=24</code>、<code>remaining_ratio</code> 为 0.5、<code>prune_bad</code> 含 <code>structured_rows_not_integral</code>；<code>merge</code> 正常 <code>ok</code>、<code>lineage_ok=true</code>、<code>methods</code> 四项、<code>merge_bad</code> 含 <code>lineage_*_mismatch</code> 与 <code>top_k_pct_out_of_range</code>；<code>repro</code> 正常 <code>ok</code>、统计复现为 <code>statistical_only</code>、趋势复现为 <code>trend_only</code>、超容差且无方向为 <code>not_reproduced</code>、<code>repro_bad</code> 含清单/单 seed/泄漏/污染/未验证等失败项；<code>check</code> 打印 <code>check: ok（4 组断言通过）</code>；数值以本机输出为准。</p>
+<p><strong>统一口径</strong>：各数据子命令输出 JSON 到 stdout，<code>status</code> 取 <code>ok</code>/<code>fail</code>（本章无 <code>skip</code>）；<code>failed</code>/<code>warnings</code> 列失败与警告；均含 <code>estimated: true</code>、<code>model_kind</code>、<code>not_real_model: true</code>、<code>assumptions</code>、<code>unverified</code>。<code>check</code> 只打印纯文本。退出码 <code>ok</code>→0、<code>fail</code>→1、参数/输入/夹具错误→2 并在 stderr 打 <code>error:</code>。<strong>必须显式传入</strong>：类别数/样本数/教师学生容量/seed、<code>temperature</code>/<code>alpha</code>、<code>sparsity</code>/结构化整除参数/微调步数、<code>top_k_pct</code>/SLERP <code>t</code>/基座与 tokenizer/架构标识、复现记录的等级/容差/seed/必填项。核心片段：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/track-c/c13/stats_util.py（片段：带温度与校验的 softmax）</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> softmax(logits: <span class="bu">list</span>[<span class="bu">float</span>], temperature: <span class="bu">float</span> <span class="op">=</span> <span class="fl">1.0</span>) <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">float</span>]:</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> logits:</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"softmax requires non-empty logits"</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">isinstance</span>(temperature, <span class="bu">bool</span>) <span class="kw">or</span> <span class="kw">not</span> <span class="bu">isinstance</span>(temperature, (<span class="bu">int</span>, <span class="bu">float</span>)) <span class="kw">or</span> temperature <span class="op">&lt;=</span> <span class="dv">0</span>:</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"temperature must be a positive number"</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    scaled <span class="op">=</span> [<span class="bu">float</span>(z) <span class="op">/</span> <span class="bu">float</span>(temperature) <span class="cf">for</span> z <span class="kw">in</span> logits]</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    top <span class="op">=</span> <span class="bu">max</span>(scaled)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    exps <span class="op">=</span> [math.exp(z <span class="op">-</span> top) <span class="cf">for</span> z <span class="kw">in</span> scaled]</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> <span class="bu">sum</span>(exps)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [e <span class="op">/</span> total <span class="cf">for</span> e <span class="kw">in</span> exps]</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/track-c/c13/kd_toy.py（片段：KD 对 logits 的梯度，学生/教师 logits 记作 z_s/z_t）</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="co"># soft = T * (softmax(z_s / T)[c] - softmax(z_t / T)[c])</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="co"># row[c] = (1 - alpha) * (p_s[c] - y) + alpha * soft</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># code/shiguang/track-c/c13/repro_check.py（片段：容差判定）</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> _claim_metrics(claim: <span class="bu">dict</span>[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="bu">dict</span>[<span class="bu">str</span>, Any]:</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    original <span class="op">=</span> <span class="bu">float</span>(claim[<span class="st">"original_value"</span>])</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> [<span class="bu">float</span>(v) <span class="cf">for</span> v <span class="kw">in</span> claim[<span class="st">"reproduced_values"</span>]]</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    mean_val <span class="op">=</span> <span class="bu">sum</span>(values) <span class="op">/</span> <span class="bu">len</span>(values)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    tolerance <span class="op">=</span> <span class="bu">float</span>(claim[<span class="st">"tolerance"</span>])</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    diff <span class="op">=</span> <span class="bu">abs</span>(mean_val <span class="op">-</span> original)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    within <span class="op">=</span> diff <span class="op">&lt;=</span> tolerance <span class="op">+</span> <span class="fl">1e-12</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    exact <span class="op">=</span> <span class="bu">all</span>(<span class="bu">abs</span>(v <span class="op">-</span> original) <span class="op">&lt;</span> <span class="fl">1e-12</span> <span class="cf">for</span> v <span class="kw">in</span> values)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>片段省略校验与输出字段，实际以 <code>python main.py ...</code> 输出为准。pytest 用例属于<strong>软件测试</strong>（验证函数行为），与模型评测、论文复现结论不是一回事。</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[c13 夹具] --&gt; B[kdistill toy 蒸馏]
+    A --&gt; C[prune toy 剪枝]
+    A --&gt; D[merge toy 同源合并]
+    A --&gt; E[repro 复现记录校验]
+    B --&gt; F[压缩与复现方案]
+    C --&gt; F
+    D --&gt; F
+    E --&gt; F
+    F --&gt; G[交 C14 上线、复盘与作品集]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="l3真实蒸馏训练剪枝合并工具与复现平台地图" class="level2" data-number="13.8">
+<h2 data-number="13.8" class="anchored" data-anchor-id="l3真实蒸馏训练剪枝合并工具与复现平台地图"><span class="header-section-number">13.8</span> 🔴 L3：真实蒸馏训练、剪枝/合并工具与复现平台地图</h2>
+<p>真实蒸馏训练、剪枝/合并工具与复现平台本章只给地图，<strong>逐行“未验证”</strong>，不纳入 L1/L2 验收，可跳过、不影响 C14 及后续。官方入口：PyTorch <a href="https://pytorch.org/docs/stable/index.html" class="uri">https://pytorch.org/docs/stable/index.html</a>；Transformers <a href="https://huggingface.co/docs/transformers/index" class="uri">https://huggingface.co/docs/transformers/index</a>；TRL <a href="https://huggingface.co/docs/trl/index" class="uri">https://huggingface.co/docs/trl/index</a>；PEFT <a href="https://huggingface.co/docs/peft/index" class="uri">https://huggingface.co/docs/peft/index</a>；Accelerate <a href="https://huggingface.co/docs/accelerate/index" class="uri">https://huggingface.co/docs/accelerate/index</a>；DeepSpeed <a href="https://www.deepspeed.ai/" class="uri">https://www.deepspeed.ai/</a>；mergekit <a href="https://github.com/arcee-ai/mergekit" class="uri">https://github.com/arcee-ai/mergekit</a>（入口待核实）。</p>
+<p>论文入口（只作来源示例，不声称复现其数值；引用前逐条核对标题/作者/年份/链接，均未验证）：Hinton、Vinyals、Dean，2015，<em>Distilling the Knowledge in a Neural Network</em>（arXiv:1503.02531）；Sanh 等，2019，<em>DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter</em>（arXiv:1910.01108）；Jiao 等，2019，<em>TinyBERT: Distilling BERT for Natural Language Understanding</em>（arXiv:1909.10351）；Kim 与 Rush，2016，<em>Sequence-Level Knowledge Distillation</em>（arXiv:1606.07947）；Han 等，2015/2016，<em>Learning both Weights and Connections for Efficient Neural Networks</em>（arXiv:1506.02626）；Frankle 与 Carbin，2018，<em>The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks</em>（arXiv:1803.03635）；Wortsman 等，2022，<em>Model soups: averaging weights of multiple fine-tuned models improves accuracy without increasing inference time</em>（arXiv:2203.05482）；Ilharco 等，2022，<em>Editing Models with Task Arithmetic</em>（arXiv:2212.04089）；Ainsworth、Hayase、Srinivasa，2022，<em>Git Re-Basin: Merging Models modulo Permutation Symmetries</em>（arXiv:2209.04836）；Yadav 等，2023，<em>TIES-Merging: Resolving Interference When Merging Models</em>（arXiv:2306.01708）。</p>
+<div id="tbl-c13-7-l3" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-c13-7-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+表&nbsp;13.7: L3 地图：真实蒸馏训练、剪枝/合并工具与复现平台的前提、风险、验证点与官方入口（逐行未验证）
+</figcaption>
+<div aria-describedby="tbl-c13-7-l3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>前提</th>
+<th>主要风险</th>
+<th>验证点</th>
+<th>官方入口</th>
+<th>验证状态</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>真实蒸馏训练（Transformers/TRL/PEFT/Accelerate/DeepSpeed 等）</td>
+<td>GPU、教师权重与许可、训练脚本</td>
+<td>显存/预算超支、教师输出条款、学生容量估计错</td>
+<td>小规模蒸馏后按评测协议复评并接回归门</td>
+<td>各框架官方文档</td>
+<td>未验证</td>
+</tr>
+<tr class="even">
+<td>真实剪枝与稀疏推理工具</td>
+<td>稀疏格式与推理内核支持</td>
+<td>稀疏不加速、剪后能力掉</td>
+<td>同稀疏度对照结构化/非结构化与延迟</td>
+<td>剪枝/稀疏工具官方文档（待核实）</td>
+<td>未验证</td>
+</tr>
+<tr class="odd">
+<td>真实模型合并工具（mergekit 等；异源合并与置换对齐如 Git Re-Basin 只作一句话边界）</td>
+<td>同源候选、显式合并配置</td>
+<td>异源误合、验证集过拟合</td>
+<td>同源校验后验证集与测试集分开评估</td>
+<td>mergekit 仓库（入口待核实）</td>
+<td>未验证</td>
+</tr>
+<tr class="even">
+<td>多卡/大规模复现与算力预算</td>
+<td>多卡与显存满足、预算明确</td>
+<td>成本失控、复现不可比</td>
+<td>固定预算与协议复跑、记录差异</td>
+<td>各框架官方文档</td>
+<td>未验证</td>
+</tr>
+<tr class="odd">
+<td>开源复现仓库与论文复现平台</td>
+<td>公开代码/权重与许可证</td>
+<td>仓库过期、数据污染、许可不明</td>
+<td>按复现清单逐项核对来源与许可</td>
+<td>对应论文/仓库页（待核实）</td>
+<td>未验证</td>
+</tr>
+<tr class="even">
+<td>教师输出条款与数据许可核验</td>
+<td>拿到教师提供方的条款文本</td>
+<td>条款随版本变化、学生能否学不清</td>
+<td>法务/合规核验并留档（回链 C6）</td>
+<td>教师提供方官方条款</td>
+<td>未验证</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#tbl-c13-7-l3" class="quarto-xref">表&nbsp;<span>13.7</span></a> 每一行都有“验证状态：未验证”：本章 L1/L2 不跑真实蒸馏、剪枝/合并或论文复现；RUNS.md 的 GPU 探针仅玩具单步；无需 GPU/云账号。</p>
+</section>
+<section id="本章练习与验收" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="本章练习与验收">本章练习与验收</h2>
+<p>先做练习，再验收，最后自检。命令以 <code>code/shiguang/track-c/c13/README.md</code> 为准；夹具是测试夹具，不是数据集；参数显式传入，缺参退 2 并打 <code>error:</code>。<code>practice.py</code> 的 4 个 TODO 不做必做要求（不纳入统一验收）：要练时实现对应函数后跑 <code>python -m pytest -q tests/test_practice.py</code>，断言通过即算完成，未实现时该文件自动 skip；不实现不影响必做与工程门。</p>
+<section id="必做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="必做">必做</h3>
+<ol type="1">
+<li><strong>（L1）蒸馏</strong>：跑 <code>kdistill</code> 正常/缺陷夹具，读 <code>teacher_accuracy</code>、<code>student_hard_accuracy</code>、<code>student_kd_accuracy</code>、<code>kd_minus_hard</code>、<code>temperature</code>/<code>alpha</code>、<code>teacher_soft_entropy</code> 与 <code>variants</code>；说明软标签与温度、KD 损失两部分、logit/特征/序列/推理蒸馏差异、离线/在线、教师数据许可边界与成本账；确认是 toy 分类器。</li>
+<li><strong>（L1）剪枝</strong>：跑 <code>prune</code> 正常/缺陷夹具，读非结构化/结构化剪枝的 <code>pruned_count</code>（按元素计）/<code>remaining_params</code>/<code>remaining_ratio</code>、剪前/剪后/微调后 toy 指标与 <code>finetune_keeps_pruned_zero</code>；说明为什么稀疏不等于加速、与量化区别、剪后必须微调并复评；确认是 toy 权重。</li>
+<li><strong>（L1）模型合并</strong>：跑 <code>merge</code> 正常/缺陷夹具，读均匀 soup、贪心 soup、SLERP、TIES 的 toy 指标与 <code>sign_conflict_rate</code>/<code>ties_trim_ratio</code>；说明任务向量与同源前提、TIES 三步、合并边界；确认是 toy 权重。</li>
+<li><strong>（L1）论文复现校验</strong>：跑 <code>repro</code> 正常/缺陷夹具与 <code>repro_statistical.json</code>、<code>repro_trend.json</code>、<code>repro_not_reproduced.json</code>，读 <code>reproduction_level</code>、<code>reproduction_status</code>、<code>checks</code> 与 <code>claim_comparison</code>；说明复现清单七项、四个复现等级、趋势等级的 <code>claim.trend</code> 口径、缩小复现可迁移/不可迁移、多 seed/防泄漏/消融/负结果；确认是构造记录校验，不是真实论文复现。</li>
+<li><strong>（L1）命令链与 <code>check</code></strong>：按 README 跑通 <code>kdistill</code>/<code>prune</code>/<code>merge</code>/<code>repro</code>/<code>check</code> 的 L1 路径，读懂 <code>status</code>、<code>failed</code>/<code>warnings</code>、<code>assumptions</code>、<code>estimated</code>、<code>not_real_model</code> 与退出码 0/1/2；说明无 GPU/API key/Docker/云账号也能完成，不涉及 E5。</li>
+<li><strong>（L2）汇总与先红后绿演练</strong>：汇总一页“压缩与复现方案”（显式假设、质量门、复现等级、风险、未验证项、交 C14 接口）。再做“先红后绿”（红=测试失败、绿=测试通过）：① 先建 <code>out/</code> 目录（PowerShell：<code>New-Item -ItemType Directory -Force out</code>；bash：<code>mkdir -p out</code>），复制副本（PowerShell：<code>Copy-Item fixtures/prune_ok.json out/prune_ok_copy.json</code>；bash：<code>cp fixtures/prune_ok.json out/prune_ok_copy.json</code>）；② 把副本里的 <code>sparsity</code> 改成 <code>1.5</code> 并跑 <code>python main.py prune --config out/prune_ok_copy.json</code>，<code>status</code> 变 <code>fail</code>、退出码变 1；③ 改回合法值再跑，<code>status</code> 回 <code>ok</code>、退出码 0；④ 全程不改 <code>fixtures/</code> 源。</li>
+<li><strong>（L2）工程门</strong>：在 <code>c13</code> 按 README 从零复跑 <code>pytest</code>、<code>ruff check .</code>、<code>ruff format --check .</code>、<code>python -m compileall -q .</code>，补齐 <code>review-record.md</code>（未跑项写“未运行”）。<code>pytest</code>/<code>ruff</code> 需联网安装一次；离线环境先跑运行命令并标“工程门待补跑”。</li>
+</ol>
+</section>
+<section id="选做" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="选做">选做</h3>
+<ol type="1">
+<li><strong>（L2）</strong> 在 <code>kdistill</code> 夹具上扫 <code>T</code>（如 1/2/4/8）与 <code>α</code>（0.3/0.5/0.7/0.9），观察学生 toy 准确率与软目标熵的关系，写出“温度/权重不是越大越好”的一页说明；标“toy 分类器”。</li>
+<li><strong>（L2）</strong> 在 <code>prune</code> 夹具上扫稀疏度，比较非结构化与结构化剪枝的 toy 指标、剩余参数量与剪后微调收益，写出“什么时候考虑剪枝、什么时候不如量化或蒸馏（回链 C12）”的一页分析；标“toy 权重”。</li>
+<li><strong>（L2）</strong> 在 <code>merge</code> 夹具上扫 TIES 的 <code>top_k_pct</code> 与 SLERP 的 <code>t</code>，比较各方法与符号冲突率，找出合并改善/变差的区间；标“toy 权重”。</li>
+<li><strong>（L3 🔴）</strong> 选一篇本章工具层列出的公开论文，写一页“主张-证据-复现计划”笔记（研究问题、主张、实验设置、消融、局限、复现等级、缩小策略、未验证项），不复制大段原文、不声称复现数值。</li>
+<li><strong>（L3 🔴）</strong> 查 HF Transformers/TRL/PEFT、DeepSpeed、mergekit 与剪枝/稀疏工具的官方文档，写一页地图笔记（前提、风险、验证点、官方链接；不写版本/价格/榜单/厂商评测，标“未验证”）。</li>
+</ol>
+</section>
+<section id="挑战l3可跳过不纳入统一验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="挑战l3可跳过不纳入统一验收">🔴 挑战（L3，可跳过，不纳入统一验收）</h3>
+<ol type="1">
+<li>给 <code>kd_toy.py</code>/<code>prune_toy.py</code>/<code>merge_toy.py</code>/<code>repro_check.py</code> 之一扩展检查（如特征蒸馏的中间层对齐 toy、结构化剪枝按头/行分组、TIES 多数符号平票规则、复现记录的多 seed 区间重叠判定），构造通过与失败样例及测试，不重复已有子命令。</li>
+<li>在 <code>out/</code> 副本设计一个小规模演练链：蒸馏（硬标签 vs KD）→ 剪枝（非结构化 vs 结构化）→ 模型合并（soup/SLERP/TIES）→ 复现记录校验（达标/超容差/单 seed）；比较两组配置，验证同 seed 可复现与缺陷被拦，写出风险与边界报告（标“toy 权重/构造记录，不是真实模型或论文复现”）。</li>
+<li>读一篇蒸馏、剪枝、模型合并或复现方法的公开论文/官方文档，写一页笔记对应本章三簇（标题、作者/机构、年份、链接），不复制大段原文、不写榜单结论。</li>
+</ol>
+</section>
+<section id="验收" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="验收">验收</h3>
+<p>只看 L1/L2。</p>
+<p><strong>L1</strong>：能说清三簇；能说清软标签与温度、KD 损失两部分、logit/特征/序列/推理蒸馏、离线/在线、教师数据许可边界与学生容量上界；能说清结构化/非结构化剪枝、稀疏度、剪后微调、稀疏≠加速与剪枝和量化的区别；能说清任务向量与同源前提、model soup/SLERP/TIES 三步与符号冲突、合并边界与验证集选择；能说清读论文五要素与主张-证据对照、复现清单七项、四个复现等级、缩小复现可迁移/不可迁移、多 seed/防泄漏/消融/负结果与复现报告结构；能跑 <code>kdistill</code>/<code>prune</code>/<code>merge</code>/<code>repro</code>/<code>check</code> 读懂 <code>status</code>/退出码；能说明所有结果来自构造夹具与 toy 模型/记录校验器，不是真实模型、真实论文复现或真机实验、无 GPU 也能完成。</p>
+<p><strong>L2</strong>：L1 全部；能比较 <code>T</code>/<code>α</code> 与硬标签基线并写蒸馏方案；能比较非结构化/结构化剪枝并设计剪枝→微调→评测→回滚；能比较 soup/SLERP/TIES 并解释冲突率与验证集选择；能写复现计划与报告框架并定位复现记录缺陷；能写一页“压缩与复现方案”（显式假设、质量门、复现等级、风险、未验证项、交 C14 接口）；能定位正常/缺陷夹具并做“先红后绿”；能按 README 从零复跑并通过工程门（<code>pytest</code>/<code>ruff</code>/<code>compileall</code>；离线环境标“工程门待补跑”）；能说清与基础册第 13/15/31/36/39/44/46/47/48/50/52 章、C0/C2/C6/C7/C8/C10/C11/C12/C14、E2/E5 的边界。</p>
+<p><strong>L3（可选）</strong>：完成选做 4–5 或挑战 1–3 中至少一项；能说清 C13 与 C12（量化/引擎）、C10（微调/对齐）、C8（数据污染/许可）、C2（评测协议/区间）、基础册第 47 章（数据/模型卡）与第 52 章（推理蒸馏/CoT）、C14（上线/复盘/作品集）、E2（AI Infra 自包含）、E5（题单/系统设计唯一来源）的边界；能给出真实蒸馏训练、剪枝/合并工具与复现平台的前提、风险与验证点，统一标“未验证”。</p>
+</section>
+<section id="自检" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="自检">自检</h3>
+<ol type="1">
+<li>软标签比硬标签多带什么信息？温度 <code>T</code> 和权重 <code>α</code> 各起什么作用？logit、特征、序列（指令）与推理蒸馏的教师各给什么、学生各学什么？离线与在线蒸馏差在哪？</li>
+<li>为什么学生不保证超过教师？教师数据有哪些许可与污染边界？蒸馏的成本账怎么算？</li>
+<li>非结构化与结构化剪枝差在哪？为什么稀疏不等于加速？剪枝与量化有什么区别与联系？</li>
+<li>任务向量是什么？什么条件下两个模型可以直接合并？model soup、SLERP、TIES 各做什么？为什么不同初始化的模型不能直接平均？</li>
+<li>模型合并的边界在哪？为什么说合并不创造新能力、不能替代蒸馏或多任务训练？为什么要在验证集选模型？</li>
+<li>读论文要看哪五要素？复现清单七项是什么？逐位、统计、趋势、仅结论对照四个复现等级各要什么证据？趋势等级的 <code>claim.trend</code> 写什么？缩小复现时哪些结论可迁移、哪些不可？</li>
+<li>为什么多 seed、防泄漏/污染、消融、负结果记录不可省？为什么“趋势复现”不能写成“完全复现”？<code>repro</code> 是做什么的、不是做什么的？</li>
+<li>本章哪些是 toy 模型/构造夹具/记录校验、哪些必须标“未验证”？为什么不能把 CPU toy 结果写成“真实模型效果/论文复现成功”？C13 与 C12、C10、C8、C2、基础册第 47/52 章、C14、E2、E5 的边界分别是什么？</li>
+</ol>
+<p><strong>参考思路</strong>：软标签是教师各温度下的类别概率，含类间相似性；温度拉平分布、让暗知识明显；KD 损失 = 软目标项（乘 <code>T²</code> 补梯度尺度）+ 硬标签项按 <code>α</code> 组合，<code>α</code>/<code>T</code> 过小过大都不好。logit 蒸馏对齐输出分布，特征蒸馏对齐中间层表示，序列/指令蒸馏用教师生成的回答做模仿学习，推理蒸馏用长 CoT 教小模型（CoT/RLVR 配方回链基础册第 52 章）；离线是教师固定生成数据，在线是学生-教师交互查询。学生容量有限，教师错误会被学走；教师输出条款、能否学、污染都是边界；教师生成成本换学生部署成本。剪枝按重要性去权重或结构；非结构化只置零单权重、通用硬件常不加速，结构化整行/整头/整层才真省算，但要付精度与微调代价；量化降位宽（C12）、剪枝去连接，可组合但本章不展开。任务向量是微调权重减基座权重；同源（同基座/架构/tokenizer）才可直接合并；soup 是权重平均（均匀/贪心按验证集逐加），SLERP 两模型球面插值，TIES 先 trim、再 elect sign、只合同号，缓解符号冲突与冗余；不同初始化因置换对称性不能直接平均，需权重对齐（Git Re-Basin 只作边界）。合并不能创造新能力，不替代蒸馏或多任务训练，验证集选避免测试集泄漏。读论文抓问题/主张/方法/实验/消融/局限，复现对象是主张清单；复现清单七项保证代码-数据-配置-结果可追溯；复现等级逐级放宽：逐位要求同环境同 seed 同结果，统计复现看多 seed 均值在容差内，趋势复现看 <code>claim.trend</code> 单值方向（可缩小规模；排序另按 C2 口径），仅结论对照只做纸面对照并标未验证。缩小复现可迁移趋势与相对排序，不可迁移绝对数值与榜单。多 seed、不 cherry-pick、防泄漏/污染、消融与负结果保证结论可信；<code>repro</code> 是复现记录/协议校验器，不是模型评测。本章数字来自构造夹具与 toy 模型/记录校验，真实训练、真实剪枝合并、真实论文复现与多卡平台统一标“未验证”。</p>
+</section>
+<section id="用时" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="用时">用时</h3>
+<p>7–9 小时：L1 2–3、L2 3–4、L3 1–1.5；CPU-only、离线。</p>
+<p><strong>下一章问题</strong>：蒸馏、剪枝、模型合并与论文复现把“小模型怎么来、实验怎么复现”讲清之后，模型与实验怎样上线、如何复盘并把过程沉淀为作品集？→ C14《上线、复盘与作品集》。</p>
+<p>本章写作时主流做法是用教师-学生蒸馏（软标签/温度与序列级/推理蒸馏）、结构化或非结构化剪枝加微调、同源模型合并（model soup/SLERP/TIES）以及可追溯的复现清单与复现等级来组织压缩与复现实验，并在固定评测协议下对照；工具与 API 2–3 年一变，请查最新文档。官方入口见 §8 L3 地图（PyTorch、Transformers、TRL、PEFT、Accelerate、DeepSpeed、mergekit 等）；L3 真实训练、剪枝/合并工具与复现平台均未验证。</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation" aria-label="页面">
+  <div class="nav-page nav-page-previous">
+      <a href="./12-inference-engine-quantization.html" class="pagination-link" aria-label="推理引擎与量化">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">推理引擎与量化</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./14-launch-retro-portfolio.html" class="pagination-link" aria-label="上线、复盘与作品集">
+        <span class="nav-page-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">上线、复盘与作品集</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
